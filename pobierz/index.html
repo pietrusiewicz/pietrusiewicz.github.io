@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ascend — pobierz</title>
+<meta name="theme-color" content="#0b0f14">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0f14; --line:rgba(255,255,255,.10); --ink:#eef1f4; --muted:#8d95a1; --accent:#6ee7a0; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:
+      radial-gradient(70% 50% at 15% 0%, #12232a 0%, transparent 60%),
+      linear-gradient(170deg,#0b1117,#070a0e 60%,#05080b);
+    color:var(--ink); font-family:Lato,system-ui,sans-serif; font-size:16.5px; line-height:1.65;
+    min-height:100dvh; padding:40px 20px 80px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap { max-width: 640px; margin: 0 auto; }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(110,231,160,.35); }
+  .back { color: var(--muted); border:0; font-size:13px; }
+  h1 { font-size: clamp(28px,5vw,38px); font-weight:900; letter-spacing:-.03em; margin:22px 0 4px; }
+  .lead { color:var(--muted); margin:0 0 26px; }
+  .przycisk {
+    display:inline-flex; align-items:center; gap:10px; padding:14px 22px; border-radius:14px;
+    background:var(--accent); color:#04120a; font-weight:700; border:0; font-size:17px;
+    touch-action: manipulation;
+  }
+  .przycisk:hover { filter: brightness(1.08); }
+  .karta { border:1px solid var(--line); border-radius:16px; padding:20px; background:rgba(255,255,255,.02); margin:18px 0; }
+  .karta h2 { font-size:13px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:0 0 10px; }
+  .meta { font-size:13px; color:var(--muted); }
+  code { color:#c9d0d8; word-break:break-all; font-size:13px; }
+  ol { margin:10px 0 0; padding-left:20px; color:#c9d0d8; }
+  ol li { margin:6px 0; }
+  footer { margin-top:34px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="../aplikacje/">← sklepik</a>
+  <h1>Ascend</h1>
+  <p class="lead">Pomocnik do medytacji z modułem „Skupienie”: pyta „po co teraz?” przed otwarciem wybranej aplikacji. Build testowy, instalowany bezpośrednio z telefonu.</p>
+
+  <p><a class="przycisk" href="ascend-najnowszy.apk">Pobierz APK</a></p>
+  <p class="meta" id="wersja">wersja 0.13.0 · arm64-v8a + armeabi-v7a · ok. 11 MB</p>
+
+  <div class="karta">
+    <h2>Instalacja</h2>
+    <ol>
+      <li>Otwórz tę stronę na telefonie i stuknij „Pobierz APK”.</li>
+      <li>Jeśli system zapyta o zgodę na instalację z tego źródła — zezwól jednorazowo.</li>
+      <li>Otwórz plik z powiadomienia albo z folderu Pobrane.</li>
+      <li>Podpis ten sam co w sklepiku, więc aktualizuje się na zainstalowaną wersję bez utraty danych.</li>
+    </ol>
+  </div>
+
+  <div class="karta">
+    <h2>Suma kontrolna</h2>
+    <p class="meta">sha256 pliku <code id="sha">—</code></p>
+    <p class="meta">Plik sumy: <a href="ascend-najnowszy.apk.sha256">ascend-najnowszy.apk.sha256</a></p>
+  </div>
+
+  <footer>Ascend · GPL-3.0-or-later · <a href="../">wizytówka</a></footer>
+</div>
+</body>
+</html>
