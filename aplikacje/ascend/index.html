@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ascend — Kacper Pietrusiewicz</title>
-<meta name="description" content="Pomocnik do medytacji: plan rosnących sesji, licznik z dzwonkiem, prowadzenie oddechu, myśli pisane albo dyktowane, dziennik nastroju i statystyki. Bez konta i bez reklam.">
+<meta name="description" content="Pomocnik do medytacji: plan rosnących sesji, licznik z dzwonkiem, dźwięk w tle (las, deszcz, misa), prowadzenie oddechu, myśli pisane albo dyktowane, dziennik nastroju i panel statystyk. Bez konta i bez reklam.">
 <meta name="theme-color" content="#0b0f14">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -96,8 +96,8 @@
 <article>
   <h2><span lang="pl">Opis</span><span lang="en">About</span></h2>
   <p class="opis">
-    <span lang="pl">Pomocnik do medytacji napisany w natywnym C++. Plan rosnących sesji prowadzi Cię od 5 do 30 minut (drabinka 5, 7, 10, 12, 15, 20, 25, 30 min — po trzech sesjach na kroku idziesz wyżej). Ustaw czas sesji i dzwonek na koniec, prowadź oddech według wybranego wzorca (4-4, 4-7-8, kwadrat, własne rytmy), zapisuj sesje z nastrojem przed i po oraz myślami — tymi wpisanymi albo podyktowanymi mową — i śledź passę dni, łączny czas i liczbę sesji. Cała logika działa lokalnie, bez konta i bez reklam; dane trzymane są w jednym pliku JSON, a aplikacja nie łączy się z siecią. Jedyny wyjątek to dyktowanie: domyślnie rozpoznaje mowę na urządzeniu (głos nie opuszcza telefonu), a gdy telefon tego nie potrafi, po wyraźnej zgodzie używa usługi systemowej — wtedy pod polem widać ostrzeżenie o trybie online. Aplikacja nie zapisuje nagrań; do dziennika trafia tylko rozpoznany tekst. Interfejs po polsku i angielsku.</span>
-    <span lang="en">A meditation helper written in native C++. A growing-session plan takes you from 5 to 30 minutes (a ladder of 5, 7, 10, 12, 15, 20, 25 and 30 min — three sessions at a step and you move up). Set a session length and an end bell, follow guided breathing with a chosen pattern (4-4, 4-7-8, box, or your own rhythms), log sessions with mood before and after plus your thoughts — typed or dictated — and track your day streak, total time, and session count. All logic runs locally, with no account and no ads; data is stored in a single JSON file and the app does not connect to the network. The one exception is dictation: by default speech is recognized on device (your voice never leaves the phone); if the phone cannot do that, the app uses the system service only after your explicit consent, and shows an online-mode warning under the field. The app stores no recordings — only the recognized text reaches the journal. Polish and English UI.</span>
+    <span lang="pl">Pomocnik do medytacji napisany w natywnym C++. Plan rosnących sesji prowadzi od 2 do 29 minut (drabinka to liczby pierwsze: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29 min — po trzech sesjach na kroku idziesz wyżej). Ustaw czas sesji, dzwonek na koniec i dźwięk w tle — ciszę, las, deszcz albo misę — prowadź oddech według wybranego wzorca (4-4, 4-7-8, kwadrat, własne rytmy), zapisuj sesje z nastrojem przed i po oraz myślami — tymi wpisanymi albo podyktowanymi mową — i śledź passę dni, łączny czas i liczbę sesji. Ekran Statystyk zbiera to w jednym miejscu: kafelki z liczbami i wykres ostatnich 30 dni. Dźwięk jest syntezowany na telefonie, więc nie ma plików do pobierania. Cała logika działa lokalnie, bez konta i bez reklam; dane trzymane są w jednym pliku JSON, a aplikacja nie łączy się z siecią. Jedyny wyjątek to dyktowanie: domyślnie rozpoznaje mowę na urządzeniu (głos nie opuszcza telefonu), a gdy telefon tego nie potrafi, po wyraźnej zgodzie używa usługi systemowej — wtedy pod polem widać ostrzeżenie o trybie online. Aplikacja nie zapisuje nagrań; do dziennika trafia tylko rozpoznany tekst. Interfejs po polsku i angielsku.</span>
+    <span lang="en">A meditation helper written in native C++. A growing-session plan takes you from 2 to 29 minutes (a ladder of primes: 2, 3, 5, 7, 11, 13, 17, 19, 23 and 29 min — three sessions at a step and you move up). Set a session length, an end bell and a background sound — silence, forest, rain or a bowl — follow guided breathing with a chosen pattern (4-4, 4-7-8, box, or your own rhythms), log sessions with mood before and after plus your thoughts — typed or dictated — and track your day streak, total time, and session count. The Statistics screen gathers it in one place: number tiles and a 30-day chart. The sound is synthesised on the phone, so there are no files to download. All logic runs locally, with no account and no ads; data is stored in a single JSON file and the app does not connect to the network. The one exception is dictation: by default speech is recognized on device (your voice never leaves the phone); if the phone cannot do that, the app uses the system service only after your explicit consent, and shows an online-mode warning under the field. The app stores no recordings — only the recognized text reaches the journal. Polish and English UI.</span>
   </p>
 </article>
 
@@ -110,12 +110,12 @@
   <div class="pobrania">
     <a class="pobierz" href="../../pobierz/">
       <span>Android (APK)</span>
-      <small>0.15.1 · 1.9 MB</small>
+      <small>0.16.0 · 1.9 MB</small>
     </a>
   </div>
   
   
-  <p class="suma">SHA-256 <code>a4225f298a689d63ae88a3396dec10d71d081d962f521f8408b4779c3a64acd0</code></p>
+  <p class="suma">SHA-256 <code>e444f1fbe0d5ee411e9fadacdc9331f761ad6ac2644a192fe837181e79144095</code></p>
   
   <p class="suma">
     
@@ -132,10 +132,26 @@
   <div class="zrzuty">
     
     <figure>
+      <img src="../media/ascend-1-medytuj.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Strona główna: słupki, liczby, drabinka planu i okrągłe „Zacznij” (makieta)</span>
+        <span lang="en">Main screen: bars, the numbers, the plan ladder and a round „Start” (mockup)</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
       <img src="../media/ascend-14-skupienie.png" alt="" loading="lazy">
       <figcaption>
         <span lang="pl">Skupienie: pytanie przed otwarciem aplikacji, uprawnienia, statystyki i kategorie</span>
         <span lang="en">Focus: ask before an app opens, permissions, stats and categories</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
+      <img src="../media/ascend-2-sesja.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Sesja prowadzona: pierścień postępu, koło z fazą oddechu, zegar i „Zakończ” (makieta)</span>
+        <span lang="en">Guided session: a progress ring, the breathing phase, the timer and „Finish” (mockup)</span>
       </figcaption>
     </figure>
     
@@ -148,26 +164,18 @@
     </figure>
     
     <figure>
-      <img src="../media/ascend-1-medytuj.png" alt="" loading="lazy">
-      <figcaption>
-        <span lang="pl">Strona główna: słupki, liczby, drabinka planu i okrągłe „Zacznij” (makieta)</span>
-        <span lang="en">Main screen: bars, the numbers, the plan ladder and a round „Start” (mockup)</span>
-      </figcaption>
-    </figure>
-    
-    <figure>
-      <img src="../media/ascend-2-sesja.png" alt="" loading="lazy">
-      <figcaption>
-        <span lang="pl">Sesja prowadzona: koło z fazami oddechu, zegar i „Zatrzymaj” (makieta)</span>
-        <span lang="en">Guided session: the breathing circle, the timer and „Stop” (mockup)</span>
-      </figcaption>
-    </figure>
-    
-    <figure>
       <img src="../media/ascend-3-dziennik.png" alt="" loading="lazy">
       <figcaption>
         <span lang="pl">Dziennik sesji: nastrój przed i po, notatki (makieta)</span>
         <span lang="en">Session journal: mood before and after, notes (mockup)</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
+      <img src="../media/ascend-4-arkusz.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Arkusz „Ustawienia sesji”: wzorzec, tryb, technika, czas, dzwonek i dźwięk w tle (makieta)</span>
+        <span lang="en">The „Session settings” sheet: pattern, mode, technique, length, bell and background sound (mockup)</span>
       </figcaption>
     </figure>
     
@@ -180,10 +188,74 @@
     </figure>
     
     <figure>
+      <img src="../media/ascend-6-freestyle.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Sesja freestyle: minimalny HUD — pierścień, zegar i „Zakończ” (makieta)</span>
+        <span lang="en">Freestyle session: a minimal HUD — the ring, the timer and „Finish” (mockup)</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
+      <img src="../media/ascend-7-dyktowanie.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Myśli dyktowane mową w trakcie sesji (makieta)</span>
+        <span lang="en">Thoughts dictated during a session (mockup)</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
+      <img src="../media/ascend-8-zapis-sesji.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Zapis sesji: myśli z sesji i nastroje przed/po (makieta)</span>
+        <span lang="en">Saving a session: thoughts from the session plus moods (mockup)</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
+      <img src="../media/ascend-9-plan-start.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Plan rosnących sesji: początek drabinki — krok 1, dziś 2 min (makieta)</span>
+        <span lang="en">Growing-session plan: the start of the ladder — step 1, 2 min today (mockup)</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
+      <img src="../media/ascend-10-plan-szczyt.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Plan ukończony: cała drabinka zaliczona, 29 min (makieta)</span>
+        <span lang="en">Plan completed: the whole ladder done, 29 min (mockup)</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
+      <img src="../media/ascend-11-dyktowanie-online.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Dyktowanie online: ostrzeżenie, że głos przetwarza usługa systemowa (makieta)</span>
+        <span lang="en">Online dictation: a warning that the system service processes your voice (mockup)</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
       <img src="../media/ascend-12-ustawienia.png" alt="" loading="lazy">
       <figcaption>
         <span lang="pl">Ustawienia: wersja, licencja i prywatność — dane zostają na telefonie (makieta)</span>
         <span lang="en">Settings: version, license and privacy — your data stays on the phone (mockup)</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
+      <img src="../media/ascend-13-wzorce-puste.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Puste „Wzorce”: czym jest wzorzec oddechu i jak dodać własny (makieta)</span>
+        <span lang="en">Empty „Patterns”: what a breathing pattern is and how to add your own (mockup)</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
+      <img src="../media/ascend-16-statystyki.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Statystyki: passa, czasy, sesje i wykres 30 dni (makieta)</span>
+        <span lang="en">Statistics: streaks, times, sessions and a 30-day chart (mockup)</span>
       </figcaption>
     </figure>
     
@@ -195,6 +267,13 @@
 <article>
   <h2><span lang="pl">Historia wersji</span><span lang="en">Version history</span></h2>
   <ul class="historia">
+    
+    <li>
+      <h3>0.16.0</h3>
+      <time>13 December 2026</time>
+      <p lang="pl">Dźwięk w tle: cisza, las, deszcz albo misa — syntezowany na telefonie, bez plików do pobrania, przycisza się, gdy bije dzwonek. Nowy panel Statystyki z ikony w górnym pasku: passa, sesje, łączny i średni czas, dziś oraz wykres ostatnich 30 dni. Drabinka planu to teraz liczby pierwsze: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29 min. Ekran sesji to spokojniejszy HUD: pierścień postępu, długość fazy oddechu i „zostało”.</p>
+      <p lang="en">Background sound: silence, forest, rain or a bowl — synthesised on the phone, nothing to download, ducking while the bell rings. A new Statistics panel from the top bar: streak, sessions, total and average time, today, and a 30-day chart. The plan ladder is now made of primes: 2, 3, 5, 7, 11, 13, 17, 19, 23, 29 min. The session screen is a calmer HUD: a progress ring, phase length and remaining time.</p>
+    </li>
     
     <li>
       <h3>0.15.0</h3>
@@ -257,13 +336,6 @@
       <time>3 October 2026</time>
       <p lang="pl">Myśli przy medytacji: notatka do dziennika pod przyciskiem Start/Zatrzymaj, pisana albo dyktowana mową. Dyktowanie domyślnie rozpoznaje mowę na urządzeniu (offline), a gdy telefon tego nie potrafi — po zgodzie użytkownika używa usługi systemowej i pokazuje ostrzeżenie o trybie online. Tekst z ekranu medytacji trafia gotowy do okna zapisu sesji.</p>
       <p lang="en">Thoughts while you meditate: a journal note right under the Start/Stop button, typed or dictated. Dictation uses on-device recognition (offline) by default; if the phone cannot do that, it uses the system service after your consent and shows an online-mode warning. The text from the meditate screen lands ready in the session save dialog.</p>
-    </li>
-    
-    <li>
-      <h3>0.4.0</h3>
-      <time>3 October 2026</time>
-      <p lang="pl">Dzwonek na koniec sesji (1–3 uderzenia, do posłuchania przy wyborze) oraz tryb freestyle — medytacja bez prowadzenia oddechu, tylko zegar i dzwonek. Też w wersji 0.3.0: własne wzorce oddechu.</p>
-      <p lang="en">An end-of-session bell (1–3 strikes, previewed while you pick) and a freestyle mode — meditation without breathing guidance, just the timer and the bell. Also in 0.3.0: your own breathing patterns.</p>
     </li>
     
   </ul>
