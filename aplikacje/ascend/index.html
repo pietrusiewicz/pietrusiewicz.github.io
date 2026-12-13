@@ -104,31 +104,24 @@
 
 <article>
   <h2><span lang="pl">Pobierz</span><span lang="en">Download</span></h2>
+  
+  {# Ascend nie ma wydań na GitHubie — APK leży na stronie pobierania,
+     więc link i wersja muszą pochodzić z tamtejszego pliku, nie z GitHuba. #}
   <div class="pobrania">
-    
-    <a class="pobierz" href="https://github.com/pietrusiewicz/apps/releases/download/ascend-v0.11.0/ascend-0.11.0-android-arm64.apk" download>
+    <a class="pobierz" href="../../pobierz/">
       <span>Android (APK)</span>
-      <small>0.11.0 · 9.1 MB</small>
+      <small>0.15.0 · 1.9 MB</small>
     </a>
-    
   </div>
-
-  <p style="margin:14px 0 0">
-    <a class="pobierz" href="../../pobierz/" style="background:transparent;color:var(--accent);border:1px solid rgba(110,231,160,.5)">
-      <span lang="pl">Build testowy — Skupienie</span><span lang="en">Test build — Focus</span>
-      <small>0.13.0 · 10.8 MB</small>
-    </a>
-  </p>
-  <p class="suma">
-    <span lang="pl">Moduł „Skupienie”: pyta „po co teraz?” przed otwarciem wybranej aplikacji. Wersja podpisana tym samym kluczem, więc aktualizuje zainstalowaną aplikację bez utraty danych.</span>
-    <span lang="en">The “Focus” module asks “why now?” before a chosen app opens. Signed with the same key, so it updates the installed app without losing data.</span>
-  </p>
-
-  <p class="suma">SHA-256 <code>bb3727a78ecd0151f11a084b96942987e0bd9fe98101d251cf76088d9afb6d02</code></p>
+  
+  
+  <p class="suma">SHA-256 <code>350224823d1a3ddbff33051fbbe55fa79fc42c820f78e299c95272e86d3ffa4b</code></p>
   
   <p class="suma">
-    <span lang="pl">Instalacja: pobierz plik i otwórz go na telefonie; Android zapyta o zgodę na instalację spoza sklepu. Starsze wersje i changelog: <a href="https://github.com/pietrusiewicz/apps/releases/tag/ascend-v0.11.0">wydanie na GitHubie</a>.</span>
-    <span lang="en">Install: download the file and open it on the phone; Android will ask to allow installs from outside the store. Older versions and changelog: <a href="https://github.com/pietrusiewicz/apps/releases/tag/ascend-v0.11.0">release on GitHub</a>.</span>
+    
+    <span lang="pl">Instalacja: pobierz plik i otwórz go na telefonie; Android zapyta o zgodę na instalację spoza sklepu. Wersja podpisana tym samym kluczem co poprzednie, więc aktualizuje zainstalowaną aplikację bez utraty danych.</span>
+    <span lang="en">Install: download the file and open it on the phone; Android will ask to allow installs from outside the store. Signed with the same key as previous builds, so it updates the installed app without losing data.</span>
+    
   </p>
 </article>
 
@@ -242,6 +235,22 @@
       </figcaption>
     </figure>
     
+    <figure>
+      <img src="../media/ascend-14-skupienie.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Skupienie: pytanie przed otwarciem aplikacji, uprawnienia, statystyki i kategorie</span>
+        <span lang="en">Focus: ask before an app opens, permissions, stats and categories</span>
+      </figcaption>
+    </figure>
+    
+    <figure>
+      <img src="../media/ascend-15-pytanie.png" alt="" loading="lazy">
+      <figcaption>
+        <span lang="pl">Pytanie „Po co teraz?” przed otwarciem aplikacji</span>
+        <span lang="en">The “why now?” prompt before an app opens</span>
+      </figcaption>
+    </figure>
+    
   </div>
 </article>
 
@@ -250,6 +259,13 @@
 <article>
   <h2><span lang="pl">Historia wersji</span><span lang="en">Version history</span></h2>
   <ul class="historia">
+    
+    <li>
+      <h3>0.15.0</h3>
+      <time>13 December 2026</time>
+      <p lang="pl">Moduł „Skupienie”: Ascend pyta „Po co teraz?” przed otwarciem wybranej aplikacji. Sześć odpowiedzi (Kontakt, Szukanie, Praca, Rozrywka, Nie wiem, Inne), nic nie jest blokowane. Pytanie może wyskakiwać też po odblokowaniu telefonu. Lista aplikacji jest dzielona na kategorie Androida, a historia odpowiedzi pokazuje, co i kiedy otwierałeś. Do tego ekran statystyk dnia i tygodnia oraz przełącznik diagnostyki pamięci. Uprawnienia są opcjonalne — dopóki nie włączysz Skupienia, Ascend prosi tylko o mikrofon. APK schudł z 10,8 do 1,9 MB.</p>
+      <p lang="en">The “Focus” module asks “why now?” before a chosen app opens: six answers (Contact, Search, Work, Entertainment, Don&#x27;t know, Other) and nothing is blocked. The prompt can also appear after you unlock the phone. The app list is grouped by Android category and the answer history shows what you opened and when. Plus daily and weekly stats and a memory-diagnostics switch. Permissions stay optional — until you enable Focus, Ascend still asks only for the microphone. The APK shrank from 10.8 to 1.9 MB.</p>
+    </li>
     
     <li>
       <h3>0.11.0</h3>
@@ -312,13 +328,6 @@
       <time>3 October 2026</time>
       <p lang="pl">Dzwonek na koniec sesji (1–3 uderzenia, do posłuchania przy wyborze) oraz tryb freestyle — medytacja bez prowadzenia oddechu, tylko zegar i dzwonek. Też w wersji 0.3.0: własne wzorce oddechu.</p>
       <p lang="en">An end-of-session bell (1–3 strikes, previewed while you pick) and a freestyle mode — meditation without breathing guidance, just the timer and the bell. Also in 0.3.0: your own breathing patterns.</p>
-    </li>
-    
-    <li>
-      <h3>0.3.0</h3>
-      <time>2 October 2026</time>
-      <p lang="pl">Własne wzorce oddechu: nowy ekran „Wzorce” — dodawanie, edycja i usuwanie własnych rytmów (np. wolny 6-8), obok pięciu wbudowanych.</p>
-      <p lang="en">Your own breathing patterns: a new „Patterns” screen to add, edit and delete custom rhythms (e.g. slow 6-8) next to five built-in ones.</p>
     </li>
     
   </ul>
