@@ -24,7 +24,7 @@
   }
 
   * { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; }
+  html, body { margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
   body {
     min-height: 100dvh;
@@ -185,7 +185,13 @@
     transform-style: preserve-3d;
     transition: transform .9s cubic-bezier(.5, .05, .25, 1);
     cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
+
+  .card3d:focus:not(:focus-visible) { outline: none; }
+  .card3d a { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 
   .card3d.is-flipped { transform: rotateY(180deg); }
 
@@ -694,7 +700,7 @@
     color: var(--muted);
   }
 
-  .back-contact { display: flex; flex-direction: column; gap: 12px; }
+  .back-contact { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; }
 
   .back-contact a {
     display: inline-flex;
