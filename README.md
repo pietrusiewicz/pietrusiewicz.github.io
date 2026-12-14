@@ -13,6 +13,7 @@ Live site: <https://pietrusiewicz.github.io/>
 | `/` (`index.html`) | Landing page: flip card with technologies, certificates and contact details; the back previews the app catalogue |
 | `/aplikacje/` | App catalogue (`index.html` plus one page per app; screenshots in `aplikacje/media/`) — **generated**, see below |
 | `/pobierz/` | Direct APK download for Ascend, with install steps and a SHA-256 checksum |
+| `/mapa-aplikacji/` | Mind-map poster of the app catalogue (static SVG, text stays editable) |
 | `/projekty.html` | Longer write-ups: Oracle Cloud server, Zabbix deployment, Ansible integration, zabbix-vim, Android apps |
 | `/wiedza/` | Searchable encyclopedia of Linux, monitoring and backup terms |
 | `/demo/zabbix/` | Browser demo of the zabbix-vim extension running against a mock Zabbix UI |
