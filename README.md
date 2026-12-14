@@ -6,6 +6,15 @@ served by GitHub Pages: no framework, no bundler, no server-side code.
 
 Live site: <https://pietrusiewicz.github.io/>
 
+## App catalogue at a glance
+
+[![Seven Android apps — mind map of the catalogue](mapa-aplikacji/mapa-aplikacji.png)](https://pietrusiewicz.github.io/mapa-aplikacji/)
+
+The map gathers the seven Android apps with their category, version, size and a
+one-line description. The [SVG](mapa-aplikacji/mapa-aplikacji.svg) is the
+editable master — text stays text, groups are named — and the rendered page
+lives at [/mapa-aplikacji/](https://pietrusiewicz.github.io/mapa-aplikacji/).
+
 ## Pages
 
 | Path | Content |
