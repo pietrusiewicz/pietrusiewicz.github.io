@@ -70,37 +70,12 @@ root and publishes it to <https://pietrusiewicz.github.io/>. There is no CI
 workflow and no build step — a push is the deployment, and Pages needs roughly
 one to three minutes to pick it up.
 
-### Deploy key
+### Pushing from the build host
 
-Pushing from the build server over HTTPS needs a token, so this repository uses
-a write-enabled **deploy key** scoped to it. `~/.ssh/config` maps the alias
-`github-pietrusiewicz-io` to the private key `~/.ssh/github_pietrusiewicz_io`:
-
-```sshconfig
-Host github-pietrusiewicz-io
-    HostName github.com
-    User git
-    IdentityFile ~/.ssh/github_pietrusiewicz_io
-    IdentitiesOnly yes
-```
-
-Push with that key instead of the `origin` HTTPS URL:
-
-```bash
-git push git@github-pietrusiewicz-io:pietrusiewicz/pietrusiewicz.github.io.git main
-```
-
-(`git push pages main` works too if you add it once as a second remote.)
-
-**On this host only:** the system-wide SSH config
-`/etc/ssh/ssh_config.d/50-redhat.conf` has the wrong owner, and OpenSSH then
-refuses to start (`Bad owner or permissions`). Point it at the user config
-explicitly:
-
-```bash
-GIT_SSH_COMMAND="ssh -F ~/.ssh/config" \
-  git push git@github-pietrusiewicz-io:pietrusiewicz/pietrusiewicz.github.io.git main
-```
+Pushing over HTTPS would need a token, so the build host holds a write-enabled
+**deploy key** scoped to this repository and pushes over SSH. The key is
+configured on the host, not in the repository; nothing about it belongs in the
+committed files.
 
 ## Conventions
 
