@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" fill="none">
+  <defs>
+    <linearGradient id="fade" x2="0.5" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+    </linearGradient>
+    <mask id="mask"><rect width="640" height="320" fill="url(#fade)"/></mask>
+    <path id="level" d="M0 -140 C-130 -160 -130 -38 -242 1 S-302 126 -180 117 S-79 229 51 171 S118 56 195 -30 S100 -170 0 -140Z"/>
+    <g id="band">
+      <use href="#level"/><use href="#level" transform="scale(1.05)"/>
+      <use href="#level" transform="scale(1.103)"/><use href="#level" transform="scale(1.158)"/>
+    </g>
+  </defs>
+  <g mask="url(#mask)" stroke="#d7885a" stroke-opacity=".32" stroke-width=".79">
+    <g transform="translate(590 -36) rotate(-8)">
+      <use href="#band" transform="scale(.38)"/><use href="#band" transform="scale(.462)"/>
+      <use href="#band" transform="scale(.562)"/><use href="#band" transform="scale(.683)"/>
+      <use href="#band" transform="scale(.83)"/><use href="#band" transform="scale(1.009)"/>
+      <use href="#band" transform="scale(1.227)"/><use href="#band" transform="scale(1.492)"/>
+      <use href="#band" transform="scale(1.814)"/>
+    </g>
+  </g>
+</svg>
