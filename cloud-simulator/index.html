@@ -10,22 +10,28 @@
 <main>
 <a href="../">← Wizytówka</a>
 <img src="logo.svg" width="68" height="68" alt="">
-<small>PROTOTYP　/　0.0.1</small>
+<small>LOKALNE LABORATORIUM　/　WERSJA TESTOWA</small>
 <h1>Cloud Simulator</h1>
-<p>Pierwszy krok do lokalnego laboratorium OCI. Uruchom testową maszynę w QEMU. Linux wyświetli wersję jądra i sam się wyłączy. Test działa bez sieci i trwałego dysku.</p>
-<section><h2>Windows x64 · wersja testowa</h2>
-<p>Instalator online dla Windows 10 i 11 x64 z .NET Framework 4.8. Sam przygotuje prywatną kopię QEMU. Nie wymaga Podmana ani osobnej instalacji emulatora.</p>
-<a class="download" href="CloudSimulator-Setup-0.0.1-x64.exe" download>Pobierz instalator Windows x64 ↓</a>
+<p>Twórz maszyny wirtualne na swoim komputerze. Każda ma własną konfigurację, dysk i okno konsoli. Konto w chmurze nie jest potrzebne.</p>
+<section><h2>Windows x64 · 0.1.0</h2>
+<p>Windows 10 lub 11 x64 z .NET Framework 4.8. Instalator online pobiera około 192 MiB i przygotowuje prywatną kopię QEMU. Zamknij poprzednią wersję przed instalacją.</p>
+<a class="download" href="CloudSimulator-Setup-0.1.0-x64.exe" download>Pobierz instalator Windows 0.1.0 ↓</a>
+<h3>Pierwsza maszyna</h3>
 <ol>
-<li>Uruchom instalator. Pobierze około 192 MiB z serwerów QEMU i 7-Zip, sprawdzi sumy kontrolne i wypakuje pliki dla bieżącego użytkownika.</li>
-<li>Otwórz Cloud Simulator z menu Start i kliknij „Uruchom maszynę”. Pierwszy test pobiera jądro Alpine Linux (9,2 MiB).</li>
-<li>Po komunikacie CLOUD_READY testowy Linux ARM64 wyłączy się automatycznie.</li>
+<li>Uruchom instalator i otwórz Cloud Simulator z menu Start.</li>
+<li>Wybierz „+ Nowa VM”. Podaj nazwę, vCPU, RAM i pojemność dysku QCOW2. Wskaż lokalny obraz ISO x86-64 obsługujący start w trybie BIOS.</li>
+<li>Kliknij „Utwórz maszynę”, następnie „Start”. Tryb Auto próbuje WHPX i w razie niedostępności korzysta z emulacji TCG. Maszyny działają bez sieci.</li>
+<li>Po instalacji systemu wyłącz VM i odłącz ISO w ustawieniach. Kolejny start wykona się z dysku.</li>
 </ol>
-<p>Prototyp 0.0.1 obsługuje test jednej maszyny. Instalator nie ma podpisu cyfrowego. Sprawdzono archiwum i uruchomienie gościa pod Mono na Linuksie. Test na Windows jest jeszcze przed nami.</p>
-<details><summary>Suma kontrolna SHA-256</summary><pre>df995b1d79447592258fce6b9265c73a196fc14b932d45ca4a8a1c5a6375ab16</pre></details>
+<p>Bez ISO możesz wybrać „Test ARM64”. Ten krótki test pobiera jądro Alpine Linux i kończy się automatycznie.</p>
+<details><summary>Aktualizacje i dane</summary>
+<p>Od wersji 0.1.0 program sprawdza numer wydania przy starcie i co sześć godzin. Możesz też wybrać „Sprawdź aktualizacje”. Pobieranie i instalację zatwierdzasz samodzielnie. Wersję 0.0.1 zaktualizuj ręcznie.</p>
+<p>„Usuń z listy” przenosi konfigurację i dysk do archiwum. Otworzysz je przez „Folder maszyn”. Restart i wymuszone wyłączenie mogą spowodować utratę niezapisanych danych.</p></details>
+<p>Instalator nie jest podpisany cyfrowo. Testy wykonano na Linuksie pod Mono z QEMU. Instalacja na Windows i przyspieszenie WHPX czekają na weryfikację.</p>
+<details><summary>Suma kontrolna SHA-256</summary><pre>dd133bfd8c0b3ac1b7000b45ea0ceb8e5dd78fee00831496770373f0300470f0</pre></details>
 </section>
-<section><h2>Linux ARM64</h2>
-<p>Wersja testowa dla komputerów z procesorem ARM64. Wymaga pulpitu graficznego, GTK 3, WebKitGTK 4.1 i Podmana. Sprawdzona na Oracle Linux 10.3.</p>
+<section><h2>Linux ARM64 · 0.0.1</h2>
+<p>Test jednej maszyny dla komputerów z procesorem ARM64. Wymaga pulpitu graficznego, GTK 3, WebKitGTK 4.1 i Podmana. Sprawdzona na Oracle Linux 10.3.</p>
 <a class="download" href="cloud-simulator-0.0.1-linux-arm64.tar.gz" download>Pobierz .tar.gz · 6,1 MiB ↓</a>
 <details><summary>Jak uruchomić aplikację?</summary>
 <p>Rozpakuj archiwum i otwórz terminal w katalogu z plikiem START.txt. Za pierwszym razem zbuduj obraz z dostępem do internetu jako zwykły użytkownik.</p>
