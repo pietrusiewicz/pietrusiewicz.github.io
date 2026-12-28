@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kacper Pietrusiewicz — cloud &amp; Linux engineer</title>
 <meta name="description" content="Kacper Pietrusiewicz — cloud &amp; Linux engineer: Oracle Cloud (OCI), administracja Linux, monitoring (Zabbix) i automatyzacja (Ansible).">
-<meta name="theme-color" content="#091421">
+<meta name="theme-color" content="#161513">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;700;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #091421;
-    --panel: #162a37;
-    --panel-2: #102332;
-    --line: #324552;
+    --bg: #161513;
+    --panel: #252321;
+    --panel-2: #1c1a18;
+    --line: #403d39;
     --ink: #f5f4f2;
-    --muted: #a8bfd0;
-    --accent: #7bdacf;
-    --accent-2: #a8cdef;
-    --accent-dim: rgba(123,218,207, .12);
-    --gold: #f0b27a;
+    --muted: #b8b4af;
+    --accent: #ff8d79;
+    --accent-2: #ffb4a5;
+    --accent-dim: rgba(255,141,121, .12);
+    --gold: #ffb4a5;
   }
 
   * { box-sizing: border-box; }
@@ -45,7 +45,7 @@
     inset: 0;
     pointer-events: none;
     overflow: hidden;
-    background: linear-gradient(var(--bg), #23415c 48%, #487681 70%, var(--bg));
+    background: linear-gradient(var(--bg), #522820 48%, #b35b40 70%, var(--bg));
   }
 
   .ridges {
@@ -68,7 +68,7 @@
       width: clamp(360px, 48vw, 840px);
       aspect-ratio: 1;
       translate: -50% -50%;
-      background: radial-gradient(circle, #92fbea38, #48b9b81a 38%, transparent 70%);
+      background: radial-gradient(circle, #ffad7138, #e348251a 38%, transparent 70%);
       opacity: 0;
       transition: transform 180ms ease-out, opacity 350ms;
     }
@@ -151,8 +151,8 @@
     border: 1px solid rgba(255, 255, 255, .13);
     border-radius: 9px;
     background:
-      radial-gradient(ellipse at 0% 40%, #18404c77, transparent 58%),
-      linear-gradient(115deg, rgba(13,30,44,.96), rgba(10,20,33,.96));
+      radial-gradient(ellipse at 0% 40%, #41282077, transparent 58%),
+      linear-gradient(115deg, rgba(42,38,34,.97), rgba(30,28,26,.95));
     box-shadow:
       0 1px 0 rgba(255, 255, 255, .08) inset,
       0 40px 100px -50px rgba(0, 0, 0, .9);
@@ -219,9 +219,9 @@
     font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 28px;
     color: #fff;
-    background: linear-gradient(145deg, #307c84, #245667);
+    background: linear-gradient(145deg, #c74634, #a63527);
     box-shadow:
-      0 14px 34px -12px rgba(123,218,207, .65),
+      0 14px 34px -12px rgba(255,141,121, .65),
       0 0 0 1px rgba(255, 255, 255, .12) inset;
   }
 
@@ -240,7 +240,7 @@
     margin: 26px 0 0;
     font-size: clamp(19px, 2.5vw, 25px);
     line-height: 1.42;
-    color: #d1dee6;
+    color: #dad6d1;
     max-width: 46ch;
     letter-spacing: -.01em;
   }
@@ -264,7 +264,7 @@
     font-size: 13.5px;
     font-weight: 700;
     letter-spacing: .01em;
-    color: #d1dee6;
+    color: #dad6d1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -301,7 +301,7 @@
   }
 
   .cmd-line:hover .cmd-text, .cmd-line:focus-visible .cmd-text {
-    border-bottom-color: rgba(123,218,207, .6);
+    border-bottom-color: rgba(255,141,121, .6);
   }
 
   .cmd-line:focus-visible { outline: none; }
@@ -335,7 +335,7 @@
     letter-spacing: .04em;
   }
 
-  .osrel dd { margin: 0; font-size: 14.5px; color: #d1dee6; }
+  .osrel dd { margin: 0; font-size: 14.5px; color: #dad6d1; }
 
   .osrel .eq { color: rgba(255, 255, 255, .30); }
   .osrel .vr { color: #f5f4f2; }
@@ -350,7 +350,7 @@
     gap: clamp(20px, 3vw, 44px);
   }
 
-  .nf-logo { color: rgba(123,218,207, .85); }
+  .nf-logo { color: rgba(255,141,121, .85); }
   .nf-logo svg { width: 100%; height: auto; display: block; }
 
   .nf-title {
@@ -381,7 +381,7 @@
   }
 
   .nf-k { color: var(--accent); }
-  .nf-v { color: #d1dee6; }
+  .nf-v { color: #dad6d1; }
 
   .term-group {
     display: flex;
@@ -418,13 +418,13 @@
     cursor: pointer;
     transition: color .16s ease, border-color .16s ease;
   }
-  .lang:hover, .lang:focus-visible { color: var(--accent); border-color: rgba(123,218,207,.5); outline: none; }
+  .lang:hover, .lang:focus-visible { color: var(--accent); border-color: rgba(255,141,121,.5); outline: none; }
 
   .chrome-akcje { display: flex; align-items: center; gap: 8px; }
 
   .sklep {
     padding: 3px 10px;
-    border: 1px solid rgba(123,218,207,.4);
+    border: 1px solid rgba(255,141,121,.4);
     border-radius: 5px;
     color: var(--accent);
     font-size: 10.5px;
@@ -435,7 +435,7 @@
     transition: background .16s ease, border-color .16s ease;
   }
   .sklep:hover, .sklep:focus-visible {
-    background: rgba(123,218,207,.12);
+    background: rgba(255,141,121,.12);
     border-color: var(--accent);
     outline: none;
   }
@@ -472,10 +472,10 @@
   .p-cmd { color: #fff; }
   .c-key { color: var(--accent); }
   .c-dim { color: var(--muted); }
-  .c-val { color: #d1dee6; }
-  .c-err { color: #a8cdef; }
+  .c-val { color: #dad6d1; }
+  .c-err { color: #ffb4a5; }
 
-  .out a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(123,218,207,.35); }
+  .out a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(255,141,121,.35); }
   .out a:hover { border-bottom-color: var(--accent); }
 
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -491,7 +491,7 @@
     cursor: pointer;
     transition: color .16s ease, border-color .16s ease;
   }
-  .chip:hover, .chip:focus-visible { color: var(--accent); border-color: rgba(123,218,207,.5); outline: none; }
+  .chip:hover, .chip:focus-visible { color: var(--accent); border-color: rgba(255,141,121,.5); outline: none; }
 
   .cmd-form {
     display: flex;
@@ -555,8 +555,8 @@
 
   .fc:hover, .fc:focus-visible {
     transform: translateY(-2px);
-    border-color: rgba(123,218,207, .55);
-    background: rgba(123,218,207, .12);
+    border-color: rgba(255,141,121, .55);
+    background: rgba(255,141,121, .12);
     color: #fff;
     outline: none;
   }
@@ -608,8 +608,8 @@
     transition: border-color .16s ease, background .16s ease;
   }
   .apka:hover, .apka:focus-visible {
-    border-color: rgba(123,218,207, .5);
-    background: rgba(123,218,207, .07);
+    border-color: rgba(255,141,121, .5);
+    background: rgba(255,141,121, .07);
     outline: none;
   }
   .apka--pelna { grid-column: 1 / -1; }
@@ -643,8 +643,8 @@
   .back-person { min-width: 0; }
 
   .tech-section {
-    background: linear-gradient(135deg, #90c9e309, transparent);
-    border: 1px solid #a6d9e619;
+    background: linear-gradient(135deg, #ffc9a309, transparent);
+    border: 1px solid #ffc6a619;
     border-radius: 18px;
     padding: clamp(14px, 2vw, 32px);
   }
@@ -654,14 +654,12 @@
 
   .signature {
     display: block;
-    width: 130px;
+    width: 55px;
     margin-bottom: 24px;
   }
 
   @media (max-width: 760px) {
-    .signature { position: absolute; right: 15px; top: 16px; width: 72px; }
-    .signature .steps { display: none; }
-    .signature path { transform: translateX(90px); }
+    .signature { position: absolute; right: 15px; top: 16px; width: 31px; }
   }
 
   .back-person h2 {
@@ -689,7 +687,7 @@
     align-items: center;
     gap: 11px;
     font-size: clamp(11.5px, 1.25vw, 13.5px);
-    color: #d1dee6;
+    color: #dad6d1;
     text-decoration: none;
     transition: color .16s ease;
     word-break: break-word;
@@ -748,19 +746,19 @@
 
   .pill:hover, .pill:focus-visible {
     transform: translateY(-2px);
-    border-color: rgba(123,218,207, .55);
+    border-color: rgba(255,141,121, .55);
     background: var(--accent-dim);
     outline: none;
   }
 
   .pill.primary {
     background: var(--accent);
-    color: #091421;
+    color: #161513;
     border-color: transparent;
     font-weight: 700;
   }
 
-  .pill.primary:hover, .pill.primary:focus-visible { background: #a8cdef; border-color: transparent; }
+  .pill.primary:hover, .pill.primary:focus-visible { background: #ffb4a5; border-color: transparent; }
 
   /* ---------- technologie ---------- */
   .tech-wrap { margin-top: 22px; }
@@ -785,12 +783,12 @@
     border: 0;
     background: none;
     border-radius: 14px;
-    color: #d1dee6;
+    color: #dad6d1;
     transition: background .18s ease, transform .18s ease;
   }
 
   .tech:hover, .tech:focus-within {
-    background: radial-gradient(circle at 50% 50%, rgba(123,218,207, .14), transparent 68%);
+    background: radial-gradient(circle at 50% 50%, rgba(255,141,121, .14), transparent 68%);
     transform: translateY(-3px);
     z-index: 6;
   }
@@ -821,7 +819,7 @@
     font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 11.5px;
     letter-spacing: .02em;
-    color: #091421;
+    color: #161513;
     background: var(--accent);
     border-radius: 8px;
     box-shadow: 0 8px 22px -8px rgba(0, 0, 0, .8);
@@ -852,7 +850,7 @@
   .cert {
     font-family: "Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 11.5px;
-    color: #d1dee6;
+    color: #dad6d1;
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 5px 10px;
@@ -994,11 +992,11 @@
     position: relative; align-items: flex-start; padding: 22px 18px; gap: 16px;
     min-width: 0; border-radius: 12px;
   }
-  .project-feature { background: linear-gradient(125deg, rgba(123,218,207,.10), rgba(255,255,255,.02)); }
+  .project-feature { background: linear-gradient(125deg, rgba(255,141,121,.10), rgba(255,255,255,.02)); }
   .project-icon {
     display: grid; place-items: center; flex: 0 0 auto; width: 54px; height: 54px;
-    border-radius: 12px; color: var(--accent); background: rgba(123,218,207,.10);
-    border: 1px solid rgba(123,218,207,.22);
+    border-radius: 12px; color: var(--accent); background: rgba(255,141,121,.10);
+    border: 1px solid rgba(255,141,121,.22);
   }
   .project-icon svg, .project-icon img { display: block; width: 36px; height: 36px; object-fit: contain; }
   .project-card .apka__tekst { flex: 1 1 auto; gap: 4px; padding-right: 13px; }
@@ -1038,11 +1036,8 @@
     <section class="face front" aria-label="Wizytówka">
       <div class="back-layout">
         <div class="back-person">
-          <svg class="signature" viewBox="0 0 150 48" aria-hidden="true" fill="none">
-            <path stroke="#89ede0" stroke-width="6" d="M4 3V45 M29 3L8 24 29 45 M38 45V6H51L59 14V21L51 29H38"/>
-            <g class="steps" stroke="#f0b27a" stroke-width="2">
-              <path d="M75 26q9 -8 18 0t18 0t18 0t18 0M75 36q9 -8 18 0t18 0t18 0t18 0"/>
-            </g>
+          <svg class="signature" viewBox="0 0 64 48" aria-hidden="true" fill="none">
+            <path stroke="#ff977d" stroke-width="6" d="M4 3V45 M29 3L8 24 29 45 M38 45V6H51L59 14V21L51 29H38"/>
           </svg>
           <h2>Kacper Pietrusiewicz</h2>
           <p class="back-tagline">cloud &amp; linux engineer<br>chmura · administracja · monitoring</p>
