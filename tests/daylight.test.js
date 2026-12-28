@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const {solarAltitude,lighting,coords} = require("../daylight.js");
+const {solarAltitude,lighting,coords,nextMode} = require("../daylight.js");
 const [lat,lon]=coords.mamry;
 const sun=(time)=>solarAltitude(new Date(time),lat,lon);
 assert(sun("2026-12-28T11:00:00Z")>9);
@@ -11,4 +11,9 @@ assert.deepEqual(lighting(0),{day:0,night:0,mode:"twilight"});
 assert.deepEqual(lighting(-20),{day:0,night:1,mode:"night"});
 assert.equal(lighting(-4).night,.5);
 assert.equal(lighting(4).day,.5);
+assert.equal(nextMode("auto","night"),"day");
+assert.equal(nextMode("auto","day"),"twilight");
+assert.equal(nextMode("day","night"),"twilight");
+assert.equal(nextMode("twilight","day"),"night");
+assert.equal(nextMode("night","day"),"auto");
 console.log("Solar altitude and transitions OK");

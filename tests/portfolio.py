@@ -47,7 +47,13 @@ def check_views(page):
 
 
 def check_mouse(page):
+    initial = page.locator("html").get_attribute("data-tryb-pory")
+    page.mouse.move(100, 40)
+    assert page.locator(".sky-brightness").evaluate("el => el.classList.contains(\'is-visible\')")
     page.mouse.click(100, 40)
+    assert page.locator("html").get_attribute("data-tryb-pory") != initial
+    assert not page.locator(".scene").evaluate("s => s.inert")
+    page.locator(".view-toggle").click()
     assert page.locator(".scene").evaluate("s => s.inert")
     assert page.locator(".bird").count() == 0
     page.mouse.click(840, 740, button="right")

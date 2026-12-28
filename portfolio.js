@@ -412,6 +412,11 @@ function birdsFrom(habitat,x,y) {
   takeFlight(originX,originY);
 }
 
+function emptySkyTarget(target){
+  if(!(target instanceof Element)||target.closest(".scene,.dock,.water,.shore,.lake-boat,.lake-vegetation,.bird-habitat"))return false;
+  return target===document.body||target===document.documentElement||Boolean(target.closest(".bg"));
+}
+
 // A drag or a swipe must not also trigger the click action.
 let drag;
 function stopDrag() {
@@ -422,7 +427,7 @@ window.addEventListener("pointercancel",stopDrag);
 window.addEventListener("blur",stopDrag);
 window.addEventListener("pointerdown",e => {
   if (!e.isPrimary || e.button !== 0 || e.target.closest(".scene,.dock,.tech-game")) return stopDrag();
-  drag = {x:e.clientX, y:e.clientY, moved:false, id:e.pointerId, action:interactionTarget(e.target)};
+  drag = {x:e.clientX, y:e.clientY, moved:false, id:e.pointerId, action:interactionTarget(e.target), emptySky:emptySkyTarget(e.target)};
   if (scene.inert && e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
 });
 window.addEventListener("pointermove",e => {
@@ -451,13 +456,17 @@ window.addEventListener("pointermove",e => {
 window.addEventListener("pointerup",e => {
   if (!drag || drag.id !== e.pointerId) return;
   const tap = !drag.moved && e.button === 0;
-  const origin = drag.action;
+  const origin = drag.action, wasSky = drag.emptySky;
   const target = document.elementFromPoint(e.clientX,e.clientY);
   const action = interactionTarget(target);
   stopDrag();
   if (!tap || credits.open || target?.closest(".dock,.scene")) return;
-  // Clicking open scenery still hides the business card, as before.
-  if (!scene.inert) explore(true);
+  // Empty sky cycles lighting; physical objects keep their own click actions.
+  if(wasSky&&emptySkyTarget(target)){
+    document.dispatchEvent(new CustomEvent("portfolio:cycle-light",{detail:{pointerType:e.pointerType}}));
+    return;
+  }
+  if (!scene.inert && origin) explore(true);
   if (origin?.kind==="boat" && origin.element.isConnected) {reactBoat(origin.element);return;}
   if (!action || !origin || action.element !== origin.element) return;
   if (action.kind==="water") wave({target,clientX:e.clientX,clientY:e.clientY,timeStamp:e.timeStamp},true);

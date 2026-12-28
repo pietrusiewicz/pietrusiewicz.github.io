@@ -21,7 +21,12 @@
     const day=clamp(altitude/8,0,1),night=clamp(-altitude/8,0,1);
     return {day,night,mode:day>=1?"day":night>=1?"night":"twilight"};
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={solarAltitude,lighting,coords};
+  function nextMode(current,solarMode){
+    const cycle=["day","twilight","night","auto"];
+    if(current==="auto")return solarMode==="day"?"twilight":solarMode==="twilight"?"night":"day";
+    return cycle[(cycle.indexOf(current)+1)%cycle.length];
+  }
+  if(typeof module!=="undefined"&&module.exports)module.exports={solarAltitude,lighting,coords,nextMode};
   if(typeof document==="undefined")return;
   const root=document.documentElement,ridges=document.querySelector(".ridges");
   if(!ridges)return;
@@ -84,16 +89,58 @@
     }
   }
   const override=new URLSearchParams(location.search).get("pora");
-  const forced={dzien:30,day:30,noc:-25,night:-25,zachod:0,sunset:0};
+  const aliases={dzien:"day",day:"day",noc:"night",night:"night",zachod:"twilight",sunset:"twilight",twilight:"twilight"};
+  const forced={day:30,night:-25,twilight:0};
+  const names={day:"Dzień",twilight:"Zachód",night:"Noc"};
+  let selected=Object.hasOwn(aliases,override)?aliases[override]:"auto",solarMode="twilight";
+  const indicator=document.createElement("div");
+  indicator.className="sky-brightness";
+  indicator.setAttribute("aria-hidden","true");
+  indicator.innerHTML='<div class="sky-brightness-top"><span data-light-label></span><strong data-light-value></strong></div><div class="sky-brightness-track"><i></i></div><span class="sky-brightness-hint">Kliknij, aby zmienić</span>';
+  document.body.append(indicator);
+  let indicatorTimer;
+  function showIndicator(){
+    clearTimeout(indicatorTimer);
+    indicator.classList.add("is-visible");
+    root.dataset.skyHover="true";
+  }
+  function hideIndicator(){
+    clearTimeout(indicatorTimer);
+    indicator.classList.remove("is-visible");
+    delete root.dataset.skyHover;
+  }
+  function emptySkyTarget(target){
+    if(!(target instanceof Element)||target.closest(".scene,.dock,.water,.shore,.lake-boat,.lake-vegetation,.bird-habitat"))return false;
+    return target===document.body||target===root||Boolean(target.closest(".bg"));
+  }
+  window.addEventListener("pointermove",e=>{
+    if(e.pointerType!=="mouse"||e.buttons||!emptySkyTarget(e.target)){hideIndicator();return;}
+    showIndicator();
+  });
+  document.documentElement.addEventListener("pointerleave",hideIndicator);
+  window.addEventListener("blur",hideIndicator);
+  document.addEventListener("portfolio:cycle-light",e=>{
+    selected=nextMode(selected,solarMode);
+    renderLighting();
+    showIndicator();
+    if(e.detail?.pointerType!=="mouse")indicatorTimer=setTimeout(hideIndicator,1800);
+  });
   function renderLighting(){
     const svg=ridges.querySelector("svg");
     const lake=svg?.dataset.lake||"mamry";
     const [lat,lon]=coords[lake]||coords.mamry;
-    const altitude=Object.hasOwn(forced,override)?forced[override]:solarAltitude(new Date(),lat,lon);
+    const actualAltitude=solarAltitude(new Date(),lat,lon);
+    solarMode=lighting(actualAltitude).mode;
+    const altitude=selected==="auto"?actualAltitude:forced[selected];
     const info=lighting(altitude),night=altitude<0,weight=night?info.night:info.day;
     const target=night?palette.night:palette.day;
     const sky=night?nightSky:daySky;
     root.dataset.poraDnia=info.mode;
+    root.dataset.trybPory=selected;
+    const brightness=Math.round(58+42*info.day-38*info.night);
+    indicator.querySelector("[data-light-label]").textContent=(selected==="auto"?"Auto · ":"")+names[info.mode];
+    indicator.querySelector("[data-light-value]").textContent=brightness+"%";
+    indicator.querySelector(".sky-brightness-track i").style.width=brightness+"%";
     root.style.setProperty("--night-stars",String(info.night*.53));
     ["top","middle","horizon","bottom"].forEach((key,i)=>root.style.setProperty("--sky-"+key,mix(sunset[i],sky[i],weight)));
     root.style.setProperty("--lake-wave-light",mix("#ffdfb6",target.wave,weight));

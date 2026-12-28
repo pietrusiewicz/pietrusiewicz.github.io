@@ -279,3 +279,14 @@ select { background: var(--panel); }
     radial-gradient(1px 1px at 88% 16%,#d7e3f7 95%,transparent),
     radial-gradient(1px 1px at 94% 46%,#d6e5fa 95%,transparent);
 }
+
+/* The brightness hint stays out of the way, and never catches clicks itself. */
+.sky-brightness { position:fixed; z-index:4; top:max(16px,env(safe-area-inset-top)); right:clamp(12px,3vw,40px); width:170px; padding:10px 12px; color:#f5f4f2; background:#221b18dc; border:1px solid #ffffff26; box-shadow:0 6px 24px #0003; border-radius:11px; opacity:0; transform:translateY(-5px); transition:opacity .2s,transform .2s; pointer-events:none; font-size:12px; }
+.sky-brightness.is-visible { opacity:1; transform:none; }
+.sky-brightness-top { display:flex; justify-content:space-between; align-items:center; gap:7px; color:#e4d4cc; }
+.sky-brightness-top strong { font-variant-numeric:tabular-nums; color:var(--accent-2); }
+.sky-brightness-track { height:4px; background:#ffffff18; border-radius:99px; overflow:hidden; margin:7px 0 4px; }
+.sky-brightness-track i { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#af7770,#ffd1aa); transition:width .2s ease; }
+.sky-brightness-hint { color:#bfb5ae; font-size:10px; }
+html[data-sky-hover="true"] body:not(.dragging) { cursor:pointer; }
+@media(max-width:670px) { .sky-brightness { width:145px; top:8px; right:8px; font-size:11px; } }

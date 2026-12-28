@@ -120,7 +120,7 @@ python3 tests/portfolio.py
 The landscape follows approximate solar elevation for the selected lake in
 Masuria, without asking for location access. It changes gradually from day to
 warm twilight and night. Preview overrides: `?pora=dzien`, `?pora=zachod`,
-`?pora=noc`. The unmodified URL uses automatic solar time.
+`?pora=noc`. The unmodified URL uses automatic solar time. Click empty sky to cycle manual day, sunset, night and auto; hover displays the current brightness. Water, boats and bird habitats retain their own actions.
 
 ```sh
 node tests/daylight.test.js
