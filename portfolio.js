@@ -179,7 +179,6 @@ window.addEventListener("wheel", e => {
   zoom(Math.exp(-e.deltaY * unit * .0016),e.clientX,e.clientY);
 },{passive:false});
 document.addEventListener("keydown", e => {
-  if (document.querySelector(".tech-game[open]")) return;
   if (e.key === "Escape") {
     if (credits.open) { credits.open = false; $("summary").focus(); }
     else if (scene.inert) { explore(false); toggle.focus(); }
@@ -201,43 +200,86 @@ document.addEventListener("keydown", e => {
 });
 
 // Ripples live inside the SVG behind the actual shoreline and boats.
-let lastWave = -Infinity, hoverSample = null;
+let lastWave = -Infinity, hoverSample = null, wake = null, wakeTimer;
+function hideWake() {
+  if (wake) wake.style.opacity = "0";
+  hoverSample = null;
+}
+function liveWake(lake, point, dx, dy, strength) {
+  if (!wake || wake.parentNode !== lake) {
+    wake = document.createElementNS(lake.namespaceURI,"g");
+    wake.setAttribute("class","cursor-live-wake");
+    wake.setAttribute("pointer-events","none");
+    wake.setAttribute("fill","none");
+    wake.setAttribute("stroke-linecap","round");
+    wake.setAttribute("stroke","#ffd7b4");
+    wake.style.opacity = "0";
+    for (let i=0;i<3;i++) {
+      const curve = document.createElementNS(lake.namespaceURI,"path");
+      curve.setAttribute("vector-effect","non-scaling-stroke");
+      curve.setAttribute("stroke-width",i===0 ? "1.5" : "1");
+      curve.setAttribute("opacity",String(1-i*.25));
+      wake.append(curve);
+    }
+    lake.append(wake);
+  }
+  const len = Math.hypot(dx,dy);
+  const ux = len > .01 ? dx/len : 1;
+  const uy = len > .01 ? dy/len : 0;
+  wake.setAttribute("transform",`translate(${point.x} ${point.y})`);
+  for (let i=0;i<3;i++) {
+    const trail = i*(7+strength*4);
+    const x = -ux*trail, y = -uy*trail;
+    const rx = 10 + i*7 + strength*6, ry = 3 + i*2 + strength*1.6;
+    wake.children[i].setAttribute("d",
+      `M ${x-rx} ${y} Q ${x} ${y-ry*2} ${x+rx} ${y} Q ${x} ${y+ry*2} ${x-rx} ${y}`);
+  }
+  wake.style.opacity = String(Math.min(.96,.43+strength*.2));
+  clearTimeout(wakeTimer);
+  wakeTimer = setTimeout(hideWake,190);
+}
 function wave(e, tap) {
   const lake = e.target.closest(".water");
   if (!lake || reduced.matches) {
-    if (!tap) hoverSample = null;
+    if (!tap) hideWake();
     return;
   }
-  let strength = .65, angle = 0;
-  if (!tap) {
-    if (hoverSample && hoverSample.lake === lake && e.timeStamp-hoverSample.time < 400) {
-      const dx = e.clientX-hoverSample.x, dy = e.clientY-hoverSample.y;
-      strength = clamp(Math.hypot(dx,dy)/Math.max(1,e.timeStamp-hoverSample.time), .22, 2.4);
-      angle = clamp(Math.atan2(dy,Math.max(1,Math.abs(dx)))*180/Math.PI,-14,14);
-    }
-    hoverSample = {x:e.clientX,y:e.clientY,time:e.timeStamp,lake};
-    if (e.timeStamp-lastWave < 92) return;
-  }
-  lastWave = e.timeStamp;
   const matrix = lake.getScreenCTM();
   if (!matrix) return;
   const point = new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+  let strength = .66, angle = 0, dx = 0, dy = 0;
+  if (!tap) {
+    if (hoverSample && hoverSample.lake === lake && e.timeStamp-hoverSample.time < 350) {
+      const px = e.clientX-hoverSample.x, py = e.clientY-hoverSample.y;
+      dx = point.x-hoverSample.point.x;
+      dy = point.y-hoverSample.point.y;
+      strength = clamp(Math.hypot(px,py)/Math.max(1,e.timeStamp-hoverSample.time), .22, 3.2);
+      angle = clamp(Math.atan2(dy,Math.max(1,Math.abs(dx)))*180/Math.PI,-17,17);
+    }
+    hoverSample = {x:e.clientX,y:e.clientY,time:e.timeStamp,lake,point};
+    liveWake(lake, point, dx, dy, strength);
+    // The marker follows every pointer event; persistent rings form a short moving wake.
+    if (e.timeStamp-lastWave < 42) return;
+  }
+  lastWave = e.timeStamp;
+  const previous = lake.querySelectorAll(".cursor-wave");
+  if (previous.length > 36) previous[0].remove();
   for (let i=0; i<(tap ? 2 : 1); i++) {
     const ring = document.createElementNS(lake.namespaceURI,"ellipse");
     ring.classList.add("cursor-wave");
     ring.setAttribute("cx",point.x);
     ring.setAttribute("cy",point.y);
-    ring.setAttribute("rx",tap ? 84 : 26+strength*23);
-    ring.setAttribute("ry",tap ? 17 : 5+strength*4);
+    ring.setAttribute("rx",tap ? 84 : 25+strength*20);
+    ring.setAttribute("ry",tap ? 17 : 5+strength*3.8);
     ring.setAttribute("fill","none");
     ring.setAttribute("stroke","#ffdfb6");
     ring.setAttribute("vector-effect","non-scaling-stroke");
     ring.style.cssText = "transform-box:fill-box;transform-origin:center;pointer-events:none";
     lake.append(ring);
     const effect = ring.animate([
-      {transform:`rotate(${angle}deg) scale(.15)`,opacity:tap ? .92 : .25+strength*.22},
+      {transform:`rotate(${angle}deg) scale(.34)`,opacity:tap ? .92 : Math.min(.9,.36+strength*.18)},
       {transform:`rotate(${angle}deg) scale(1)`,opacity:0}
-    ],{duration:tap ? 1450 : 630+strength*240, delay:i*220, easing:"ease-out",fill:"both"});
+    ],{duration:tap ? 1450 : 490+strength*180, delay:i*220, easing:"ease-out",fill:"both"});
     effect.onfinish = () => ring.remove();
   }
 }
@@ -297,7 +339,7 @@ window.addEventListener("pointermove",e => {
     return;
   }
   if (e.pointerType !== "mouse" || e.buttons || reduced.matches) return;
-  if (!document.querySelector(".tech-game[open]")) wave(e,false);
+  wave(e,false);
 });
 window.addEventListener("pointerup",e => {
   if (!drag || drag.id !== e.pointerId) return;
@@ -310,6 +352,7 @@ window.addEventListener("pointerup",e => {
 });
 reduced.onchange = () => {
   ridges.style.transform = "";
+  hideWake();
   sky.replaceChildren();
   document.querySelectorAll(".water ellipse").forEach(r => r.remove());
 };

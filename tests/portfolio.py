@@ -102,7 +102,8 @@ def check_game(page, mobile):
     opener.click()
     game = page.locator("#tech2048")
     grid = page.locator("[data-game-board]")
-    assert game.evaluate("el => el.open")
+    assert not game.evaluate("el => el.hidden")
+    assert page.locator(".techs").evaluate("el => el.hidden")
     assert grid.locator(".game-tile").count() == 16
     assert grid.locator('[data-value="2"]').count() == 2
     if mobile:
@@ -120,10 +121,11 @@ def check_game(page, mobile):
     assert page.locator("[data-game-score]").inner_text() == "0"
     assert page.locator("[data-game-best]").inner_text() == "4"
     if mobile:
-        page.locator("[data-game-close]").click()
+        opener.click()
     else:
         page.keyboard.press("Escape")
-    assert not game.evaluate("el => el.open")
+    assert game.evaluate("el => el.hidden")
+    assert not page.locator(".techs").evaluate("el => el.hidden")
     assert not page.locator(".front").evaluate("el => el.inert")
     page.evaluate("Math.random = window.originalRandomForGame")
 

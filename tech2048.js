@@ -44,10 +44,12 @@
 
   if (typeof module !== "undefined" && module.exports) module.exports = {slide, canMove, addTile};
   if (typeof document === "undefined") return;
-  const dialog = document.querySelector("#tech2048");
+  const panel = document.querySelector("#tech2048");
+  const icons = document.querySelector(".techs");
+  const technologyName = document.querySelector(".tech-heading output");
   const opener = document.querySelector("[data-game-open]");
-  if (!dialog || !opener) return;
-  const $ = selector => dialog.querySelector(selector);
+  if (!panel || !opener || !icons) return;
+  const $ = selector => panel.querySelector(selector);
   const grid = $("[data-game-board]");
   const scoreLabel = $("[data-game-score]");
   const bestLabel = $("[data-game-best]");
@@ -126,24 +128,31 @@
     }
   }
 
-  opener.addEventListener("click", () => {
-    if (!dialog.open) dialog.showModal();
-    if (!board) reset();
-    grid.focus({preventScroll: true});
-  });
-  $("[data-game-close]").addEventListener("click", () => dialog.close());
+  function toggleGame(active) {
+    panel.hidden = !active;
+    icons.hidden = active;
+    if (technologyName) technologyName.hidden = active;
+    opener.setAttribute("aria-expanded", String(active));
+    opener.setAttribute("aria-label", active ? "Wróć do technologii" : "Zagraj w Tech 2048");
+    opener.textContent = active ? "← Technologie" : "2048 ▦";
+    if (active) {
+      if (!board) reset();
+      grid.focus({preventScroll: true});
+    } else {
+      touchStart = null;
+      opener.focus({preventScroll: true});
+    }
+  }
+  opener.addEventListener("click", () => toggleGame(panel.hidden));
   $("[data-game-reset]").addEventListener("click", () => {
     reset(); grid.focus({preventScroll: true});
   });
-  dialog.addEventListener("close", () => {
-    touchStart = null;
-    opener.focus({preventScroll: true});
-  });
-  dialog.querySelectorAll("[data-game-direction]").forEach(button => {
+  panel.querySelectorAll("[data-game-direction]").forEach(button => {
     button.addEventListener("click", () => move(button.dataset.gameDirection));
   });
   const keys = {ArrowLeft:"left", ArrowRight:"right", ArrowUp:"up", ArrowDown:"down", a:"left", d:"right", w:"up", s:"down"};
-  dialog.addEventListener("keydown", event => {
+  panel.addEventListener("keydown", event => {
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); toggleGame(false); return; }
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const direction = keys[event.key] || keys[event.key.toLowerCase()];
     if (!direction) return;

@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="180" viewBox="0 0 280 180" role="img" aria-labelledby="title">
+  <title id="title">Cloud Simulator – graficzna miniatura laboratorium wirtualizacji</title>
+  <defs>
+    <linearGradient id="back" x2="1" y2="1"><stop stop-color="#332620"/><stop offset="1" stop-color="#161615"/></linearGradient>
+    <linearGradient id="glass" x2="1" y2="1"><stop stop-color="#3b2a25"/><stop offset="1" stop-color="#231c1a"/></linearGradient>
+  </defs>
+  <rect width="280" height="180" rx="14" fill="url(#back)" stroke="#ff8d79" stroke-opacity=".5" stroke-width="2"/>
+  <rect x="11" y="12" width="258" height="156" rx="8" fill="#171717" stroke="#67453a"/>
+  <rect x="11" y="12" width="258" height="22" rx="8" fill="#3c2a24"/>
+  <circle cx="23" cy="23" r="3" fill="#ff8d79"/><circle cx="33" cy="23" r="3" fill="#d4ab78"/><circle cx="43" cy="23" r="3" fill="#81978a"/>
+  <text x="54" y="26" font-size="9" font-family="system-ui,sans-serif" fill="#f3d9ce" font-weight="700">CLOUD SIMULATOR</text>
+  <rect x="19" y="41" width="52" height="119" rx="4" fill="#2b2321"/>
+  <path d="M27 51h36M27 67h24M27 83h32M27 99h25M27 115h30M27 131h21" stroke="#cda28d" stroke-width="3" stroke-linecap="round" opacity=".8"/>
+  <rect x="22" y="61" width="46" height="13" rx="3" fill="#ff8d79" opacity=".24"/>
+  <rect x="80" y="42" width="180" height="42" rx="5" fill="url(#glass)" stroke="#8f5446"/>
+  <text x="90" y="54" font-size="7.5" font-family="system-ui,sans-serif" letter-spacing=".8" fill="#eab6a2">INSTANCJE</text>
+  <rect x="90" y="61" width="52" height="14" rx="3" fill="#171514"/>
+  <text x="95" y="71" font-size="7.5" font-family="monospace" fill="#e6c6b9">Debian</text>
+  <rect x="147" y="61" width="48" height="14" rx="3" fill="#171514"/>
+  <text x="152" y="71" font-size="7.5" font-family="monospace" fill="#e6c6b9">2 vCPU</text>
+  <circle cx="216" cy="68" r="3.5" fill="#7ed2a9"/><text x="224" y="71" font-size="7" font-family="system-ui,sans-serif" fill="#a8dcca">RUN</text>
+  <rect x="80" y="92" width="180" height="68" rx="5" fill="#101315" stroke="#51413b"/>
+  <path d="M90 105h38M90 115h73M90 125h52M90 135h94" stroke="#91d9b5" stroke-width="2.6" stroke-linecap="round" opacity=".86"/>
+  <path d="M90 147l5 4-5 4m8 0h9" fill="none" stroke="#ff8d79" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M214 105l15-8 15 8-15 9zM214 116l15 9 15-9M214 126l15 9 15-9" fill="none" stroke="#ff9d87" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

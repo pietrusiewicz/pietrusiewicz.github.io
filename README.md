@@ -107,7 +107,7 @@ Run the browser checks from the repository root in an environment with Playwrigh
 python3 tests/portfolio.py
 ```
 
-Tech 2048 is optional: open it from the technologies section. It uses the
+Tech 2048 is optional: switch the technologies panel into game mode in place. It uses the
 existing icons, supports keyboard and touch, and stores the best score locally.
 The lake animation affects water, reflections and boats only; manual pan and
 zoom are unchanged. Motion is disabled for reduced-motion preferences.
