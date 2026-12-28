@@ -5,22 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kacper Pietrusiewicz — cloud &amp; Linux engineer</title>
 <meta name="description" content="Kacper Pietrusiewicz — cloud &amp; Linux engineer: Oracle Cloud (OCI), administracja Linux, monitoring (Zabbix) i automatyzacja (Ansible).">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#161513">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0b0f14;
-    --panel: #151b25;
-    --panel-2: #0f151d;
-    --line: rgba(255, 255, 255, .10);
-    --ink: #eef1f4;
-    --muted: #8d95a1;
-    --accent: #6ee7a0;
-    --accent-2: #38bdf8;
-    --accent-dim: rgba(110, 231, 160, .12);
-    --gold: #e5b567;
+    --bg: #161513;
+    --panel: #252321;
+    --panel-2: #1c1a18;
+    --line: #403d39;
+    --ink: #f5f4f2;
+    --muted: #b8b4af;
+    --accent: #ff8d79;
+    --accent-2: #ffb4a5;
+    --accent-dim: rgba(255,141,121, .12);
+    --gold: #ffb4a5;
   }
 
   * { box-sizing: border-box; }
@@ -48,9 +48,9 @@
     overflow: hidden;
     pointer-events: none;
     background:
-      radial-gradient(120% 90% at 18% 0%, #12202a 0%, transparent 55%),
-      radial-gradient(100% 80% at 88% 100%, #141a26 0%, transparent 60%),
-      linear-gradient(170deg, #0b1117 0%, #080c11 55%, #06090d 100%);
+      radial-gradient(120% 90% at 18% 0%, #39231f 0%, transparent 55%),
+      radial-gradient(100% 80% at 88% 100%, #252321 0%, transparent 60%),
+      linear-gradient(170deg, #1c1a18 0%, #161513 55%, #110f0e 100%);
   }
 
   .bg span {
@@ -64,21 +64,21 @@
   .bg .b1 {
     width: 58vmax; height: 58vmax;
     left: -18vmax; top: -22vmax;
-    background: radial-gradient(circle, rgba(72, 214, 148, .30) 0%, rgba(72, 214, 148, .12) 38%, transparent 72%);
+    background: radial-gradient(circle, rgba(199,70,52, .30) 0%, rgba(199,70,52, .12) 38%, transparent 72%);
     animation: drift1 34s ease-in-out infinite alternate;
   }
 
   .bg .b2 {
     width: 52vmax; height: 52vmax;
     right: -16vmax; bottom: -18vmax;
-    background: radial-gradient(circle, rgba(48, 150, 224, .26) 0%, rgba(48, 150, 224, .10) 40%, transparent 74%);
+    background: radial-gradient(circle, rgba(190,104,85, .26) 0%, rgba(190,104,85, .10) 40%, transparent 74%);
     animation: drift2 42s ease-in-out infinite alternate;
   }
 
   .bg .b3 {
     width: 38vmax; height: 38vmax;
     right: 16vmax; top: -10vmax;
-    background: radial-gradient(circle, rgba(214, 164, 92, .18) 0%, rgba(214, 164, 92, .07) 42%, transparent 76%);
+    background: radial-gradient(circle, rgba(200,146,118, .18) 0%, rgba(200,146,118, .07) 42%, transparent 76%);
     animation: drift3 48s ease-in-out infinite alternate;
   }
 
@@ -118,7 +118,7 @@
     right: -1vw;
     bottom: 4vh;
     width: min(52vw, 760px);
-    color: rgba(110, 231, 160, .38);
+    color: rgba(255,141,121, .38);
     pointer-events: none;
   }
 
@@ -136,7 +136,7 @@
     position: absolute;
     inset: 0;
     background:
-      radial-gradient(ellipse 75% 65% at 50% 45%, transparent 35%, rgba(4, 7, 10, .55) 100%);
+      radial-gradient(ellipse 75% 65% at 50% 45%, transparent 35%, rgba(17,15,14, .55) 100%);
   }
 
   /* ---------- scena ---------- */
@@ -203,7 +203,7 @@
     padding: 40px 44px 30px;
     border: 1px solid rgba(255, 255, 255, .13);
     border-radius: 26px;
-    background: rgba(13, 18, 25, .82);
+    background: rgba(37,35,33, .82);
     box-shadow:
       0 1px 0 rgba(255, 255, 255, .08) inset,
       0 40px 100px -50px rgba(0, 0, 0, .9);
@@ -214,7 +214,7 @@
 
   .face.back {
     transform: rotateY(180deg);
-    background: rgba(13, 18, 25, .82);
+    background: rgba(37,35,33, .82);
   }
 
   /* strony nie są wyłączane — o tym, którą widać, decyduje backface-visibility;
@@ -269,10 +269,10 @@
     place-items: center;
     font-family: Lato, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 28px;
-    color: #07130d;
-    background: linear-gradient(145deg, var(--accent), #3fb37a);
+    color: #fff;
+    background: linear-gradient(145deg, #c74634, #a63527);
     box-shadow:
-      0 14px 34px -12px rgba(110, 231, 160, .65),
+      0 14px 34px -12px rgba(255,141,121, .65),
       0 0 0 1px rgba(255, 255, 255, .12) inset;
   }
 
@@ -291,7 +291,7 @@
     margin: 26px 0 0;
     font-size: clamp(19px, 2.5vw, 25px);
     line-height: 1.42;
-    color: #d5dbe3;
+    color: #dad6d1;
     max-width: 46ch;
     letter-spacing: -.01em;
   }
@@ -315,7 +315,7 @@
     font-size: 13.5px;
     font-weight: 700;
     letter-spacing: .01em;
-    color: #cfd5dd;
+    color: #dad6d1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -346,13 +346,13 @@
   .cmd-text { margin-left: 8px; }
 
   .cmd-text {
-    color: #e9ecef;
+    color: #f5f4f2;
     border-bottom: 1px dashed transparent;
     transition: border-color .16s ease;
   }
 
   .cmd-line:hover .cmd-text, .cmd-line:focus-visible .cmd-text {
-    border-bottom-color: rgba(110, 231, 160, .6);
+    border-bottom-color: rgba(255,141,121, .6);
   }
 
   .cmd-line:focus-visible { outline: none; }
@@ -386,10 +386,10 @@
     letter-spacing: .04em;
   }
 
-  .osrel dd { margin: 0; font-size: 14.5px; color: #dbe1e8; }
+  .osrel dd { margin: 0; font-size: 14.5px; color: #dad6d1; }
 
   .osrel .eq { color: rgba(255, 255, 255, .30); }
-  .osrel .vr { color: #e6ebf1; }
+  .osrel .vr { color: #f5f4f2; }
 
   .name-row .vr { color: #fff; }
 
@@ -401,7 +401,7 @@
     gap: clamp(20px, 3vw, 44px);
   }
 
-  .nf-logo { color: rgba(110, 231, 160, .85); }
+  .nf-logo { color: rgba(255,141,121, .85); }
   .nf-logo svg { width: 100%; height: auto; display: block; }
 
   .nf-title {
@@ -432,7 +432,7 @@
   }
 
   .nf-k { color: var(--accent); }
-  .nf-v { color: #d5dbe3; }
+  .nf-v { color: #dad6d1; }
 
   .term-group {
     display: flex;
@@ -469,13 +469,13 @@
     cursor: pointer;
     transition: color .16s ease, border-color .16s ease;
   }
-  .lang:hover, .lang:focus-visible { color: var(--accent); border-color: rgba(110,231,160,.5); outline: none; }
+  .lang:hover, .lang:focus-visible { color: var(--accent); border-color: rgba(255,141,121,.5); outline: none; }
 
   .chrome-akcje { display: flex; align-items: center; gap: 8px; }
 
   .sklep {
     padding: 3px 10px;
-    border: 1px solid rgba(110,231,160,.4);
+    border: 1px solid rgba(255,141,121,.4);
     border-radius: 999px;
     color: var(--accent);
     font-size: 10.5px;
@@ -486,7 +486,7 @@
     transition: background .16s ease, border-color .16s ease;
   }
   .sklep:hover, .sklep:focus-visible {
-    background: rgba(110,231,160,.12);
+    background: rgba(255,141,121,.12);
     border-color: var(--accent);
     outline: none;
   }
@@ -523,10 +523,10 @@
   .p-cmd { color: #fff; }
   .c-key { color: var(--accent); }
   .c-dim { color: var(--muted); }
-  .c-val { color: #dbe1e8; }
-  .c-err { color: #e5b567; }
+  .c-val { color: #dad6d1; }
+  .c-err { color: #ffb4a5; }
 
-  .out a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(110,231,160,.35); }
+  .out a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(255,141,121,.35); }
   .out a:hover { border-bottom-color: var(--accent); }
 
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -542,7 +542,7 @@
     cursor: pointer;
     transition: color .16s ease, border-color .16s ease;
   }
-  .chip:hover, .chip:focus-visible { color: var(--accent); border-color: rgba(110,231,160,.5); outline: none; }
+  .chip:hover, .chip:focus-visible { color: var(--accent); border-color: rgba(255,141,121,.5); outline: none; }
 
   .cmd-form {
     display: flex;
@@ -606,8 +606,8 @@
 
   .fc:hover, .fc:focus-visible {
     transform: translateY(-2px);
-    border-color: rgba(110, 231, 160, .55);
-    background: rgba(110, 231, 160, .12);
+    border-color: rgba(255,141,121, .55);
+    background: rgba(255,141,121, .12);
     color: #fff;
     outline: none;
   }
@@ -659,8 +659,8 @@
     transition: border-color .16s ease, background .16s ease;
   }
   .apka:hover, .apka:focus-visible {
-    border-color: rgba(110, 231, 160, .5);
-    background: rgba(110, 231, 160, .07);
+    border-color: rgba(255,141,121, .5);
+    background: rgba(255,141,121, .07);
     outline: none;
   }
   .apka--pelna { grid-column: 1 / -1; }
@@ -718,7 +718,7 @@
     align-items: center;
     gap: 11px;
     font-size: clamp(11.5px, 1.25vw, 13.5px);
-    color: #c6ccd4;
+    color: #dad6d1;
     text-decoration: none;
     transition: color .16s ease;
     word-break: break-word;
@@ -777,19 +777,19 @@
 
   .pill:hover, .pill:focus-visible {
     transform: translateY(-2px);
-    border-color: rgba(110, 231, 160, .55);
+    border-color: rgba(255,141,121, .55);
     background: var(--accent-dim);
     outline: none;
   }
 
   .pill.primary {
     background: var(--accent);
-    color: #07130d;
+    color: #161513;
     border-color: transparent;
     font-weight: 700;
   }
 
-  .pill.primary:hover, .pill.primary:focus-visible { background: #8bf3b6; border-color: transparent; }
+  .pill.primary:hover, .pill.primary:focus-visible { background: #ffb4a5; border-color: transparent; }
 
   /* ---------- technologie ---------- */
   .tech-wrap { margin-top: 22px; }
@@ -814,12 +814,12 @@
     border: 0;
     background: none;
     border-radius: 14px;
-    color: #d3d9e1;
+    color: #dad6d1;
     transition: background .18s ease, transform .18s ease;
   }
 
   .tech:hover, .tech:focus-within {
-    background: radial-gradient(circle at 50% 50%, rgba(110, 231, 160, .14), transparent 68%);
+    background: radial-gradient(circle at 50% 50%, rgba(255,141,121, .14), transparent 68%);
     transform: translateY(-3px);
     z-index: 6;
   }
@@ -850,7 +850,7 @@
     font-family: Lato, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 11.5px;
     letter-spacing: .02em;
-    color: #07130d;
+    color: #161513;
     background: var(--accent);
     border-radius: 8px;
     box-shadow: 0 8px 22px -8px rgba(0, 0, 0, .8);
@@ -881,7 +881,7 @@
   .cert {
     font-family: Lato, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     font-size: 11.5px;
-    color: #cbd2db;
+    color: #dad6d1;
     border: 1px solid var(--line);
     border-radius: 8px;
     padding: 5px 10px;
@@ -890,7 +890,7 @@
     transition: border-color .16s ease, color .16s ease;
   }
 
-  .cert:hover, .cert:focus-visible { border-color: rgba(229, 181, 103, .55); color: var(--gold); outline: none; }
+  .cert:hover, .cert:focus-visible { border-color: rgba(255,180,165, .55); color: var(--gold); outline: none; }
   .cert.soon { color: var(--muted); border-style: dashed; }
 
   .foot {
@@ -917,7 +917,7 @@
   }
 
   @media (max-width: 860px) {
-    .bg .bg-art { width: 96vw; right: -26vw; bottom: 8vh; color: rgba(110, 231, 160, .22); }
+    .bg .bg-art { width: 96vw; right: -26vw; bottom: 8vh; color: rgba(255,141,121, .22); }
     .matrix { opacity: .32; }
   }
 
@@ -1279,14 +1279,14 @@
   function klatka() {
     var w = cv.clientWidth, h = cv.clientHeight;
     // smuga: przyciemniamy zamiast czyścić
-    ctx.fillStyle = "rgba(8, 12, 17, 0.075)";
+    ctx.fillStyle = "rgba(22,21,19, 0.075)";
     ctx.fillRect(0, 0, w, h);
     ctx.font = rozmiar + "px Lato, system-ui, sans-serif";
     for (var i = 0; i < kolumny; i++) {
       var znak = ZNAKI[Math.floor(Math.random() * ZNAKI.length)];
       var px = i * rozmiar;
       var py = y[i] * rozmiar;
-      ctx.fillStyle = Math.random() > 0.97 ? "rgba(205, 255, 225, 0.95)" : "rgba(110, 231, 160, 0.70)";
+      ctx.fillStyle = Math.random() > 0.97 ? "rgba(255,218,210, 0.95)" : "rgba(255,141,121, 0.70)";
       ctx.fillText(znak, px, py);
       if (py > h && Math.random() > 0.972) {
         y[i] = Math.random() * -10;
@@ -1308,7 +1308,7 @@
   ustaw();
   window.addEventListener("resize", ustaw);
   if (!spokojnie.matches) {
-    ctx.fillStyle = "rgba(8, 12, 17, 1)";
+    ctx.fillStyle = "rgba(22,21,19, 1)";
     ctx.fillRect(0, 0, cv.clientWidth, cv.clientHeight);
     requestAnimationFrame(petla);
   }

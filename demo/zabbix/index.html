@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Demo — zabbix-vim w akcji</title>
 <meta name="description" content="Interaktywne demo rozszerzenia zabbix-vim: nawigacja po interfejsie Zabbixa klawiszami vima, tryb hint (f) i paleta poleceń (:).">
-<meta name="theme-color" content="#0b0f14">
+<meta name="theme-color" content="#161513">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lato:wght@300;400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
   :root {
-    --ink:#eef1f4; --muted:#8d95a1; --accent:#6ee7a0; --line:rgba(255,255,255,.12);
+    --ink:#f5f4f2; --muted:#b8b4af; --accent:#ff8d79; --line: #403d39;
     --zbx-red:#d32f2f; --zbx-dark:#1f2c33; --zbx-panel:#26343c;
   }
   * { box-sizing:border-box; }
   body {
-    margin:0; background: radial-gradient(70% 50% at 12% 0%, #12232a 0%, transparent 60%),
-      linear-gradient(170deg,#0b1117,#070a0e 60%,#05080b);
+    margin:0; background: radial-gradient(70% 50% at 12% 0%, #39231f 0%, transparent 60%),
+      linear-gradient(170deg,#1c1a18,#161513 60%,#110f0e);
     color:var(--ink); font-family:Lato,system-ui,sans-serif; font-size:16px; line-height:1.6;
     min-height:100dvh; padding:40px 20px 80px;
   }
@@ -29,7 +29,7 @@
   .keys { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 26px; }
   .kbd {
     font-family:"JetBrains Mono",monospace; font-size:12px; padding:4px 9px;
-    border:1px solid var(--line); border-radius:7px; color:#cfd5dd; background:rgba(255,255,255,.04);
+    border:1px solid var(--line); border-radius:7px; color:#dad6d1; background:rgba(255,255,255,.04);
   }
   .frame {
     border:1px solid var(--line); border-radius:14px; overflow:hidden;
@@ -66,11 +66,11 @@
   .zbx-table td { padding:7px 8px; border-bottom:1px solid rgba(255,255,255,.06); }
   .zbx-table a { color:#8fc7ff; text-decoration:none; }
   .zbx-table a:hover { text-decoration:underline; }
-  .ok { color:#7ed492; } .warn { color:#e5b567; } .bad { color:#e57373; }
+  .ok { color:#7ed492; } .warn { color:#ffb4a5; } .bad { color:#e57373; }
   .toast {
     position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(12px);
     padding: 10px 18px; border-radius: 999px; font-size: 13px;
-    color: #07130d; background: #6ee7a0; box-shadow: 0 16px 40px -18px rgba(0,0,0,.9);
+    color: #161513; background: #ff8d79; box-shadow: 0 16px 40px -18px rgba(0,0,0,.9);
     opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 50;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
