@@ -21,9 +21,9 @@
     const day=clamp(altitude/8,0,1),night=clamp(-altitude/8,0,1);
     return {day,night,mode:day>=1?"day":night>=1?"night":"twilight"};
   }
-  function resolveMode(override){
+  function resolveMode(override,exploring=false){
     const aliases={dzien:"day",day:"day",noc:"night",night:"night",zachod:"twilight",sunset:"twilight",twilight:"twilight",auto:"auto"};
-    return Object.hasOwn(aliases,override)?aliases[override]:"auto";
+    return Object.hasOwn(aliases,override)?aliases[override]:(exploring?"auto":"twilight");
   }
   if(typeof module!=="undefined"&&module.exports)module.exports={solarAltitude,lighting,coords,resolveMode};
   if(typeof document==="undefined")return;
@@ -90,7 +90,8 @@
   const override=new URLSearchParams(location.search).get("pora");
   const forced={day:30,night:-25,twilight:0};
   const names={day:"Dzień",twilight:"Zachód",night:"Noc"};
-  const selected=resolveMode(override);
+  const scene=document.querySelector(".scene");
+  let selected=resolveMode(override,scene?.hasAttribute("inert"));
   const indicator=document.createElement("div");
   indicator.className="sky-brightness";
   indicator.setAttribute("aria-hidden","true");
@@ -98,9 +99,9 @@
   document.body.append(indicator);
   function showIndicator(){
     indicator.classList.add("is-visible");
-    if(!document.querySelector(".scene")?.inert) root.dataset.skyHover="true";
+    if(!scene?.hasAttribute("inert")) root.dataset.skyHover="true";
     else delete root.dataset.skyHover;
-    indicator.querySelector(".sky-brightness-hint").textContent=selected==="auto"?"Pora dnia na Mazurach":"Podgląd pory dnia";
+    indicator.querySelector(".sky-brightness-hint").textContent=selected==="auto"?"Pora dnia na Mazurach":(!override?"Zachód przy wizytówce":"Podgląd pory dnia");
   }
   function hideIndicator(){
     indicator.classList.remove("is-visible");
@@ -118,6 +119,7 @@
   window.addEventListener("blur",hideIndicator);
   window.addEventListener("pointerdown",hideIndicator);
   function renderLighting(){
+    selected=resolveMode(override,scene?.hasAttribute("inert"));
     const svg=ridges.querySelector("svg");
     const lake=svg?.dataset.lake||"mamry";
     const [lat,lon]=coords[lake]||coords.mamry;
@@ -160,6 +162,7 @@
   }
   renderLighting();
   new MutationObserver(renderLighting).observe(ridges,{childList:true});
+  if(scene)new MutationObserver(renderLighting).observe(scene,{attributes:true,attributeFilter:["inert"]});
   setInterval(renderLighting,60000);
   document.addEventListener("visibilitychange",()=>{if(!document.hidden)renderLighting();});
 })();
