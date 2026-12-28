@@ -412,8 +412,8 @@ function birdsFrom(habitat,x,y) {
   takeFlight(originX,originY);
 }
 
-function lightingBackgroundTarget(target){
-  if(!(target instanceof Element)||target.closest(".scene,.dock,.lake-boat,.lake-vegetation,.bird-habitat"))return false;
+function backgroundTarget(target){
+  if(!(target instanceof Element)||target.closest(".scene,.dock"))return false;
   return target===document.body||target===document.documentElement||Boolean(target.closest(".bg"));
 }
 
@@ -427,7 +427,7 @@ window.addEventListener("pointercancel",stopDrag);
 window.addEventListener("blur",stopDrag);
 window.addEventListener("pointerdown",e => {
   if (!e.isPrimary || e.button !== 0 || e.target.closest(".scene,.dock,.tech-game")) return stopDrag();
-  drag = {x:e.clientX, y:e.clientY, moved:false, id:e.pointerId, action:interactionTarget(e.target), lightingBackground:lightingBackgroundTarget(e.target)};
+  drag = {x:e.clientX, y:e.clientY, moved:false, id:e.pointerId, action:interactionTarget(e.target), background:backgroundTarget(e.target)};
   if (scene.inert && e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
 });
 window.addEventListener("pointermove",e => {
@@ -456,18 +456,13 @@ window.addEventListener("pointermove",e => {
 window.addEventListener("pointerup",e => {
   if (!drag || drag.id !== e.pointerId) return;
   const tap = !drag.moved && e.button === 0;
-  const origin = drag.action, wasBackground = drag.lightingBackground;
+  const origin = drag.action, wasBackground = drag.background;
   const target = document.elementFromPoint(e.clientX,e.clientY);
   const action = interactionTarget(target);
   stopDrag();
   if (!tap || credits.open || target?.closest(".dock,.scene")) return;
-  // Background clicks change the lighting without hiding the card; water still ripples.
-  if(wasBackground&&lightingBackgroundTarget(target)){
-    document.dispatchEvent(new CustomEvent("portfolio:cycle-light",{detail:{pointerType:e.pointerType}}));
-    if(action?.kind==="water" && origin?.element===action.element) wave({target,clientX:e.clientX,clientY:e.clientY,timeStamp:e.timeStamp},true);
-    return;
-  }
-  if (!scene.inert && origin) explore(true);
+  // Clicking anywhere on the landscape hides the card. Landscape interactions remain active.
+  if (!scene.inert && wasBackground && backgroundTarget(target)) explore(true);
   if (origin?.kind==="boat" && origin.element.isConnected) {reactBoat(origin.element);return;}
   if (!action || !origin || action.element !== origin.element) return;
   if (action.kind==="water") wave({target,clientX:e.clientX,clientY:e.clientY,timeStamp:e.timeStamp},true);

@@ -21,12 +21,11 @@
     const day=clamp(altitude/8,0,1),night=clamp(-altitude/8,0,1);
     return {day,night,mode:day>=1?"day":night>=1?"night":"twilight"};
   }
-  function nextMode(current,solarMode){
-    const cycle=["twilight","day","night"];
-    if(current==="auto")return nextMode(solarMode);
-    return cycle[(cycle.indexOf(current)+1)%cycle.length];
+  function resolveMode(override){
+    const aliases={dzien:"day",day:"day",noc:"night",night:"night",zachod:"twilight",sunset:"twilight",twilight:"twilight",auto:"auto"};
+    return Object.hasOwn(aliases,override)?aliases[override]:"auto";
   }
-  if(typeof module!=="undefined"&&module.exports)module.exports={solarAltitude,lighting,coords,nextMode};
+  if(typeof module!=="undefined"&&module.exports)module.exports={solarAltitude,lighting,coords,resolveMode};
   if(typeof document==="undefined")return;
   const root=document.documentElement,ridges=document.querySelector(".ridges");
   if(!ridges)return;
@@ -89,28 +88,26 @@
     }
   }
   const override=new URLSearchParams(location.search).get("pora");
-  const aliases={dzien:"day",day:"day",noc:"night",night:"night",zachod:"twilight",sunset:"twilight",twilight:"twilight",auto:"auto"};
   const forced={day:30,night:-25,twilight:0};
   const names={day:"Dzień",twilight:"Zachód",night:"Noc"};
-  let selected=Object.hasOwn(aliases,override)?aliases[override]:"twilight",solarMode="twilight";
+  const selected=resolveMode(override);
   const indicator=document.createElement("div");
   indicator.className="sky-brightness";
   indicator.setAttribute("aria-hidden","true");
-  indicator.innerHTML='<div class="sky-brightness-top"><span data-light-label></span><strong data-light-value></strong></div><div class="sky-brightness-track"><i></i></div><span class="sky-brightness-hint">Kliknij, aby zmienić</span>';
+  indicator.innerHTML='<div class="sky-brightness-top"><span data-light-label></span><strong data-light-value></strong></div><div class="sky-brightness-track"><i></i></div><span class="sky-brightness-hint">Pora dnia na Mazurach</span>';
   document.body.append(indicator);
-  let indicatorTimer;
   function showIndicator(){
-    clearTimeout(indicatorTimer);
     indicator.classList.add("is-visible");
-    root.dataset.skyHover="true";
+    if(!document.querySelector(".scene")?.inert) root.dataset.skyHover="true";
+    else delete root.dataset.skyHover;
+    indicator.querySelector(".sky-brightness-hint").textContent=selected==="auto"?"Pora dnia na Mazurach":"Podgląd pory dnia";
   }
   function hideIndicator(){
-    clearTimeout(indicatorTimer);
     indicator.classList.remove("is-visible");
     delete root.dataset.skyHover;
   }
   function lightingBackgroundTarget(target){
-    if(!(target instanceof Element)||target.closest(".scene,.dock,.lake-boat,.lake-vegetation,.bird-habitat"))return false;
+    if(!(target instanceof Element)||target.closest(".scene,.dock"))return false;
     return target===document.body||target===root||Boolean(target.closest(".bg"));
   }
   window.addEventListener("pointermove",e=>{
@@ -119,18 +116,12 @@
   });
   document.documentElement.addEventListener("pointerleave",hideIndicator);
   window.addEventListener("blur",hideIndicator);
-  document.addEventListener("portfolio:cycle-light",e=>{
-    selected=nextMode(selected,solarMode);
-    renderLighting();
-    showIndicator();
-    if(e.detail?.pointerType!=="mouse")indicatorTimer=setTimeout(hideIndicator,1800);
-  });
+  window.addEventListener("pointerdown",hideIndicator);
   function renderLighting(){
     const svg=ridges.querySelector("svg");
     const lake=svg?.dataset.lake||"mamry";
     const [lat,lon]=coords[lake]||coords.mamry;
     const actualAltitude=solarAltitude(new Date(),lat,lon);
-    solarMode=lighting(actualAltitude).mode;
     const altitude=selected==="auto"?actualAltitude:forced[selected];
     const info=lighting(altitude),night=altitude<0,weight=night?info.night:info.day;
     const target=night?palette.night:palette.day;
