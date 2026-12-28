@@ -1028,31 +1028,43 @@
   .credits summary { padding: 5px 10px; cursor: pointer; }
   .credits[open] { background: #211b18; padding: 10px; max-height: 80dvh; overflow: auto; font-size: 14px; }
   .credits a { color: var(--accent); }
-  .credits ul { padding-left: 20px; }
-  .credits li { margin-bottom: 10px; }
+  .credits img { display: block; width: 100%; margin: 8px 0; border-radius: 4px; }
+  .credits p { margin: 6px 0; }
 </style>
 </head>
 <body>
 
 <div class="bg" aria-hidden="true">
   <div class="ridges"></div>
-  <script>
-    const lakes = ["mamry", "sniardwy", "swiecajty"];
-    const lake = lakes[Math.floor(Math.random() * lakes.length)];
-    document.querySelector(".ridges").style.backgroundImage = 'url("' + lake + '.svg")';
-  </script>
   <div class="ember"></div>
 </div>
 
 <details class="credits">
-  <summary>Źródła ilustracji</summary>
-  <p>Ilustracje SVG na podstawie zdjęć z Wikimedia Commons. Zmieniono kompozycję i kolory.</p>
-  <ul>
-    <li><strong>Mamry</strong> · <a href="https://commons.wikimedia.org/wiki/File:060727_Mamry_panorama2.jpg">060727 Mamry panorama2.jpg</a> — Krzysztof Klęsk (Misiakufal) · <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a></li>
-    <li><strong>Śniardwy</strong> · <a href="https://commons.wikimedia.org/wiki/File:Jezioro_%C5%9Aniardwy_Folwark_%C5%81uknajno_02.jpg">Jezioro Śniardwy Folwark Łuknajno 02.jpg</a> — Mat86 · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></li>
-    <li><strong>Święcajty</strong> · <a href="https://commons.wikimedia.org/wiki/File:Masurian_lake_-_panoramio.jpg">Masurian lake - panoramio.jpg</a> — Bogdanfotograf · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></li>
-  </ul>
+  <summary>Mamry · źródło zdjęcia</summary>
+  <img hidden alt="">
+  <p data-lake="mamry" data-name="Mamry"><a href="https://commons.wikimedia.org/wiki/File:060727_Mamry_panorama2.jpg">060727 Mamry panorama2.jpg</a> — Krzysztof Klęsk (Misiakufal) · <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a></p>
+  <p data-lake="sniardwy" data-name="Śniardwy" hidden><a href="https://commons.wikimedia.org/wiki/File:Jezioro_%C5%9Aniardwy_Folwark_%C5%81uknajno_02.jpg">Jezioro Śniardwy Folwark Łuknajno 02.jpg</a> — Mat86 · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p>
+  <p data-lake="swiecajty" data-name="Święcajty" hidden><a href="https://commons.wikimedia.org/wiki/File:Masurian_lake_-_panoramio.jpg">Masurian lake - panoramio.jpg</a> — Bogdanfotograf · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p>
+  <p>Ilustracja na podstawie zdjęcia z Wikimedia Commons. Zmieniono kompozycję i kolory.</p>
 </details>
+<script>
+  (() => {
+    const credits = document.querySelector(".credits");
+    const views = credits.querySelectorAll("[data-lake]");
+    const selected = views[Math.floor(Math.random() * views.length)];
+    const { lake, name } = selected.dataset;
+    document.querySelector(".ridges").style.backgroundImage = 'url("' + lake + '.svg")';
+    credits.querySelector("summary").textContent = name + " · źródło zdjęcia";
+    views.forEach(view => { view.hidden = view !== selected; });
+    credits.addEventListener("toggle", () => {
+      if (!credits.open) return;
+      const photo = credits.querySelector("img");
+      photo.alt = "Jezioro " + name + " na zdjęciu źródłowym";
+      photo.src = lake + ".jpg";
+      photo.hidden = false;
+    }, { once: true });
+  })();
+</script>
 <div class="scene">
   <div class="card3d" id="karta" tabindex="0" role="button" aria-label="Wizytówka — kliknij lub naciśnij Enter, aby obrócić" aria-pressed="false">
 
