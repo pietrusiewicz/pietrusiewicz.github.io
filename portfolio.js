@@ -286,21 +286,30 @@ function wave(e, tap) {
 const sky = document.querySelector(".sky");
 function takeFlight(x, y) {
   if (sky.childElementCount >= 9) return;
-  const dx = x < innerWidth / 2 ? innerWidth - x + 120 : -x - 120;
+  const svg = ridges.querySelector("svg");
+  const matrix = svg?.getScreenCTM();
+  // Project the lake's horizon into the current zoom/pan, then fly towards it.
+  const horizon = matrix ? new DOMPoint(800, 205).matrixTransform(matrix) : {x:innerWidth/2,y:innerHeight*.42};
+  const towardCenter = clamp((horizon.x-x)*.33,-innerWidth*.19,innerWidth*.19);
+  const desiredRise = clamp(y-horizon.y+55,innerHeight*.12,innerHeight*.42);
+  const rise = Math.min(desiredRise, Math.max(55,y-12));
   for (let i = 0; i < 3; i++) {
     const bird = document.createElement("i");
     bird.className = "bird";
     bird.style.transformOrigin = "center";
-    bird.style.width = (15 + i * 4) + "px";
-    bird.style.left = x + "px";
-    bird.style.top = y + "px";
+    bird.style.width = (15 + (i===1 ? 4 : 0)) + "px";
+    bird.style.left = (x+(i-1)*6) + "px";
+    bird.style.top = (y+i*4) + "px";
     sky.append(bird);
-    const rise = Math.min(y - 35, innerHeight * (.22 + .06 * i));
+    const dx = towardCenter + (i-1)*34 + (i===0 ? -8 : 10);
+    const dy = -rise - i*12;
     const flight = bird.animate([
-      { transform: "scale(.3)", opacity: 0 },
-      { transform: `translate(${dx * .18}px, ${-rise * .7 + i * 14}px) scale(.9)`, opacity: 1, offset: .24 },
-      { transform: `translate(${dx}px, ${-rise + i * 18}px) scale(.5)`, opacity: .8 }
-    ], { duration: 3600 + i * 270, delay: i * 110, fill: "both" });
+      {transform:"translate(0,0) scale(.6)",opacity:0},
+      {transform:`translate(${dx*.06}px,${dy*.15}px) rotate(${(i-1)*8}deg) scale(1)`,opacity:1,offset:.12},
+      {transform:`translate(${dx*.36}px,${dy*.64}px) scale(.62)`,opacity:.94,offset:.46},
+      {transform:`translate(${dx*.78}px,${dy*.90}px) scale(.28)`,opacity:.65,offset:.79},
+      {transform:`translate(${dx}px,${dy}px) scale(.10)`,opacity:0}
+    ], {duration:4200+i*260,delay:i*120,easing:"cubic-bezier(.16,.52,.45,1)",fill:"both"});
     flight.onfinish = () => bird.remove();
   }
 }
