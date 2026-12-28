@@ -60,7 +60,8 @@ def check_mouse(page):
     page.mouse.down()
     page.mouse.up()
     assert page.locator(".water ellipse").count() == 2
-    page.mouse.click(750, 530)
+    island = page.locator(".bird-habitat[data-bird-island]")
+    island.click(force=True)
     assert page.locator(".bird").count() == 3
     page.mouse.move(900, 410)
     page.mouse.wheel(0, -900)

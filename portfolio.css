@@ -252,3 +252,10 @@ select { background: var(--panel); }
 @media (max-width: 670px) { .project-icon.project-preview img { width: 69px; } }
 .ridges .cursor-live-wake { pointer-events: none; transition: opacity .16s ease-out; }
 @media (prefers-reduced-motion: reduce) { .ridges .cursor-live-wake { display: none; } }
+
+/* Semantic hit areas: waves only on visible water, boats and trees separately. */
+.ridges .lake-boat,.ridges .bird-habitat { cursor: pointer; pointer-events: visiblePainted; }
+.ridges .lake-vegetation { pointer-events: visiblePainted; }
+.ridges .boat-response { transform-box: fill-box; transform-origin: center 70%; }
+.ridges .lake-boat .boat-response { pointer-events: visiblePainted; }
+.ridges .lake-texture { animation-duration: 18s; }
