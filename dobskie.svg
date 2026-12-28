@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" preserveAspectRatio="none">
+ <title>Jezioro Dobskie · Wyspa Kormoranów</title>
+ <desc>Na podstawie POL Wysoki Ostrow 01.jpg, Tadeusz Rudzki, https://commons.wikimedia.org/wiki/File:POL_Wysoki_Ostrow_01.jpg. Zmieniono kadr, kolory i kompozycję. Zdjęcie i ilustracja SVG na licencji CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/</desc>
+ <defs>
+  <linearGradient id="water" x2="0" y2="1">
+   <stop stop-color="#ac543d"/><stop offset=".37" stop-color="#592e26"/><stop offset="1" stop-color="#1c1716"/>
+  </linearGradient>
+  <radialGradient id="dusk"><stop stop-color="#ffab70" stop-opacity=".58"/><stop offset="1" stop-color="#e59471" stop-opacity="0"/></radialGradient>
+  <pattern id="ripples" width="216" height="43" patternUnits="userSpaceOnUse">
+   <path d="M4 4h65m14 13h109M51 31h52m45 8h19" stroke="#ffac80" stroke-opacity=".22" stroke-linecap="round"/>
+  </pattern>
+  <path id="pine" d="M0 0L-8 22H-5L-12 37H-8L-16 54H16L8 37H12L5 22H8Z"/>
+  <g id="grove"><use href="#pine"/><use href="#pine" x="18" y="12"/><use href="#pine" x="34" y="-9"/><use href="#pine" x="53" y="8"/></g>
+  <g id="woods"><path fill="currentColor" d="M0 70V36Q5 18 23 22Q29 4 51 9Q73-6 87 20Q112 11 124 31Q149 5 170 30Q196 28 200 47V70Z"/></g>
+  <g id="reed" stroke="currentColor" fill="none" stroke-width="2">
+   <path d="M0 0Q-2-50-14-97M3 0L9-74M0 0Q9-35 25-53M0 0Q-15-44-31-54"/>
+   <path stroke-width="6" stroke-linecap="round" d="M-14-97l-4-18M9-74l2-13"/>
+  </g>
+
+ </defs>
+ <ellipse cx="1490" cy="248" rx="480" ry="244" fill="url(#dusk)"/>
+ <path fill="#783a2d" d="M0 218Q105 193 270 226T850 218T1600 232V254H0Z"/>
+ <path fill="#41231f" d="M0 229L350 247L1100 235L1600 228V255H0Z"/>
+ <rect y="252" width="1600" height="348" fill="url(#water)"/>
+ <rect y="252" width="1600" height="348" fill="url(#ripples)"/>
+ <path stroke="#ffd19e" stroke-width="2" stroke-linecap="round" opacity=".8" d="M1460 254h89m-80 5h57m-44 7h30m-55 8h45m-26 10h52m-60 12h38m-19 18h25m-56 12h38m-19 21h23m-40 31h17"/>
+ <defs>
+  <g id="bird" fill="#180f0d">
+   <path d="M-5 5Q-11-7-2-12L0-21Q4-26 10-20L5-19L4-12Q10-5 1 4L-3 15Z"/>
+  </g>
+  <g id="snag">
+   <path stroke="#301d18" fill="none" stroke-width="4" d="M0 0L-8-126L-36-172L-43-216M-8-126L23-158L36-219M-4-76L40-113L63-151M-30-161L-76-195M23-158L8-206"/>
+   <use href="#bird" x="-43" y="-221"/><use href="#bird" x="36" y="-223"/><use href="#bird" x="63" y="-155"/>
+  </g>
+ </defs>
+ <path fill="#603326" d="M0 235Q182 197 310 242L520 263H0Z"/>
+ <g color="#43261d">
+  <use href="#woods" transform="translate(220 143) scale(2.6 1.8)"/>
+  <use href="#woods" transform="translate(620 117) scale(2.8 2.2)"/>
+  <use href="#woods" transform="translate(1060 131) scale(2.1 2.1)"/>
+ </g>
+ <g color="#281c18">
+  <use href="#woods" transform="translate(335 153) scale(2.4 1.8)"/>
+  <use href="#woods" transform="translate(768 140) scale(2.1 2.1)"/>
+  <use href="#woods" transform="translate(1150 158) scale(1.7 1.8)"/>
+ </g>
+ <use href="#snag" transform="translate(405 258) scale(.83)"/>
+ <use href="#snag" transform="translate(576 262) scale(-.74 .74)"/>
+ <use href="#snag" transform="translate(966 267) scale(1.09)"/>
+ <use href="#snag" transform="translate(1265 263) scale(-.87 .87)"/>
+ <path fill="#39211a" d="M116 283Q345 229 740 257T1470 248L1555 288Z"/>
+ <path fill="#301814" opacity=".46" d="M162 295L1490 299 1350 311 1415 322 915 331 1058 348 493 341 604 322 284 314Z"/>
+ <g fill="none" stroke="#291a16" stroke-width="4" stroke-linecap="round">
+  <path d="M41 108q19-7 32 8q10-19 32-19M106 68q12-3 24 6q9-14 24-12M1485 98q20-10 33 4q12-19 34-18M1390 59q12-4 23 5q9-12 21-10"/>
+ </g>
+</svg>

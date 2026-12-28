@@ -92,7 +92,7 @@
     z-index: 1;
     width: min(1120px, 100%);
     perspective: 2200px;
-    animation: rise .8s cubic-bezier(.16, 1, .3, 1) both;
+    animation: rise .8s cubic-bezier(.16, 1, .3, 1) backwards;
   }
 
   /* minimalna widoczność drugiej strony: krawędź karty wystaje spod spodu */
@@ -1030,21 +1030,54 @@
   .credits a { color: var(--accent); }
   .credits img { display: block; width: 100%; margin: 8px 0; border-radius: 4px; }
   .credits p { margin: 6px 0; }
+  .view-toggle {
+    position: fixed; bottom: 6px; left: 12px; z-index: 19;
+    padding: 5px 10px; background: #191412db; color: var(--ink);
+    font: inherit; font-size: 12px; border: 0; border-radius: 6px; cursor: pointer;
+  }
+  .view-toggle:hover { color: var(--accent); }
+  .scene[inert] { animation: none; opacity: 0; pointer-events: none; }
+  .water { position: absolute; inset: 0; clip-path: inset(42% 0 0); }
+  [data-lake="dobskie"] .water { clip-path: inset(48% 0 0); }
+  [data-lake="mamry"] .water {
+    clip-path: polygon(0 43%, 86% 43%, 81% 53%, 63% 65%, 20% 55%, 0 48%);
+  }
+  [data-lake="sniardwy"] .water {
+    clip-path: polygon(0 94%, 21% 81%, 46% 77%, 24% 72%, 69% 56%, 91% 42%, 100% 42%, 100% 100%, 0 100%);
+  }
+  [data-lake="swiecajty"] .water {
+    clip-path: polygon(0 46%, 10% 42%, 85% 43%, 85% 64%, 100% 65%, 100% 100%, 0 100%);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .scene { transition: opacity .38s; }
+    .wave {
+      position: absolute; width: 140px; height: 36px;
+      border-radius: 50%; border: 1.5px solid #ffdeb0;
+      box-shadow: 0 3px 4px #39181599, inset 0 2px 3px #fbb07066;
+      animation: ripple 1.45s ease-out both;
+    }
+    @keyframes ripple {
+      from { transform: translate(-50%, -50%) scale(.12); opacity: .9; }
+      to { transform: translate(-50%, -50%) scale(1.2); opacity: 0; }
+    }
+  }
 </style>
 </head>
 <body>
 
 <div class="bg" aria-hidden="true">
-  <div class="ridges"></div>
+  <div class="ridges"><div class="water"></div></div>
   <div class="ember"></div>
 </div>
 
+<button type="button" class="view-toggle" hidden>Ukryj wizytówkę</button>
 <details class="credits">
   <summary>Mamry · źródło zdjęcia</summary>
   <img hidden alt="">
   <p data-lake="mamry" data-name="Mamry"><a href="https://commons.wikimedia.org/wiki/File:060727_Mamry_panorama2.jpg">060727 Mamry panorama2.jpg</a> — Krzysztof Klęsk (Misiakufal) · <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a></p>
   <p data-lake="sniardwy" data-name="Śniardwy" hidden><a href="https://commons.wikimedia.org/wiki/File:Jezioro_%C5%9Aniardwy_Folwark_%C5%81uknajno_02.jpg">Jezioro Śniardwy Folwark Łuknajno 02.jpg</a> — Mat86 · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p>
   <p data-lake="swiecajty" data-name="Święcajty" hidden><a href="https://commons.wikimedia.org/wiki/File:Masurian_lake_-_panoramio.jpg">Masurian lake - panoramio.jpg</a> — Bogdanfotograf · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p>
+  <p data-lake="dobskie" data-name="Dobskie" hidden>Wyspa Kormoranów (Wysoki Ostrów) · <a href="https://commons.wikimedia.org/wiki/File:POL_Wysoki_Ostrow_01.jpg">POL Wysoki Ostrow 01.jpg</a> — Tadeusz Rudzki · zdjęcie i <a href="dobskie.svg">ilustracja SVG</a> na licencji <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></p>
   <p>Ilustracja na podstawie zdjęcia z Wikimedia Commons. Zmieniono kompozycję i kolory.</p>
 </details>
 <script>
@@ -1053,6 +1086,7 @@
     const views = credits.querySelectorAll("[data-lake]");
     const selected = views[Math.floor(Math.random() * views.length)];
     const { lake, name } = selected.dataset;
+    document.querySelector(".ridges").dataset.lake = lake;
     document.querySelector(".ridges").style.backgroundImage = 'url("' + lake + '.svg")';
     credits.querySelector("summary").textContent = name + " · źródło zdjęcia";
     views.forEach(view => { view.hidden = view !== selected; });
@@ -1184,6 +1218,47 @@
 
 <script>
 (function () {
+  const toggle = document.querySelector(".view-toggle");
+  const scene = document.querySelector(".scene");
+  toggle.hidden = false;
+  function showLandscape(active) {
+    scene.inert = active;
+    toggle.textContent = active ? "Pokaż wizytówkę" : "Ukryj wizytówkę";
+  }
+  toggle.addEventListener("click", () => showLandscape(!scene.inert));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      const credits = document.querySelector(".credits");
+      if (credits.open) credits.open = false;
+      else if (scene.inert) showLandscape(false);
+    }
+  });
+
+  const water = document.querySelector(".water");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let lastWave = -Infinity;
+  function ripple(event) {
+    if (reduced.matches || event.target.closest(".scene, .view-toggle, .credits")) return;
+    if (event.type === "pointermove" && (event.pointerType !== "mouse" || event.timeStamp - lastWave < 110)) return;
+    const rect = water.getBoundingClientRect();
+    const y = event.clientY - rect.top;
+    if (y < rect.height * .4) return;
+    lastWave = event.timeStamp;
+    const count = event.type === "pointerdown" ? 2 : 1;
+    for (let i = 0; i < count; i++) {
+      const ring = document.createElement("i");
+      ring.className = "wave";
+      ring.style.left = event.clientX - rect.left + "px";
+      ring.style.top = y + "px";
+      ring.style.animationDelay = i * 230 + "ms";
+      water.append(ring);
+      ring.addEventListener("animationend", () => ring.remove(), {once: true});
+    }
+  }
+  window.addEventListener("pointermove", ripple);
+  window.addEventListener("pointerdown", ripple);
+  reduced.addEventListener("change", () => water.replaceChildren());
+
   const motion = matchMedia("(any-pointer: fine) and (prefers-reduced-motion: no-preference)");
   const ridges = document.querySelector(".ridges");
   const ember = document.querySelector(".ember");
