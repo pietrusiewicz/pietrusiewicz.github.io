@@ -13,10 +13,10 @@
 <small>LOKALNE LABORATORIUM　/　WERSJA TESTOWA</small>
 <h1>Cloud Simulator</h1>
 <p>Twórz maszyny wirtualne na swoim komputerze. Każda ma własną konfigurację, dysk i okno konsoli. Konto w chmurze nie jest potrzebne.</p>
-<section><h2>Windows x64 · 0.1.2</h2>
-<p>Windows 10 lub 11 x64 z .NET Framework 4.8. Instalator online pobiera około 192 MiB i przygotowuje prywatną kopię QEMU. Zamknij poprzednią wersję przed instalacją.</p>
-<a class="download" href="CloudSimulator-Setup-0.1.2-x64.exe" download>Pobierz instalator Windows 0.1.2 ↓</a>
-<p>Wersja 0.1.2 dodaje automatyczne aktualizacje. Jeśli masz 0.1.1 lub starszą wersję, zainstaluj ten pakiet ręcznie. Kolejne zgodne wydania aplikacja pobierze sama.</p>
+<section><h2>Windows x64 · 0.1.3</h2>
+<p>Windows 10 lub 11 x64 z .NET Framework 4.8. Instalator korzysta z istniejącej, zgodnej kopii QEMU. Pobiera około 192 MiB tylko przy pierwszej instalacji, naprawie lub zmianie wymaganej wersji QEMU. Zamknij poprzednią wersję przed instalacją.</p>
+<a class="download" href="CloudSimulator-Setup-0.1.3-x64.exe" download>Pobierz instalator Windows 0.1.3 ↓</a>
+<p>Masz wersję 0.1.2? Wybierz „Aktualizacje” → „Sprawdź teraz”. Program pobierze około 60 KiB. Gdy aktualizacja będzie gotowa, wyłącz maszyny i zamknij aplikację. Wersje 0.1.1 i starsze wymagają instalatora.</p>
 <h3>Pierwsza maszyna</h3>
 <ol>
 <li>Uruchom instalator i otwórz Cloud Simulator z menu Start.</li>
@@ -24,13 +24,13 @@
 <li>Kliknij „Utwórz maszynę”, następnie „Start”. Tryb Auto próbuje WHPX i w razie niedostępności korzysta z emulacji TCG. Maszyny działają bez sieci.</li>
 <li>Po instalacji systemu wyłącz VM i odłącz ISO w ustawieniach. Kolejny start wykona się z dysku.</li>
 </ol>
-<p>Bez ISO wybierz „Przegląd” → „Test ARM64”. Ten krótki test pobiera jądro Alpine Linux i kończy się automatycznie.</p>
+<p>Bez ISO wybierz „Przegląd” → „Test ARM64”. Test wykorzystuje lokalne jądro Alpine Linux, jeśli jest zgodne. Przy braku jądra pobiera je raz.</p>
 <details><summary>Aktualizacje i dane</summary>
 <p>Program sprawdza aktualizacje przy starcie i co sześć godzin. Domyślnie pobiera zgodne wydania w tle, weryfikuje ich podpis i instaluje je po zamknięciu programu. Możesz też wybrać „Zainstaluj i uruchom ponownie”. Najpierw wyłącz działające maszyny. Automatyczną instalację wyłączysz w zakładce „Aktualizacje”.</p>
 <p>Od 0.1.1 nowe wydanie pojawi się też w panelu „Powiadomienia”. Jeśli ustawienia Windows na to pozwalają, otwarta aplikacja pokaże również powiadomienie systemowe.</p>
 <p>„Usuń z listy” przenosi konfigurację i dysk do archiwum. Otworzysz je przez „Dyski i obrazy ISO” → „Folder maszyn”. Restart i wymuszone wyłączenie mogą spowodować utratę niezapisanych danych.</p></details>
 <p>Instalator nie jest podpisany cyfrowo. Testy wykonano na Linuksie pod Mono z QEMU. Instalacja na Windows i przyspieszenie WHPX czekają na weryfikację.</p>
-<details><summary>Suma kontrolna SHA-256</summary><pre>1a7d2f921ff81d880c441fbc658060a791548108057cc73dd3705e247d22e27e</pre></details>
+<details><summary>Suma kontrolna SHA-256</summary><pre>9243772b0713b7fc1b8cf501089c6c300fe302b75ea087d5fb29d0bc45a2bb76</pre></details>
 </section>
 <section><h2>Linux ARM64 · 0.0.1</h2>
 <p>Test jednej maszyny dla komputerów z procesorem ARM64. Wymaga pulpitu graficznego, GTK 3, WebKitGTK 4.1 i Podmana. Sprawdzona na Oracle Linux 10.3.</p>
