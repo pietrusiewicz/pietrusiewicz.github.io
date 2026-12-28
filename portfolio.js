@@ -107,7 +107,7 @@ async function chooseLake(lake) {
   ridges.replaceChildren();
   $(".sky").replaceChildren();
   resetZoom();
-  const url = lake + ".svg";
+  const url = lake + ".svg" + (lake === "sniardwy" ? "?v=reedbed-1" : "");
   try {
     const response = await fetch(url);
     if (!response.ok) throw Error(response.status);
