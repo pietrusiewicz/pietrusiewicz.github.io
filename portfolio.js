@@ -412,8 +412,8 @@ function birdsFrom(habitat,x,y) {
   takeFlight(originX,originY);
 }
 
-function emptySkyTarget(target){
-  if(!(target instanceof Element)||target.closest(".scene,.dock,.water,.shore,.lake-boat,.lake-vegetation,.bird-habitat"))return false;
+function lightingBackgroundTarget(target){
+  if(!(target instanceof Element)||target.closest(".scene,.dock,.lake-boat,.lake-vegetation,.bird-habitat"))return false;
   return target===document.body||target===document.documentElement||Boolean(target.closest(".bg"));
 }
 
@@ -427,7 +427,7 @@ window.addEventListener("pointercancel",stopDrag);
 window.addEventListener("blur",stopDrag);
 window.addEventListener("pointerdown",e => {
   if (!e.isPrimary || e.button !== 0 || e.target.closest(".scene,.dock,.tech-game")) return stopDrag();
-  drag = {x:e.clientX, y:e.clientY, moved:false, id:e.pointerId, action:interactionTarget(e.target), emptySky:emptySkyTarget(e.target)};
+  drag = {x:e.clientX, y:e.clientY, moved:false, id:e.pointerId, action:interactionTarget(e.target), lightingBackground:lightingBackgroundTarget(e.target)};
   if (scene.inert && e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
 });
 window.addEventListener("pointermove",e => {
@@ -456,14 +456,15 @@ window.addEventListener("pointermove",e => {
 window.addEventListener("pointerup",e => {
   if (!drag || drag.id !== e.pointerId) return;
   const tap = !drag.moved && e.button === 0;
-  const origin = drag.action, wasSky = drag.emptySky;
+  const origin = drag.action, wasBackground = drag.lightingBackground;
   const target = document.elementFromPoint(e.clientX,e.clientY);
   const action = interactionTarget(target);
   stopDrag();
   if (!tap || credits.open || target?.closest(".dock,.scene")) return;
-  // Empty sky cycles lighting; physical objects keep their own click actions.
-  if(wasSky&&emptySkyTarget(target)){
+  // Background clicks change the lighting without hiding the card; water still ripples.
+  if(wasBackground&&lightingBackgroundTarget(target)){
     document.dispatchEvent(new CustomEvent("portfolio:cycle-light",{detail:{pointerType:e.pointerType}}));
+    if(action?.kind==="water" && origin?.element===action.element) wave({target,clientX:e.clientX,clientY:e.clientY,timeStamp:e.timeStamp},true);
     return;
   }
   if (!scene.inert && origin) explore(true);

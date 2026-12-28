@@ -22,8 +22,8 @@
     return {day,night,mode:day>=1?"day":night>=1?"night":"twilight"};
   }
   function nextMode(current,solarMode){
-    const cycle=["day","twilight","night","auto"];
-    if(current==="auto")return solarMode==="day"?"twilight":solarMode==="twilight"?"night":"day";
+    const cycle=["twilight","day","night"];
+    if(current==="auto")return nextMode(solarMode);
     return cycle[(cycle.indexOf(current)+1)%cycle.length];
   }
   if(typeof module!=="undefined"&&module.exports)module.exports={solarAltitude,lighting,coords,nextMode};
@@ -89,10 +89,10 @@
     }
   }
   const override=new URLSearchParams(location.search).get("pora");
-  const aliases={dzien:"day",day:"day",noc:"night",night:"night",zachod:"twilight",sunset:"twilight",twilight:"twilight"};
+  const aliases={dzien:"day",day:"day",noc:"night",night:"night",zachod:"twilight",sunset:"twilight",twilight:"twilight",auto:"auto"};
   const forced={day:30,night:-25,twilight:0};
   const names={day:"Dzień",twilight:"Zachód",night:"Noc"};
-  let selected=Object.hasOwn(aliases,override)?aliases[override]:"auto",solarMode="twilight";
+  let selected=Object.hasOwn(aliases,override)?aliases[override]:"twilight",solarMode="twilight";
   const indicator=document.createElement("div");
   indicator.className="sky-brightness";
   indicator.setAttribute("aria-hidden","true");
@@ -109,12 +109,12 @@
     indicator.classList.remove("is-visible");
     delete root.dataset.skyHover;
   }
-  function emptySkyTarget(target){
-    if(!(target instanceof Element)||target.closest(".scene,.dock,.water,.shore,.lake-boat,.lake-vegetation,.bird-habitat"))return false;
+  function lightingBackgroundTarget(target){
+    if(!(target instanceof Element)||target.closest(".scene,.dock,.lake-boat,.lake-vegetation,.bird-habitat"))return false;
     return target===document.body||target===root||Boolean(target.closest(".bg"));
   }
   window.addEventListener("pointermove",e=>{
-    if(e.pointerType!=="mouse"||e.buttons||!emptySkyTarget(e.target)){hideIndicator();return;}
+    if(e.pointerType!=="mouse"||e.buttons||!lightingBackgroundTarget(e.target)){hideIndicator();return;}
     showIndicator();
   });
   document.documentElement.addEventListener("pointerleave",hideIndicator);
