@@ -257,3 +257,25 @@ select { background: var(--panel); }
 .ridges .boat-response { transform-box: fill-box; transform-origin: center 70%; }
 .ridges .lake-boat .boat-response { pointer-events: visiblePainted; }
 .ridges .lake-texture { animation-duration: 18s; }
+
+/* Automatic time of day; only the scenery changes, the portfolio stays readable. */
+.bg {
+  background: linear-gradient(var(--sky-top,#1b1614),var(--sky-middle,#693024) 42%,var(--sky-horizon,#c06a47) 64%,var(--sky-bottom,#281b18));
+}
+.bg::before {
+  content:""; position:absolute; inset:0 0 42%; pointer-events:none; opacity:var(--night-stars,0);
+  background:
+    radial-gradient(1px 1px at 7% 18%,#e0e9fa 95%,transparent),
+    radial-gradient(1px 1px at 14% 33%,#dce7f8 95%,transparent),
+    radial-gradient(1.3px 1.3px at 21% 9%,#fff5dc 95%,transparent),
+    radial-gradient(1px 1px at 28% 42%,#c9daf5 95%,transparent),
+    radial-gradient(1.2px 1.2px at 36% 16%,#e9edf8 95%,transparent),
+    radial-gradient(1px 1px at 43% 30%,#e9edf8 95%,transparent),
+    radial-gradient(1.3px 1.3px at 51% 12%,#ebedf9 95%,transparent),
+    radial-gradient(1px 1px at 58% 47%,#d9e3fa 95%,transparent),
+    radial-gradient(1.1px 1.1px at 65% 23%,#e0e9fa 95%,transparent),
+    radial-gradient(1px 1px at 72% 5%,#e8e7f4 95%,transparent),
+    radial-gradient(1.3px 1.3px at 80% 34%,#f0e9d8 95%,transparent),
+    radial-gradient(1px 1px at 88% 16%,#d7e3f7 95%,transparent),
+    radial-gradient(1px 1px at 94% 46%,#d6e5fa 95%,transparent);
+}

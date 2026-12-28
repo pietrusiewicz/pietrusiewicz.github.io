@@ -272,7 +272,7 @@ function liveWake(lake, point, dx, dy, strength) {
     wake.setAttribute("pointer-events","none");
     wake.setAttribute("fill","none");
     wake.setAttribute("stroke-linecap","round");
-    wake.setAttribute("stroke","#ffd7b4");
+    wake.setAttribute("stroke","var(--lake-wave-light, #ffd7b4)");
     wake.style.opacity = "0";
     for (let i=0;i<3;i++) {
       const curve = document.createElementNS(lake.namespaceURI,"path");
@@ -332,7 +332,7 @@ function wave(e, tap) {
     ring.setAttribute("rx",tap ? 84 : 25+strength*20);
     ring.setAttribute("ry",tap ? 17 : 5+strength*3.8);
     ring.setAttribute("fill","none");
-    ring.setAttribute("stroke","#ffdfb6");
+    ring.setAttribute("stroke","var(--lake-wave-light, #ffdfb6)");
     ring.setAttribute("vector-effect","non-scaling-stroke");
     ring.style.cssText = "transform-box:fill-box;transform-origin:center;pointer-events:none";
     lake.append(ring);
