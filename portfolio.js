@@ -11,12 +11,19 @@ const landscape = $(".landscape");
 const ridges = $(".ridges");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-card.addEventListener("click", e => {
-  if (e.target.closest("a, .tech-section")) return;
+function flipCard() {
   const flipped = card.classList.toggle("is-flipped");
   $(".front").inert = flipped;
   $(".back").inert = !flipped;
-  if (e.target.closest(".flip")) $(".face:not([inert]) .flip").focus({preventScroll:true});
+  card.setAttribute("aria-label",flipped?"Projekty. Kliknij kartę lub naciśnij Enter, aby wrócić.":"Wizytówka. Kliknij kartę lub naciśnij Enter, aby ją obrócić.");
+}
+card.addEventListener("click", e => {
+  if (e.target.closest("a, button, input, select, .tech-section")) return;
+  flipCard();
+});
+card.addEventListener("keydown", e => {
+  if(e.target!==card || !["Enter"," "].includes(e.key))return;
+  e.preventDefault();flipCard();
 });
 
 const technologies = $(".tech-section");
@@ -112,6 +119,7 @@ function animateLake(svg, lakeName) {
     drift.style.setProperty("--boat-delay", delay + "s");
     const boat = make("g", {transform: `translate(${x} ${y}) scale(${size})`});
     boat.append(
+      make("rect",{x:"-31",y:"-57",width:"62",height:"72",fill:"transparent","pointer-events":"all"}),
       make("path", {d:"M-37 10q30 4 70 0M-25 16q14 2 44 0", stroke:"#e2a77e", "stroke-width":"1.4", fill:"none", opacity:".5", "stroke-linecap":"round"}),
       make("path", {d:"M-23 0H25L16 8H-16Z", fill:"#39251d", stroke:"#e8ad80", "stroke-width":"1.2"}),
       make("path", {d:"M0-54V0", stroke:"#e8c1a0", "stroke-width":"1.2"}),
@@ -381,13 +389,15 @@ function reactBoat(boat) {
   const response=boat.querySelector(".boat-response");
   if(!response)return;
   response.getAnimations().forEach(animation=>animation.cancel());
-  response.animate([
+  boat.dataset.reacting="true";
+  const motion=response.animate([
     {transform:"translateY(0) rotate(0)"},
     {transform:"translateY(3px) rotate(-4deg)",offset:.25},
     {transform:"translateY(-2px) rotate(3deg)",offset:.55},
     {transform:"translateY(1px) rotate(-1deg)",offset:.78},
     {transform:"translateY(0) rotate(0)"}
   ],{duration:900,easing:"ease-in-out"});
+  motion.onfinish=()=>{delete boat.dataset.reacting;};
 }
 function birdsFrom(habitat,x,y) {
   if(reduced.matches)return;
@@ -448,9 +458,9 @@ window.addEventListener("pointerup",e => {
   if (!tap || credits.open || target?.closest(".dock,.scene")) return;
   // Clicking open scenery still hides the business card, as before.
   if (!scene.inert) explore(true);
+  if (origin?.kind==="boat" && origin.element.isConnected) {reactBoat(origin.element);return;}
   if (!action || !origin || action.element !== origin.element) return;
   if (action.kind==="water") wave({target,clientX:e.clientX,clientY:e.clientY,timeStamp:e.timeStamp},true);
-  else if (action.kind==="boat") reactBoat(action.element);
   else if (action.kind==="birds") birdsFrom(action.element,e.clientX,e.clientY);
 });
 reduced.onchange = () => {

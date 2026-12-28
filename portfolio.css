@@ -74,8 +74,6 @@ output { color: var(--accent-2); text-transform: none; font-size: 15px; letter-s
 .cert { min-height: 36px; }
 .soon { border-style: dashed; color: var(--accent-2); }
 .foot { margin-top: 16px; padding-top: 12px; border-top: 1px solid #ffffff1c; font-size: 14px; color: var(--muted); }
-.flip { min-height: 40px; padding: 6px 14px; border-radius: 8px; color: #281713; background: var(--accent); font-weight: 700; }
-.flip:hover { background: #ffc0aa; color: #271512; }
 
 /* Projekty */
 .apps-head { margin-bottom: 16px; }
@@ -93,7 +91,7 @@ output { color: var(--accent-2); text-transform: none; font-size: 15px; letter-s
 
 /* Krajobraz */
 .bg, .landscape, .sky { position: fixed; inset: 0; pointer-events: none; }
-.dock, .tech button, .flip { touch-action: manipulation; }
+.dock, .tech button { touch-action: manipulation; }
 .bg { overflow: hidden; background: linear-gradient(#1b1614,#693024 42%,#c06a47 64%,#281b18); }
 .landscape { transform-origin: 0 0; }
 .ridges { position: absolute; inset: auto -20px -10px; height: 67%; transition: transform .5s ease-out; }

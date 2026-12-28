@@ -25,10 +25,10 @@ def check_layout(page):
         if h >= 768:
             assert card["y"] + card["height"] <= page.locator(".dock").bounding_box()["y"], w
         assert page.locator(".back-contact a").first.bounding_box()["height"] >= 38
-        page.locator(".front .flip").click()
+        page.locator("#karta").press("Enter")
         assert page.locator(".front").evaluate("el => el.inert")
         assert page.locator(".project-card").count() == 3
-        page.locator(".back .flip").click()
+        page.locator("#karta").press("Enter")
     assert abs(heights[760] - heights[761]) < 3
 
 
