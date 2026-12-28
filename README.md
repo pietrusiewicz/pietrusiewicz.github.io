@@ -94,3 +94,16 @@ committed files.
 - Keep pages self-contained: no dependency goes in unless it buys something the
   page cannot do in plain HTML/CSS/JS.
 - Never commit secrets or generated build output that contains them.
+
+### Portfolio interactions
+
+The home page uses `portfolio.css`, `portfolio.js` and the KP mark in `kp.svg`.
+Serve the directory over HTTP so that the lake SVGs can be loaded inline.
+Each illustration has a water group for ripples and a foreground group for the shoreline.
+The lake selector and photo credits use the same entries in `index.html`.
+
+Run the browser checks from the repository root in an environment with Playwright and its Chromium browser installed.
+
+```sh
+python3 tests/portfolio.py
+```

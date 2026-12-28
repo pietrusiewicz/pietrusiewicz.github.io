@@ -2,6 +2,7 @@
  <title>Jezioro Dobskie · Wyspa Kormoranów</title>
  <desc>Na podstawie POL Wysoki Ostrow 01.jpg, Tadeusz Rudzki, https://commons.wikimedia.org/wiki/File:POL_Wysoki_Ostrow_01.jpg. Zmieniono kadr, kolory i kompozycję. Zdjęcie i ilustracja SVG na licencji CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/</desc>
  <defs>
+  <clipPath id="surface"><rect y="252" width="1600" height="348"/></clipPath>
   <linearGradient id="water" x2="0" y2="1">
    <stop stop-color="#ac543d"/><stop offset=".37" stop-color="#592e26"/><stop offset="1" stop-color="#1c1716"/>
   </linearGradient>
@@ -11,9 +12,9 @@
   </pattern>
   <path id="pine" d="M0 0L-8 22H-5L-12 37H-8L-16 54H16L8 37H12L5 22H8Z"/>
   <g id="grove"><use href="#pine"/><use href="#pine" x="18" y="12"/><use href="#pine" x="34" y="-9"/><use href="#pine" x="53" y="8"/></g>
-  <g id="woods"><path fill="currentColor" d="M0 70V36Q5 18 23 22Q29 4 51 9Q73-6 87 20Q112 11 124 31Q149 5 170 30Q196 28 200 47V70Z"/></g>
+  <g id="woods"><path fill="currentColor" d="M0 70L0 32 2 40 4 39 6 37 8 39 10 37 12 36 14 35 16 34 18 35 20 39 22 33 24 33 26 30 28 27 30 27 32 19 34 20 36 26 38 24 40 19 42 21 44 22 46 21 48 17 50 21 52 21 54 32 56 23 58 27 60 23 62 22 64 22 66 26 68 25 70 22 72 18 74 19 76 20 78 10 80 16 82 17 84 15 86 17 88 23 90 20 92 19 94 20 96 18 98 28 100 31 102 34 104 34 106 39 108 37 110 33 112 29 114 30 116 32 118 33 120 38 122 36 124 29 126 33 128 29 130 31 132 33 134 34 136 34 138 38 140 29 142 33 144 34 146 32 148 37 150 34 152 38 154 37 156 36 158 36 160 28 162 28 164 33 166 28 168 26 170 33 172 26 174 16 176 18 178 12 180 12 182 19 184 20 186 19 188 19 190 19 192 16 194 13 196 21 198 24 200 24V70Z"/></g>
   <g id="reed" stroke="currentColor" fill="none" stroke-width="2">
-   <path d="M0 0Q-2-50-14-97M3 0L9-74M0 0Q9-35 25-53M0 0Q-15-44-31-54"/>
+   <path d="M0 0Q-2-50-14-97M3 0L9-74M0 0Q6-39 25-53M0 0Q-15-44-31-54M4 0Q4-24 32-37M-2 0Q-9-53-24-69"/>
    <path stroke-width="6" stroke-linecap="round" d="M-14-97l-4-18M9-74l2-13"/>
   </g>
 
@@ -21,16 +22,20 @@
  <ellipse cx="1490" cy="248" rx="480" ry="244" fill="url(#dusk)"/>
  <path fill="#783a2d" d="M0 218Q105 193 270 226T850 218T1600 232V254H0Z"/>
  <path fill="#41231f" d="M0 229L350 247L1100 235L1600 228V255H0Z"/>
+ <g class="water" clip-path="url(#surface)">
  <rect y="252" width="1600" height="348" fill="url(#water)"/>
  <rect y="252" width="1600" height="348" fill="url(#ripples)"/>
  <path stroke="#ffd19e" stroke-width="2" stroke-linecap="round" opacity=".8" d="M1460 254h89m-80 5h57m-44 7h30m-55 8h45m-26 10h52m-60 12h38m-19 18h25m-56 12h38m-19 21h23m-40 31h17"/>
+ </g>
+ <g class="shore">
  <defs>
   <g id="bird" fill="#180f0d">
    <path d="M-5 5Q-11-7-2-12L0-21Q4-26 10-20L5-19L4-12Q10-5 1 4L-3 15Z"/>
   </g>
   <g id="snag">
    <path stroke="#301d18" fill="none" stroke-width="4" d="M0 0L-8-126L-36-172L-43-216M-8-126L23-158L36-219M-4-76L40-113L63-151M-30-161L-76-195M23-158L8-206"/>
-   <use href="#bird" x="-43" y="-221"/><use href="#bird" x="36" y="-223"/><use href="#bird" x="63" y="-155"/>
+   <use href="#bird" x="-43" y="-221"/><use href="#bird" x="36" y="-223"/><path d="M-5-100L-64-133L-70-155M39-112L39-147M-37-172L-17-209" stroke="#38231b" stroke-width="2" fill="none"/>
+   <use href="#bird" transform="translate(63 -155) scale(-.74 .84)"/>
   </g>
  </defs>
  <path fill="#603326" d="M0 235Q182 197 310 242L520 263H0Z"/>
@@ -49,8 +54,9 @@
  <use href="#snag" transform="translate(966 267) scale(1.09)"/>
  <use href="#snag" transform="translate(1265 263) scale(-.87 .87)"/>
  <path fill="#39211a" d="M116 283Q345 229 740 257T1470 248L1555 288Z"/>
- <path fill="#301814" opacity=".46" d="M162 295L1490 299 1350 311 1415 322 915 331 1058 348 493 341 604 322 284 314Z"/>
+ <path pointer-events="none" fill="#301814" opacity=".46" d="M162 295L1490 299 1350 311 1415 322 915 331 1058 348 493 341 604 322 284 314Z"/>
  <g fill="none" stroke="#291a16" stroke-width="4" stroke-linecap="round">
   <path d="M41 108q19-7 32 8q10-19 32-19M106 68q12-3 24 6q9-14 24-12M1485 98q20-10 33 4q12-19 34-18M1390 59q12-4 23 5q9-12 21-10"/>
+ </g>
  </g>
 </svg>
