@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" preserveAspectRatio="none">
+ <title>Święcajty</title>
+ <desc>Masurian lake - panoramio.jpg — Bogdanfotograf, https://commons.wikimedia.org/wiki/File:Masurian_lake_-_panoramio.jpg, https://creativecommons.org/licenses/by/3.0/. Adaptacja SVG, zmieniona kolorystyka i kompozycja.</desc>
+ <defs>
+  <linearGradient id="water" x2="0" y2="1">
+   <stop stop-color="#ac543d"/><stop offset=".37" stop-color="#592e26"/><stop offset="1" stop-color="#1c1716"/>
+  </linearGradient>
+  <radialGradient id="dusk"><stop stop-color="#ffab70" stop-opacity=".58"/><stop offset="1" stop-color="#e59471" stop-opacity="0"/></radialGradient>
+  <pattern id="ripples" width="216" height="43" patternUnits="userSpaceOnUse">
+   <path d="M4 4h65m14 13h109M51 31h52m45 8h19" stroke="#ffac80" stroke-opacity=".22" stroke-linecap="round"/>
+  </pattern>
+  <path id="pine" d="M0 0L-8 22H-5L-12 37H-8L-16 54H16L8 37H12L5 22H8Z"/>
+  <g id="grove"><use href="#pine"/><use href="#pine" x="18" y="12"/><use href="#pine" x="34" y="-9"/><use href="#pine" x="53" y="8"/></g>
+  <g id="woods"><path fill="currentColor" d="M0 70V36Q5 18 23 22Q29 4 51 9Q73-6 87 20Q112 11 124 31Q149 5 170 30Q196 28 200 47V70Z"/></g>
+  <g id="reed" stroke="currentColor" fill="none" stroke-width="2">
+   <path d="M0 0Q-2-50-14-97M3 0L9-74M0 0Q9-35 25-53M0 0Q-15-44-31-54"/>
+   <path stroke-width="6" stroke-linecap="round" d="M-14-97l-4-18M9-74l2-13"/>
+  </g>
+
+ </defs>
+ <ellipse cx="1490" cy="248" rx="480" ry="244" fill="url(#dusk)"/>
+ <path fill="#783a2d" d="M0 218Q105 193 270 226T850 218T1600 232V254H0Z"/>
+ <path fill="#41231f" d="M0 229L350 247L1100 235L1600 228V255H0Z"/>
+ <rect y="252" width="1600" height="348" fill="url(#water)"/>
+ <rect y="252" width="1600" height="348" fill="url(#ripples)"/>
+ <path stroke="#ffd19e" stroke-width="2" stroke-linecap="round" opacity=".8" d="M1460 254h89m-80 5h57m-44 7h30m-55 8h45m-26 10h52m-60 12h38m-19 18h25m-56 12h38m-19 21h23m-40 31h17"/>
+ <path fill="#50271e" d="M1600 225L1240 254L1600 266Z"/>
+ <g color="#231917"><use href="#woods" transform="translate(1517 87) scale(.85 2.9)"/></g>
+ <path fill="#241815" d="M1600 265L1460 298H1600Z"/>
+ <path fill="#211715" d="M1600 364L1140 356L1120 367L1600 383Z"/>
+ <path stroke="#271916" stroke-width="9" d="M1551 362v70M1459 362v57M1385 361v50M1190 355v44"/>
+ <g transform="translate(1380 346)">
+  <path fill="#ffd6a2" d="M0 0H142L116 19H17Z"/>
+  <path fill="#d9784b" d="M40 0L54-17H94L119 0Z"/>
+  <path stroke="#211715" stroke-width="4" d="M64-17V-229M24 25H113"/>
+  <path fill="none" stroke="#ffce94" stroke-width="1.7" d="M6 0L62-211M66-188L137 0M69-91L105-1"/>
+  <path stroke="#ed9965" stroke-width="3" d="M8 53h97m-85 12h70M54 77h26m-23 13h8m-15 17h17m-11 20h8m-9 13h13"/>
+ </g>
+ <path fill="#ffb57d" d="M32 263h75l-11 7H45Z"/>
+ <path stroke="#341f19" stroke-width="2" d="M70 263v-103L40 263M70 179l28 84" fill="none"/>
+ <path fill="#f3a770" d="M69 174L46 251H69Z"/>
+ <path stroke="#ffbf8f" stroke-width="2" d="M48 279h47m-38 10h22m-14 9h12m-14 10h6"/>
+</svg>

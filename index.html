@@ -52,7 +52,7 @@
     position: absolute;
     inset: auto 0 0;
     height: 57%;
-    background: url("jezioro.svg") center / 100% 100% no-repeat;
+    background: url("mamry.svg") center / 100% 100% no-repeat;
   }
 
   @media (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -1020,15 +1020,39 @@
     .project-tags { margin-top: 3px; gap: 3px; }
     .project-tags span { padding: 2px 4px; font-size: 8px; }
   }
+  .credits {
+    position: fixed; right: 12px; bottom: 6px; z-index: 20;
+    color: #f5e5da; background: #191412db; border-radius: 6px;
+    font-size: 12px; max-width: min(390px, 94vw);
+  }
+  .credits summary { padding: 5px 10px; cursor: pointer; }
+  .credits[open] { background: #211b18; padding: 10px; max-height: 80dvh; overflow: auto; font-size: 14px; }
+  .credits a { color: var(--accent); }
+  .credits ul { padding-left: 20px; }
+  .credits li { margin-bottom: 10px; }
 </style>
 </head>
 <body>
 
 <div class="bg" aria-hidden="true">
   <div class="ridges"></div>
+  <script>
+    const lakes = ["mamry", "sniardwy", "swiecajty"];
+    const lake = lakes[Math.floor(Math.random() * lakes.length)];
+    document.querySelector(".ridges").style.backgroundImage = 'url("' + lake + '.svg")';
+  </script>
   <div class="ember"></div>
 </div>
 
+<details class="credits">
+  <summary>Źródła ilustracji</summary>
+  <p>Ilustracje SVG na podstawie zdjęć z Wikimedia Commons. Zmieniono kompozycję i kolory.</p>
+  <ul>
+    <li><strong>Mamry</strong> · <a href="https://commons.wikimedia.org/wiki/File:060727_Mamry_panorama2.jpg">060727 Mamry panorama2.jpg</a> — Krzysztof Klęsk (Misiakufal) · <a href="https://creativecommons.org/licenses/by/2.5/">CC BY 2.5</a></li>
+    <li><strong>Śniardwy</strong> · <a href="https://commons.wikimedia.org/wiki/File:Jezioro_%C5%9Aniardwy_Folwark_%C5%81uknajno_02.jpg">Jezioro Śniardwy Folwark Łuknajno 02.jpg</a> — Mat86 · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></li>
+    <li><strong>Święcajty</strong> · <a href="https://commons.wikimedia.org/wiki/File:Masurian_lake_-_panoramio.jpg">Masurian lake - panoramio.jpg</a> — Bogdanfotograf · <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></li>
+  </ul>
+</details>
 <div class="scene">
   <div class="card3d" id="karta" tabindex="0" role="button" aria-label="Wizytówka — kliknij lub naciśnij Enter, aby obrócić" aria-pressed="false">
 

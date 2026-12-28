@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" preserveAspectRatio="none">
+ <title>Mamry</title>
+ <desc>060727 Mamry panorama2.jpg — Krzysztof Klęsk (Misiakufal), https://commons.wikimedia.org/wiki/File:060727_Mamry_panorama2.jpg, https://creativecommons.org/licenses/by/2.5/. Adaptacja SVG, zmieniona kolorystyka i kompozycja.</desc>
+ <defs>
+  <linearGradient id="water" x2="0" y2="1">
+   <stop stop-color="#ac543d"/><stop offset=".37" stop-color="#592e26"/><stop offset="1" stop-color="#1c1716"/>
+  </linearGradient>
+  <radialGradient id="dusk"><stop stop-color="#ffab70" stop-opacity=".58"/><stop offset="1" stop-color="#e59471" stop-opacity="0"/></radialGradient>
+  <pattern id="ripples" width="216" height="43" patternUnits="userSpaceOnUse">
+   <path d="M4 4h65m14 13h109M51 31h52m45 8h19" stroke="#ffac80" stroke-opacity=".22" stroke-linecap="round"/>
+  </pattern>
+  <path id="pine" d="M0 0L-8 22H-5L-12 37H-8L-16 54H16L8 37H12L5 22H8Z"/>
+  <g id="grove"><use href="#pine"/><use href="#pine" x="18" y="12"/><use href="#pine" x="34" y="-9"/><use href="#pine" x="53" y="8"/></g>
+  <g id="woods"><path fill="currentColor" d="M0 70V36Q5 18 23 22Q29 4 51 9Q73-6 87 20Q112 11 124 31Q149 5 170 30Q196 28 200 47V70Z"/></g>
+  <g id="reed" stroke="currentColor" fill="none" stroke-width="2">
+   <path d="M0 0Q-2-50-14-97M3 0L9-74M0 0Q9-35 25-53M0 0Q-15-44-31-54"/>
+   <path stroke-width="6" stroke-linecap="round" d="M-14-97l-4-18M9-74l2-13"/>
+  </g>
+
+ </defs>
+ <ellipse cx="1490" cy="248" rx="480" ry="244" fill="url(#dusk)"/>
+ <path fill="#783a2d" d="M0 218Q105 193 270 226T850 218T1600 232V254H0Z"/>
+ <path fill="#41231f" d="M0 229L350 247L1100 235L1600 228V255H0Z"/>
+ <rect y="252" width="1600" height="348" fill="url(#water)"/>
+ <rect y="252" width="1600" height="348" fill="url(#ripples)"/>
+ <path stroke="#ffd19e" stroke-width="2" stroke-linecap="round" opacity=".8" d="M1460 254h89m-80 5h57m-44 7h30m-55 8h45m-26 10h52m-60 12h38m-19 18h25m-56 12h38m-19 21h23m-40 31h17"/>
+ <g color="#492420">
+  <use href="#woods" transform="translate(-12 158) scale(1.3 1.4)"/>
+  <use href="#woods" transform="translate(212 193) scale(1.7 .89)"/>
+  <use href="#woods" transform="translate(1280 187)"/>
+ </g>
+ <path fill="#b56639" d="M0 289Q160 315 320 334T1020 390L1600 295V600H0Z"/>
+ <path fill="#653121" d="M0 331Q420 374 650 409T1600 340V600H0Z"/>
+ <path fill="#271a17" d="M1600 80L1467 195L1310 322L906 410L1600 372Z"/>
+ <g color="#271a17">
+  <use href="#woods" transform="translate(1435 75) scale(1.2 3.3)"/>
+  <use href="#woods" transform="translate(1350 166) scale(.8 2)"/>
+ </g>
+ <path fill="#904628" d="M0 407Q280 356 627 449T1600 344V600H0Z"/>
+ <path fill="#36201a" d="M0 499Q226 411 740 502T1600 408V600H0Z"/>
+ <g color="#271916">
+  <use href="#reed" transform="translate(36 609) scale(1.38)"/>
+  <use href="#reed" transform="translate(78 608) scale(.8)"/>
+  <use href="#reed" transform="translate(100 608) scale(1.15)"/>
+  <use href="#reed" transform="translate(169 608) scale(.74)"/>
+  <use href="#reed" transform="translate(1296 608) scale(.6)"/>
+  <use href="#reed" transform="translate(1344 608) scale(.85)"/>
+  <use href="#reed" transform="translate(1370 608) scale(.67)"/>
+ </g>
+ <use href="#grove" fill="#231816" transform="translate(1498 78) scale(1.73 3.8)"/>
+</svg>
