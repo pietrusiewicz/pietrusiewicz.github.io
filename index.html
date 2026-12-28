@@ -642,8 +642,34 @@
 
   .back-person { min-width: 0; }
 
+  .fan-sticker {
+    display: inline-flex;
+    align-items: center;
+    gap: .45em;
+    padding: .3em .85em .3em .5em;
+    border: 2px solid #fff0d6;
+    border-radius: 2em;
+    box-shadow: 0 3px 0 #853827, 0 6px 12px #0005;
+    background: #ffba88;
+    color: #381e17;
+    font: 900 16px/1 "Source Sans 3", sans-serif;
+    letter-spacing: .045em;
+    transform: rotate(-6deg);
+    margin: 0 0 24px 32px;
+    vertical-align: middle;
+  }
+  .fan-sticker svg { width: 2.4em; }
+  @media (prefers-reduced-motion: no-preference) {
+    .fan-sticker { transition: transform .22s ease-out; }
+    .fan-sticker:hover { transform: rotate(4deg) scale(1.09); }
+  }
+  @media (max-width: 760px) {
+    .fan-sticker { float: right; margin: 29px 2px 0 0; font-size: 10px; }
+  }
+
   .signature {
-    display: block;
+    vertical-align: middle;
+    display: inline-block;
     width: 130px;
     margin-bottom: 24px;
   }
@@ -1044,8 +1070,15 @@
               <path d="M73 40L93 20 113 40M89 40L109 20 129 40M105 40L125 20 145 40"/>
             </g>
           </svg>
+          <span class="fan-sticker">
+            <svg viewBox="0 0 40 30" aria-hidden="true">
+              <path fill="#fff6e3" stroke="#381e17" stroke-width="2" d="M10 27a8 8 0 0 1-1-16 11 11 0 0 1 21-1 8.5 8.5 0 0 1 0 17Z"/>
+              <path fill="#ca402e" d="M13 12h2v-2h4v2h2v-2h4v2h2v5h-2v2h-2v2h-2v2h-2v-2h-2v-2h-2v-2h-2Z"/>
+            </svg>
+            FAN OCI
+          </span>
           <h2>Kacper Pietrusiewicz</h2>
-          <p class="back-tagline">cloud &amp; linux engineer<br>chmura · administracja · monitoring</p>
+          <p class="back-tagline">cloud &amp; linux engineer<br>po godzinach dłubię w chmurze</p>
 
           <div class="back-contact">
             <a href="mailto:kacper.pietrusiewicz@o2.pl">
