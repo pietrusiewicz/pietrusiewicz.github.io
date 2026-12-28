@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Simulator · Kacper Pietrusiewicz</title>
+<link rel="icon" href="logo.svg">
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:680px;background:#0b141a;color:#ecf5f6;padding:6vh 22px;font:16px/1.6 system-ui}a,small{color:#80e7c2}img{display:block;margin:42px 0 16px;border-radius:16px}h1{font-size:clamp(30px,7vw,46px);margin:0;letter-spacing:-.04em}h2{font-size:20px;margin:0}section{border-top:1px solid #33434b;padding:24px 0}p{color:#bbcdd5;margin:8px 0 20px}.download{display:inline-block;background:#80e7c2;color:#10242a;padding:12px 18px;font-weight:650;border-radius:10px;text-decoration:none}summary{cursor:pointer}details{margin-top:20px}pre{white-space:pre-wrap;overflow-wrap:anywhere;color:#80e7c2}
+</style>
+<main>
+<a href="../">← Wizytówka</a>
+<img src="logo.svg" width="68" height="68" alt="">
+<small>PROTOTYP　/　0.0.1</small>
+<h1>Cloud Simulator</h1>
+<p>Pierwszy krok do lokalnego laboratorium OCI. Uruchom testową maszynę w QEMU. Linux wyświetli wersję jądra i sam się wyłączy. Test działa bez sieci i trwałego dysku.</p>
+<section><h2>Linux ARM64</h2>
+<p>Wersja testowa dla komputerów z procesorem ARM64. Wymaga pulpitu graficznego, GTK 3, WebKitGTK 4.1 i Podmana. Sprawdzona na Oracle Linux 10.3.</p>
+<a class="download" href="cloud-simulator-0.0.1-linux-arm64.tar.gz" download>Pobierz .tar.gz · 6,1 MiB ↓</a>
+<details><summary>Jak uruchomić aplikację?</summary>
+<p>Rozpakuj archiwum i otwórz terminal w katalogu z plikiem START.txt. Za pierwszym razem zbuduj obraz z dostępem do internetu jako zwykły użytkownik.</p>
+<pre>podman build -t localhost/cloud-simulator:0.0.1 .</pre>
+<p>Uruchom aplikację i wybierz „Uruchom maszynę”.</p>
+<pre>./cloud-simulator</pre>
+</details>
+<details><summary>Suma kontrolna SHA-256</summary><pre>bf1e1eff7571501058c1cc89209ece142cadaffb3bc26a58e3983c64800c14aa</pre></details>
+</section>
+<section><h2>Windows x64</h2><p>Wersja planowana. Instalator dla Windows nie jest jeszcze dostępny.</p></section>
+</main></html>
