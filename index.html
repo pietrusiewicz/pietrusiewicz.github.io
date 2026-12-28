@@ -40,103 +40,24 @@
     overflow-x: hidden;
   }
 
-  /* ---------- tło: gradient bazowy, aurora, ziarno, winieta ---------- */
   .bg {
     position: fixed;
     inset: 0;
-    z-index: 0;
-    overflow: hidden;
     pointer-events: none;
-    background:
-      radial-gradient(120% 90% at 18% 0%, #39231f 0%, transparent 55%),
-      radial-gradient(100% 80% at 88% 100%, #252321 0%, transparent 60%),
-      linear-gradient(170deg, #1c1a18 0%, #161513 55%, #110f0e 100%);
-  }
-
-  .bg span {
-    position: absolute;
-    border-radius: 50%;
-    will-change: transform;
-    /* bez filter: blur() — miękkie przejścia daje sam radial-gradient,
-       a filtr na animowanym elemencie kazał przeglądarce rozmywać każdą klatkę */
-  }
-
-  .bg .b1 {
-    width: 58vmax; height: 58vmax;
-    left: -18vmax; top: -22vmax;
-    background: radial-gradient(circle, rgba(199,70,52, .30) 0%, rgba(199,70,52, .12) 38%, transparent 72%);
-    animation: drift1 34s ease-in-out infinite alternate;
-  }
-
-  .bg .b2 {
-    width: 52vmax; height: 52vmax;
-    right: -16vmax; bottom: -18vmax;
-    background: radial-gradient(circle, rgba(190,104,85, .26) 0%, rgba(190,104,85, .10) 40%, transparent 74%);
-    animation: drift2 42s ease-in-out infinite alternate;
-  }
-
-  .bg .b3 {
-    width: 38vmax; height: 38vmax;
-    right: 16vmax; top: -10vmax;
-    background: radial-gradient(circle, rgba(200,146,118, .18) 0%, rgba(200,146,118, .07) 42%, transparent 76%);
-    animation: drift3 48s ease-in-out infinite alternate;
-  }
-
-  @keyframes drift1 { to { transform: translate3d(7vmax, 6vmax, 0) scale(1.12); } }
-  @keyframes drift2 { to { transform: translate3d(-8vmax, -5vmax, 0) scale(1.1); } }
-  @keyframes drift3 { to { transform: translate3d(-5vmax, 7vmax, 0) scale(.9); } }
-
-
-  /* siatka techniczna, wygaszana radialnie */
-  .bg .grid {
-    inset: 0;
-    width: auto; height: auto;
-    border-radius: 0;
-    filter: none;
-    opacity: 1;
-    background-image:
-      linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
-    background-size: 64px 64px;
-    mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 68%);
-    -webkit-mask-image: radial-gradient(circle at 50% 42%, #000 0%, transparent 68%);
-  }
-
-  /* ziarno — usuwa „plastikowe” przejścia gradientów */
-  .bg .grain {
-    inset: 0;
-    width: auto; height: auto;
-    border-radius: 0;
-    filter: none;
-    opacity: .045;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
-  /* winieta — przyciemnia brzegi, kieruje wzrok na kartę */
-  .bg .bg-art {
-    position: absolute;
-    right: -1vw;
-    bottom: 4vh;
-    width: min(52vw, 760px);
-    color: rgba(255,141,121, .38);
-    pointer-events: none;
-  }
-
-  .matrix {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    opacity: .42;
-    pointer-events: none;
+    background: url("redwood.svg") bottom / 100% 57% no-repeat,
+      radial-gradient(ellipse at 98% 0%, #57251e, transparent 53%), var(--bg);
   }
 
   .bg::after {
     content: "";
     position: absolute;
     inset: 0;
-    background:
-      radial-gradient(ellipse 75% 65% at 50% 45%, transparent 35%, rgba(17,15,14, .55) 100%);
+    opacity: .07;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  @media (max-aspect-ratio: 1/1) {
+    .bg { background-size: 100% 33%, auto; }
   }
 
   /* ---------- scena ---------- */
@@ -203,7 +124,7 @@
     padding: 40px 44px 30px;
     border: 1px solid rgba(255, 255, 255, .13);
     border-radius: 26px;
-    background: rgba(37,35,33, .82);
+    background: linear-gradient(rgba(37,35,33,.93), rgba(31,29,27,.97));
     box-shadow:
       0 1px 0 rgba(255, 255, 255, .08) inset,
       0 40px 100px -50px rgba(0, 0, 0, .9);
@@ -214,7 +135,7 @@
 
   .face.back {
     transform: rotateY(180deg);
-    background: rgba(37,35,33, .82);
+    background: linear-gradient(rgba(37,35,33,.93), rgba(31,29,27,.97));
   }
 
   /* strony nie są wyłączane — o tym, którą widać, decyduje backface-visibility;
@@ -917,8 +838,6 @@
   }
 
   @media (max-width: 860px) {
-    .bg .bg-art { width: 96vw; right: -26vw; bottom: 8vh; color: rgba(255,141,121, .22); }
-    .matrix { opacity: .32; }
   }
 
   /* ---------- mobile: ta sama karta, w pionie ---------- */
@@ -1021,51 +940,7 @@
 </head>
 <body>
 
-<div class="bg" aria-hidden="true">
-  <span class="b1"></span>
-  <span class="b2"></span>
-  <span class="b3"></span>
-  <span class="grid"></span>
-  <canvas id="matrix" class="matrix" aria-hidden="true"></canvas>
-  <span class="grain"></span>
-        <svg class="bg-art" viewBox="0 0 420 300" fill="none" aria-hidden="true" focusable="false">
-        <g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-          <!-- szafa serwerowa -->
-          <rect x="264" y="44" width="124" height="50" rx="7"/>
-          <path d="M264 69h124"/>
-          <rect x="264" y="96" width="124" height="50" rx="7"/>
-          <path d="M264 121h124"/>
-          <rect x="264" y="148" width="124" height="50" rx="7"/>
-          <path d="M264 173h124"/>
-          <path d="M278 198v16M374 198v16"/>
-          <!-- laptop -->
-          <rect x="44" y="112" width="116" height="72" rx="7"/>
-          <path d="M28 206h148l9 14H19z"/>
-          <path d="M56 128h14M56 140h34M56 152h24"/>
-          <path d="M56 166h10"/>
-          <!-- kabel laptop -> szafa -->
-          <path d="M172 214c26 12 48 4 68-14"/>
-          <!-- pingwin -->
-          <path d="M212 150c-18 0-29 14-29 32v26c0 9 6 15 15 15h28c9 0 15-6 15-15v-26c0-18-11-32-29-32Z"/>
-          <path d="M212 174c-10 0-17 8-17 19v13c0 5 3 8 8 8h18c5 0 8-3 8-8v-13c0-11-7-19-17-19Z"/>
-          <circle cx="204" cy="159" r="2.4" fill="currentColor" stroke="none"/>
-          <circle cx="220" cy="159" r="2.4" fill="currentColor" stroke="none"/>
-          <path d="M206 166h12l-6 7z" fill="currentColor" stroke="none"/>
-          <path d="M185 172c-5 9-5 20-1 29M239 172c5 9 5 20 1 29"/>
-          <path d="M204 223v8h-8M220 223v8h8"/>
-        </g>
-        <g fill="currentColor" opacity=".9">
-          <circle cx="278" cy="57" r="2.6"/>
-          <circle cx="288" cy="57" r="2.6"/>
-          <circle cx="278" cy="109" r="2.6"/>
-          <circle cx="288" cy="109" r="2.6"/>
-          <circle cx="278" cy="161" r="2.6"/>
-          <circle cx="288" cy="161" r="2.6"/>
-        </g>
-      </svg>
-
-
-</div>
+<div class="bg" aria-hidden="true"></div>
 
 <div class="scene">
   <div class="card3d" id="karta" tabindex="0" role="button" aria-label="Wizytówka — kliknij lub naciśnij Enter, aby obrócić" aria-pressed="false">
@@ -1248,71 +1123,6 @@
   ustawStan();
 })();
 
-/* ---------- deszcz znaków w tle ---------- */
-(function () {
-  var cv = document.getElementById("matrix");
-  if (!cv) return;
-
-  var spokojnie = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var ctx = cv.getContext("2d", { alpha: true });
-  var ZNAKI = "01ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉﾊﾋﾌﾍﾎﾏﾐﾑﾒﾓﾔﾕﾖﾗﾘﾙﾚﾛﾜﾝ:;=*+-<>/\|".split("");
-  var rozmiar = 14;
-  var kolumny = 0;
-  var y = [];
-  var dpr = 1;
-
-  function ustaw() {
-    dpr = 1;   // efekt jest rozmyty, 2x nie daje nic poza kosztem
-
-    var w = cv.clientWidth || window.innerWidth;
-    var h = cv.clientHeight || window.innerHeight;
-    cv.width = Math.floor(w * dpr);
-    cv.height = Math.floor(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    kolumny = Math.ceil(w / rozmiar);
-    y = [];
-    for (var i = 0; i < kolumny; i++) {
-      y.push(Math.random() * -h / 16);
-    }
-  }
-
-  function klatka() {
-    var w = cv.clientWidth, h = cv.clientHeight;
-    // smuga: przyciemniamy zamiast czyścić
-    ctx.fillStyle = "rgba(22,21,19, 0.075)";
-    ctx.fillRect(0, 0, w, h);
-    ctx.font = rozmiar + "px Lato, system-ui, sans-serif";
-    for (var i = 0; i < kolumny; i++) {
-      var znak = ZNAKI[Math.floor(Math.random() * ZNAKI.length)];
-      var px = i * rozmiar;
-      var py = y[i] * rozmiar;
-      ctx.fillStyle = Math.random() > 0.97 ? "rgba(255,218,210, 0.95)" : "rgba(255,141,121, 0.70)";
-      ctx.fillText(znak, px, py);
-      if (py > h && Math.random() > 0.972) {
-        y[i] = Math.random() * -10;
-      } else {
-        y[i] += 1;
-      }
-    }
-  }
-
-  var ostatnia = 0;
-  function petla(t) {
-    requestAnimationFrame(petla);
-    if (document.hidden || spokojnie.matches) return;
-    if (t - ostatnia < 70) return;   // ok. 14 klatek/s, nie 60
-    ostatnia = t;
-    klatka();
-  }
-
-  ustaw();
-  window.addEventListener("resize", ustaw);
-  if (!spokojnie.matches) {
-    ctx.fillStyle = "rgba(22,21,19, 1)";
-    ctx.fillRect(0, 0, cv.clientWidth, cv.clientHeight);
-    requestAnimationFrame(petla);
-  }
-})();
 </script>
 </body>
 </html>
