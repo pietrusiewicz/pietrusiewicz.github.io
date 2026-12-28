@@ -13,6 +13,17 @@
 <small>PROTOTYP　/　0.0.1</small>
 <h1>Cloud Simulator</h1>
 <p>Pierwszy krok do lokalnego laboratorium OCI. Uruchom testową maszynę w QEMU. Linux wyświetli wersję jądra i sam się wyłączy. Test działa bez sieci i trwałego dysku.</p>
+<section><h2>Windows x64 · wersja testowa</h2>
+<p>Przenośny program dla Windows 10 i 11 z .NET Framework 4.8. Test uruchamia Linuxa ARM64 w emulatorze. Podman nie jest potrzebny.</p>
+<a class="download" href="CloudSimulator-0.0.1-x64.exe" download>Pobierz dla Windows x64 ↓</a>
+<ol>
+<li>Zainstaluj <a href="https://qemu.weilnetz.de/w64/">QEMU dla Windows x64</a> z obsługą ARM64.</li>
+<li>Uruchom Cloud Simulator. Jeśli nie znajdzie QEMU, wybierz „Wskaż plik QEMU” i odszukaj <code>qemu-system-aarch64.exe</code> w folderze instalacji.</li>
+<li>Kliknij „Uruchom maszynę”. Pierwszy test pobiera jądro Alpine Linux (9,2 MiB) i weryfikuje sumę SHA-256. Po komunikacie CLOUD_READY maszyna wyłączy się automatycznie.</li>
+</ol>
+<p>Plik nie ma podpisu cyfrowego. Test interfejsu i startu gościa wykonano pod Mono na Linuksie. Weryfikacja na Windows jest jeszcze przed nami.</p>
+<details><summary>Suma kontrolna SHA-256</summary><pre>e22397f2b7ebb3a3dc5ba1fa5278b11e1a31362e6a9f0121b1fb2cafb758f0ad</pre></details>
+</section>
 <section><h2>Linux ARM64</h2>
 <p>Wersja testowa dla komputerów z procesorem ARM64. Wymaga pulpitu graficznego, GTK 3, WebKitGTK 4.1 i Podmana. Sprawdzona na Oracle Linux 10.3.</p>
 <a class="download" href="cloud-simulator-0.0.1-linux-arm64.tar.gz" download>Pobierz .tar.gz · 6,1 MiB ↓</a>
@@ -24,5 +35,4 @@
 </details>
 <details><summary>Suma kontrolna SHA-256</summary><pre>bf1e1eff7571501058c1cc89209ece142cadaffb3bc26a58e3983c64800c14aa</pre></details>
 </section>
-<section><h2>Windows x64</h2><p>Wersja planowana. Instalator dla Windows nie jest jeszcze dostępny.</p></section>
 </main></html>
