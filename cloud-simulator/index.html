@@ -13,20 +13,22 @@
 <small>LOKALNE LABORATORIUM　/　WERSJA TESTOWA</small>
 <h1>Cloud Simulator</h1>
 <p>Twórz maszyny wirtualne na swoim komputerze. Każda ma własną konfigurację, dysk i okno konsoli. Konto w chmurze nie jest potrzebne.</p>
-<section><h2>Windows x64 · 0.2.1</h2>
+<section><h2>Windows x64 · 0.2.2</h2>
 <p>Uruchom gotowego Linuxa w lokalnej konsoli. W galerii znajdziesz dwa systemy z już zainstalowanym Linuxem. Nie musisz szukać ISO ani przechodzić przez instalator systemu.</p>
-<a class="download" href="CloudSimulator-Setup-0.2.1-x64.exe" download>Pobierz instalator Windows 0.2.1 ↓</a>
-<p>Masz wersję od 0.1.2 do 0.2.0? Wybierz „Aktualizacje” → „Sprawdź teraz”. Gdy aktualizacja będzie gotowa, wyłącz maszyny i zamknij aplikację. Starsze wersje wymagają instalatora.</p>
-<h3>Kariera i Sandbox</h3>
+<a class="download" href="CloudSimulator-Setup-0.2.2-x64.exe" download>Pobierz instalator Windows 0.2.2 ↓</a>
+<p>Masz wersję od 0.1.2 do 0.2.1? Wybierz „Aktualizacje” → „Sprawdź teraz”. Gdy aktualizacja będzie gotowa, wyłącz maszyny i zamknij aplikację. Starsze wersje wymagają instalatora.</p>
+<h3>Laboratorium i Kariera</h3>
+<p>Przy starcie wybierz tryb. W Laboratorium od razu możesz tworzyć maszyny, zarządzać dyskami i korzystać z konsoli bez limitu kredytów i naliczania XP. Oba tryby korzystają z tych samych maszyn i dysków.</p>
+<p>Kliknij „KP Light” lub „KP Dark” na ekranie wyboru albo w lewym menu, aby przełączyć motyw. Aplikacja zapamięta wybór na tym komputerze.</p>
 <p>Wybierz „Kontynuuj zadanie” w panelu kariery. Dwa rozdziały obejmują siedem zadań po 100 XP. Po ukończeniu kampanii odblokujesz zlecenia po 200 XP. Wybierz domyślny Debian lub lekki CirrOS.</p>
-<p>Kreator pokazuje umowny koszt instancji w kredytach szkoleniowych. Sandbox wyłącza limit kredytów i naliczanie XP. Oba tryby korzystają z tych samych maszyn i dysków. Postępy są zapisane lokalnie.</p>
+<p>W Karierze kreator pokazuje koszt instancji w kredytach szkoleniowych. Postępy są zapisane lokalnie.</p>
 <h3>Pierwsza instancja</h3>
 <ol>
 <li>W sekcji „Maszyny wirtualne” kliknij „Utwórz instancję”. Nadaj nazwę i wybierz gotowy obraz Linuksa.</li>
 <li>Ustaw liczbę vCPU, pamięć RAM i rozmiar dysku. Sprawdź podsumowanie i wybierz „Utwórz i uruchom”. Możesz też wyłączyć automatyczny start.</li>
 <li>Po uruchomieniu zobaczysz zmianę Starting → Running. System Linux może jeszcze kończyć rozruch.</li>
 <li>Każda maszyna ma własną kartę konsoli. Kliknij ekran, aby pisać. Esc oddaje klawiaturę aplikacji. Zamknięcie karty pozostawia maszynę włączoną.</li>
-<li>Na liście maszyn „Start” uruchamia instancję w tle. „Konsola” otwiera ekran wybranej maszyny. W nagłówku kliknij „Pokaż”, aby sprawdzić bieżące zadanie. Galeria obrazów służy wyłącznie do pobierania i sprawdzania plików.</li>
+<li>Na liście maszyn „Start” uruchamia instancję w tle. „Konsola” otwiera ekran wybranej maszyny. W Karierze w nagłówku kliknij „Pokaż”, aby sprawdzić bieżące zadanie. Galeria obrazów służy wyłącznie do pobierania i sprawdzania plików.</li>
 </ol>
 <p><strong>Debian 12 · 332,4 MiB</strong><br>Po pierwszym uruchomieniu poczekaj kilka minut. Użytkownik debian zaloguje się automatycznie w lokalnej konsoli.</p>
 <p><strong>CirrOS 0.6.3 · 20,7 MiB</strong><br>Mały system do ćwiczeń. Login <code>cirros</code>, hasło <code>gocubsgo</code>.</p>
@@ -37,7 +39,7 @@
 <p>Od 0.1.1 nowe wydanie pojawi się też w panelu „Powiadomienia”. Jeśli ustawienia Windows na to pozwalają, otwarta aplikacja pokaże również powiadomienie systemowe.</p>
 <p>„Usuń z listy” przenosi konfigurację i dysk do archiwum. Otworzysz je przez „Dyski i obrazy ISO” → „Folder maszyn”. Restart i wymuszone wyłączenie mogą spowodować utratę niezapisanych danych.</p></details>
 <p>Instalator nie jest podpisany cyfrowo. Testy wykonano na Linuksie pod Mono z QEMU. Instalacja na Windows i przyspieszenie WHPX czekają na weryfikację.</p>
-<details><summary>Suma kontrolna SHA-256</summary><pre>d5107febcd6345641167e41653dfd530dd46df7acd92bcf243dc5083180f023c</pre></details>
+<details><summary>Suma kontrolna SHA-256</summary><pre>0233087d1d08bfc74fbda76036e25c0e4cc57911413455b57ab9cf4b91d00b58</pre></details>
 </section>
 <section><h2>Linux ARM64 · 0.0.1</h2>
 <p>Test jednej maszyny dla komputerów z procesorem ARM64. Wymaga pulpitu graficznego, GTK 3, WebKitGTK 4.1 i Podmana. Sprawdzona na Oracle Linux 10.3.</p>
