@@ -44,8 +44,34 @@
     position: fixed;
     inset: 0;
     pointer-events: none;
-    background: url("redwood.svg") bottom / 100% 57% no-repeat,
-      radial-gradient(ellipse at 98% 0%, #57251e, transparent 53%), var(--bg);
+    overflow: hidden;
+    background: radial-gradient(ellipse at 98% 0%, #57251e, transparent 53%), var(--bg);
+  }
+
+  .ridges {
+    position: absolute;
+    inset: auto 0 0;
+    height: 57%;
+    background: url("redwood.svg") center / 100% 100% no-repeat;
+  }
+
+  @media (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+    .ridges {
+      inset: auto -24px -14px;
+      height: calc(57% + 14px);
+      transition: transform 650ms ease-out;
+    }
+
+    .ember {
+      top: 0; left: 0;
+      position: absolute;
+      width: clamp(360px, 48vw, 840px);
+      aspect-ratio: 1;
+      translate: -50% -50%;
+      background: radial-gradient(circle, #ffad7138, #e348251a 38%, transparent 70%);
+      opacity: 0;
+      transition: transform 180ms ease-out, opacity 350ms;
+    }
   }
 
   .bg::after {
@@ -57,7 +83,7 @@
   }
 
   @media (max-aspect-ratio: 1/1) {
-    .bg { background-size: 100% 33%, auto; }
+    .ridges { height: 33%; }
   }
 
   /* ---------- scena ---------- */
@@ -940,7 +966,10 @@
 </head>
 <body>
 
-<div class="bg" aria-hidden="true"></div>
+<div class="bg" aria-hidden="true">
+  <div class="ridges"></div>
+  <div class="ember"></div>
+</div>
 
 <div class="scene">
   <div class="card3d" id="karta" tabindex="0" role="button" aria-label="Wizytówka — kliknij lub naciśnij Enter, aby obrócić" aria-pressed="false">
@@ -1087,6 +1116,37 @@
 </div>
 
 <script>
+(function () {
+  const motion = matchMedia("(any-pointer: fine) and (prefers-reduced-motion: no-preference)");
+  const ridges = document.querySelector(".ridges");
+  const ember = document.querySelector(".ember");
+
+  function reset() {
+    ridges.style.transform = "";
+    ember.style.opacity = "";
+  }
+
+  function follow(event) {
+    if (event.pointerType !== "mouse") return reset();
+    const x = event.clientX;
+    const y = event.clientY;
+    ridges.style.transform = `translate(${(0.5 - x / innerWidth) * 40}px, ${(0.5 - y / innerHeight) * 24}px)`;
+    ember.style.transform = `translate(${x}px, ${y}px)`;
+    ember.style.opacity = "1";
+  }
+
+  function syncMotion() {
+    reset();
+    if (motion.matches) window.addEventListener("pointermove", follow);
+    else window.removeEventListener("pointermove", follow);
+  }
+
+  document.documentElement.addEventListener("pointerleave", reset);
+  window.addEventListener("blur", reset);
+  motion.addEventListener("change", syncMotion);
+  syncMotion();
+})();
+
 (function () {
   var karta = document.getElementById("karta");
   if (!karta) return;
