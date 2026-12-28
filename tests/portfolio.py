@@ -1,5 +1,6 @@
 """Run with python3 tests/portfolio.py after installing Playwright and Chromium."""
 from functools import partial
+import os
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -95,12 +96,66 @@ def check_touch(page):
     assert not page.locator(".scene").evaluate("s => s.inert")
 
 
+def check_game(page, mobile):
+    page.evaluate("window.originalRandomForGame = Math.random; Math.random = () => .01")
+    opener = page.locator("[data-game-open]")
+    opener.click()
+    game = page.locator("#tech2048")
+    grid = page.locator("[data-game-board]")
+    assert game.evaluate("el => el.open")
+    assert grid.locator(".game-tile").count() == 16
+    assert grid.locator('[data-value="2"]').count() == 2
+    if mobile:
+        box = grid.bounding_box()
+        client = page.context.new_cdp_session(page)
+        y = round(box["y"] + box["height"] * .3)
+        for event, x in [("touchStart", .8), ("touchMove", .55), ("touchMove", .2), ("touchEnd", None)]:
+            points = [] if x is None else [dict(x=round(box["x"] + box["width"] * x), y=y)]
+            client.send("Input.dispatchTouchEvent", dict(type=event, touchPoints=points))
+    else:
+        page.keyboard.press("ArrowLeft")
+    assert page.locator("[data-game-score]").inner_text() == "4"
+    assert grid.locator('[data-value="4"]').count() == 1
+    page.locator("[data-game-reset]").click()
+    assert page.locator("[data-game-score]").inner_text() == "0"
+    assert page.locator("[data-game-best]").inner_text() == "4"
+    if mobile:
+        page.locator("[data-game-close]").click()
+    else:
+        page.keyboard.press("Escape")
+    assert not game.evaluate("el => el.open")
+    assert not page.locator(".front").evaluate("el => el.inert")
+    page.evaluate("Math.random = window.originalRandomForGame")
+
+
+def check_ambient(page):
+    page.emulate_media(reduced_motion="no-preference")
+    for name in ["mamry", "sniardwy", "swiecajty", "dobskie"]:
+        page.select_option("select", name)
+        page.wait_for_function("key => document.querySelector('.ridges svg')?.dataset.lake === key", arg=name)
+        assert page.locator(".lake-texture").count() == 1
+        assert page.locator(".lake-reflection").count() == 1
+        assert page.locator(".lake-sailboat").count() >= 1
+        assert page.locator(".lake-sailboat").first.evaluate("el => getComputedStyle(el).animationName") == "lake-sail"
+    page.mouse.move(50, 180)
+    page.mouse.move(1100, 620)
+    assert page.locator(".ridges").evaluate("el => el.style.transform") == ""
+    tech = page.locator(".tech button").first
+    tech.hover()
+    assert page.locator(".tech-heading output").inner_text() == ""
+    tech.click()
+    assert page.locator(".tech-heading output").inner_text() == "Linux"
+    tech.click()
+    page.emulate_media(reduced_motion="reduce")
+    assert page.locator(".lake-sailboat").first.evaluate("el => getComputedStyle(el).animationName") == "none"
+
+
 if __name__ == "__main__":
     root = Path(__file__).resolve().parents[1]
     handler = partial(QuietHandler, directory=str(root))
     with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server, sync_playwright() as pw:
         Thread(target=server.serve_forever, daemon=True).start()
-        browser = pw.chromium.launch()
+        browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM_PATH") or None)
         errors = []
         for mobile in [False, True]:
             page = browser.new_page(viewport=dict(width=390, height=844),
@@ -112,10 +167,13 @@ if __name__ == "__main__":
             page.goto(f"http://127.0.0.1:{server.server_port}/")
             if mobile:
                 check_touch(page)
+                check_game(page, True)
             else:
                 check_layout(page)
                 check_views(page)
+                check_ambient(page)
                 check_mouse(page)
+                check_game(page, False)
         assert not errors, errors
         browser.close()
         server.shutdown()

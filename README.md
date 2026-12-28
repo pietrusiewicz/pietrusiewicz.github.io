@@ -19,7 +19,7 @@ lives at [/mapa-aplikacji/](https://pietrusiewicz.github.io/mapa-aplikacji/).
 
 | Path | Content |
 | --- | --- |
-| `/` (`index.html`) | Landing page: flip card with technologies, certificates and contact details; the back previews the app catalogue |
+| `/` (`index.html`) | Landing page: flip card with technologies, certificates and contact details; the back showcases Beginner3D, the app catalogue and Cloud Simulator |
 | `/aplikacje/` | App catalogue (`index.html` plus one page per app; screenshots in `aplikacje/media/`) — **generated**, see below |
 | `/pobierz/` | Direct APK download for Ascend, with install steps and a SHA-256 checksum |
 | `/mapa-aplikacji/` | Mind-map poster of the app catalogue (static SVG, text stays editable) |
@@ -46,9 +46,8 @@ python3 -m http.server 8000
 # then open http://localhost:8000/
 ```
 
-There is no test suite or linter in this repository; a change is verified by
-loading the affected pages (also at a narrow viewport, since the layout is
-responsive).
+Run the interaction checks below and verify affected pages at narrow and wide
+viewports.
 
 ## Generated pages — do not edit by hand
 
@@ -105,5 +104,15 @@ The lake selector and photo credits use the same entries in `index.html`.
 Run the browser checks from the repository root in an environment with Playwright and its Chromium browser installed.
 
 ```sh
+python3 tests/portfolio.py
+```
+
+Tech 2048 is optional: open it from the technologies section. It uses the
+existing icons, supports keyboard and touch, and stores the best score locally.
+The lake animation affects water, reflections and boats only; manual pan and
+zoom are unchanged. Motion is disabled for reduced-motion preferences.
+
+```sh
+node tests/tech2048.test.js
 python3 tests/portfolio.py
 ```

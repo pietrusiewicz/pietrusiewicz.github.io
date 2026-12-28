@@ -24,10 +24,8 @@ let chosen;
 function showTechnology(button = chosen) {
   $("output").textContent = button?.textContent.trim() || "";
 }
-technologies.querySelectorAll("button").forEach(button => {
+technologies.querySelectorAll(".tech button").forEach(button => {
   button.setAttribute("aria-pressed", "false");
-  button.onfocus = button.onpointerenter = () => showTechnology(button);
-  button.onblur = button.onpointerleave = () => showTechnology();
   button.onclick = () => {
     chosen?.setAttribute("aria-pressed", "false");
     chosen = chosen === button ? null : button;
@@ -39,6 +37,61 @@ technologies.querySelectorAll("button").forEach(button => {
 // One selected view drives the illustration, source photograph and credits.
 const views = [...credits.querySelectorAll("[data-lake]")];
 for (const {dataset} of views) picker.add(new Option(dataset.name, dataset.lake));
+
+// Ambient motion belongs to the lake, not to the whole illustration.
+function animateLake(svg, lakeName) {
+  const water = svg.querySelector(".water");
+  if (!water) return;
+  const ns = svg.namespaceURI;
+  const make = (tag, attrs = {}) => {
+    const node = document.createElementNS(ns, tag);
+    for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val);
+    return node;
+  };
+  water.querySelector('rect[fill="url(#ripples)"]')?.classList.add("lake-texture");
+  water.querySelector("path")?.classList.add("lake-reflection");
+
+  // Positions lie in open water and the shoreline remains in front of this layer.
+  const boats = {
+    mamry: [[780, 308, .85, 0]],
+    sniardwy: [[1215, 429, .8, 0], [1490, 372, .44, -7]],
+    swiecajty: [[800, 339, .72, -3]],
+    dobskie: [[470, 430, .72, -5], [1120, 383, .49, -10]]
+  };
+  for (const [x, y, size, delay] of boats[lakeName] || []) {
+    const drift = make("g", {class: "lake-sailboat", "aria-hidden": "true", "pointer-events": "none"});
+    drift.style.setProperty("--boat-delay", delay + "s");
+    const boat = make("g", {transform: `translate(${x} ${y}) scale(${size})`});
+    boat.append(
+      make("path", {d:"M-37 10q30 4 70 0M-25 16q14 2 44 0", stroke:"#e2a77e", "stroke-width":"1.4", fill:"none", opacity:".5", "stroke-linecap":"round"}),
+      make("path", {d:"M-23 0H25L16 8H-16Z", fill:"#39251d", stroke:"#e8ad80", "stroke-width":"1.2"}),
+      make("path", {d:"M0-43V0", stroke:"#e8c1a0", "stroke-width":"1.2"}),
+      make("path", {d:"M-2-41L-24-4H-2Z", fill:"#ffca9b", opacity:".94"}),
+      make("path", {d:"M2-32L18-4H2Z", fill:"#d77f54"})
+    );
+    drift.append(boat);
+    water.append(drift);
+  }
+
+  // The original moored boats on Święcajty keep their artwork and only bob in place.
+  if (lakeName === "swiecajty") {
+    const shore = svg.querySelector(".shore");
+    const mainBoat = shore?.querySelector('g[transform="translate(1380 346)"]');
+    const smallBoatStart = shore?.querySelector('path[d="M32 263h75l-11 7H45Z"]');
+    if (mainBoat) {
+      const bob = make("g", {class:"lake-moored"});
+      mainBoat.before(bob); bob.append(mainBoat);
+    }
+    if (smallBoatStart) {
+      const bob = make("g", {class:"lake-moored lake-moored-small"});
+      const nodes = [];
+      let n = smallBoatStart;
+      for (let i=0; i<4 && n; i++, n=n.nextElementSibling) nodes.push(n);
+      smallBoatStart.before(bob); bob.append(...nodes);
+    }
+  }
+}
+
 function loadPhoto() {
   const img = credits.querySelector("img");
   img.alt = "Jezioro " + picker.selectedOptions[0].text + " na zdjęciu źródłowym";
@@ -64,6 +117,7 @@ async function chooseLake(lake) {
     ridges.style.background = "";
     svg.dataset.lake = lake;
     ridges.replaceChildren(svg);
+    animateLake(svg, lake);
   } catch {
     if (picker.value === lake) ridges.style.background = 'url("' + url + '") center / 100% 100% no-repeat';
   }
@@ -125,6 +179,7 @@ window.addEventListener("wheel", e => {
   zoom(Math.exp(-e.deltaY * unit * .0016),e.clientX,e.clientY);
 },{passive:false});
 document.addEventListener("keydown", e => {
+  if (document.querySelector(".tech-game[open]")) return;
   if (e.key === "Escape") {
     if (credits.open) { credits.open = false; $("summary").focus(); }
     else if (scene.inert) { explore(false); toggle.focus(); }
@@ -146,27 +201,43 @@ document.addEventListener("keydown", e => {
 });
 
 // Ripples live inside the SVG behind the actual shoreline and boats.
-let lastWave = -Infinity;
+let lastWave = -Infinity, hoverSample = null;
 function wave(e, tap) {
   const lake = e.target.closest(".water");
-  if (!lake || reduced.matches || (!tap && e.timeStamp-lastWave < 115)) return;
+  if (!lake || reduced.matches) {
+    if (!tap) hoverSample = null;
+    return;
+  }
+  let strength = .65, angle = 0;
+  if (!tap) {
+    if (hoverSample && hoverSample.lake === lake && e.timeStamp-hoverSample.time < 400) {
+      const dx = e.clientX-hoverSample.x, dy = e.clientY-hoverSample.y;
+      strength = clamp(Math.hypot(dx,dy)/Math.max(1,e.timeStamp-hoverSample.time), .22, 2.4);
+      angle = clamp(Math.atan2(dy,Math.max(1,Math.abs(dx)))*180/Math.PI,-14,14);
+    }
+    hoverSample = {x:e.clientX,y:e.clientY,time:e.timeStamp,lake};
+    if (e.timeStamp-lastWave < 92) return;
+  }
   lastWave = e.timeStamp;
-  const point = new DOMPoint(e.clientX,e.clientY).matrixTransform(lake.getScreenCTM().inverse());
+  const matrix = lake.getScreenCTM();
+  if (!matrix) return;
+  const point = new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
   for (let i=0; i<(tap ? 2 : 1); i++) {
     const ring = document.createElementNS(lake.namespaceURI,"ellipse");
+    ring.classList.add("cursor-wave");
     ring.setAttribute("cx",point.x);
     ring.setAttribute("cy",point.y);
-    ring.setAttribute("rx",tap ? 84 : 43);
-    ring.setAttribute("ry",tap ? 17 : 9);
+    ring.setAttribute("rx",tap ? 84 : 26+strength*23);
+    ring.setAttribute("ry",tap ? 17 : 5+strength*4);
     ring.setAttribute("fill","none");
     ring.setAttribute("stroke","#ffdfb6");
     ring.setAttribute("vector-effect","non-scaling-stroke");
     ring.style.cssText = "transform-box:fill-box;transform-origin:center;pointer-events:none";
     lake.append(ring);
     const effect = ring.animate([
-      {transform:"scale(.1)",opacity:tap ? .92 : .56},
-      {transform:"scale(1)",opacity:0}
-    ],{duration:tap ? 1450 : 930, delay:i*220, easing:"ease-out",fill:"both"});
+      {transform:`rotate(${angle}deg) scale(.15)`,opacity:tap ? .92 : .25+strength*.22},
+      {transform:`rotate(${angle}deg) scale(1)`,opacity:0}
+    ],{duration:tap ? 1450 : 630+strength*240, delay:i*220, easing:"ease-out",fill:"both"});
     effect.onfinish = () => ring.remove();
   }
 }
@@ -201,7 +272,7 @@ function stopDrag() {
 window.addEventListener("pointercancel",stopDrag);
 window.addEventListener("blur",stopDrag);
 window.addEventListener("pointerdown",e => {
-  if (!e.isPrimary || e.button !== 0 || e.target.closest(".scene,.dock")) return stopDrag();
+  if (!e.isPrimary || e.button !== 0 || e.target.closest(".scene,.dock,.tech-game")) return stopDrag();
   drag = {x:e.clientX, y:e.clientY, moved:false, id:e.pointerId};
   if (scene.inert && e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
 });
@@ -226,10 +297,7 @@ window.addEventListener("pointermove",e => {
     return;
   }
   if (e.pointerType !== "mouse" || e.buttons || reduced.matches) return;
-  if (!scene.inert) {
-    ridges.style.transform = `translate(${(.5-e.clientX/innerWidth)*32}px,${(.5-e.clientY/innerHeight)*16}px)`;
-  }
-  wave(e,false);
+  if (!document.querySelector(".tech-game[open]")) wave(e,false);
 });
 window.addEventListener("pointerup",e => {
   if (!drag || drag.id !== e.pointerId) return;
