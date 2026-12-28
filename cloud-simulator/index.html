@@ -13,9 +13,10 @@
 <small>LOKALNE LABORATORIUM　/　WERSJA TESTOWA</small>
 <h1>Cloud Simulator</h1>
 <p>Twórz maszyny wirtualne na swoim komputerze. Każda ma własną konfigurację, dysk i okno konsoli. Konto w chmurze nie jest potrzebne.</p>
-<section><h2>Windows x64 · 0.1.0</h2>
+<section><h2>Windows x64 · 0.1.1</h2>
 <p>Windows 10 lub 11 x64 z .NET Framework 4.8. Instalator online pobiera około 192 MiB i przygotowuje prywatną kopię QEMU. Zamknij poprzednią wersję przed instalacją.</p>
-<a class="download" href="CloudSimulator-Setup-0.1.0-x64.exe" download>Pobierz instalator Windows 0.1.0 ↓</a>
+<a class="download" href="CloudSimulator-Setup-0.1.1-x64.exe" download>Pobierz instalator Windows 0.1.1 ↓</a>
+<p>Wersja 0.1.1 dodaje lewy panel, przegląd zasobów, listę dysków, pierwsze kroki i centrum powiadomień. W 0.1.0 kliknij „Sprawdź aktualizacje” na dole okna, aby zobaczyć komunikat o tym wydaniu.</p>
 <h3>Pierwsza maszyna</h3>
 <ol>
 <li>Uruchom instalator i otwórz Cloud Simulator z menu Start.</li>
@@ -23,12 +24,13 @@
 <li>Kliknij „Utwórz maszynę”, następnie „Start”. Tryb Auto próbuje WHPX i w razie niedostępności korzysta z emulacji TCG. Maszyny działają bez sieci.</li>
 <li>Po instalacji systemu wyłącz VM i odłącz ISO w ustawieniach. Kolejny start wykona się z dysku.</li>
 </ol>
-<p>Bez ISO możesz wybrać „Test ARM64”. Ten krótki test pobiera jądro Alpine Linux i kończy się automatycznie.</p>
+<p>Bez ISO wybierz „Przegląd” → „Test ARM64”. Ten krótki test pobiera jądro Alpine Linux i kończy się automatycznie.</p>
 <details><summary>Aktualizacje i dane</summary>
 <p>Od wersji 0.1.0 program sprawdza numer wydania przy starcie i co sześć godzin. Możesz też wybrać „Sprawdź aktualizacje”. Pobieranie i instalację zatwierdzasz samodzielnie. Wersję 0.0.1 zaktualizuj ręcznie.</p>
-<p>„Usuń z listy” przenosi konfigurację i dysk do archiwum. Otworzysz je przez „Folder maszyn”. Restart i wymuszone wyłączenie mogą spowodować utratę niezapisanych danych.</p></details>
+<p>Od 0.1.1 nowe wydanie pojawi się też w panelu „Powiadomienia”. Jeśli ustawienia Windows na to pozwalają, otwarta aplikacja pokaże również powiadomienie systemowe.</p>
+<p>„Usuń z listy” przenosi konfigurację i dysk do archiwum. Otworzysz je przez „Dyski i obrazy ISO” → „Folder maszyn”. Restart i wymuszone wyłączenie mogą spowodować utratę niezapisanych danych.</p></details>
 <p>Instalator nie jest podpisany cyfrowo. Testy wykonano na Linuksie pod Mono z QEMU. Instalacja na Windows i przyspieszenie WHPX czekają na weryfikację.</p>
-<details><summary>Suma kontrolna SHA-256</summary><pre>dd133bfd8c0b3ac1b7000b45ea0ceb8e5dd78fee00831496770373f0300470f0</pre></details>
+<details><summary>Suma kontrolna SHA-256</summary><pre>b646f0bb05175e30f5b9adc22909d43b3225a26c5a0309e7e3b9eecf20cc2e5a</pre></details>
 </section>
 <section><h2>Linux ARM64 · 0.0.1</h2>
 <p>Test jednej maszyny dla komputerów z procesorem ARM64. Wymaga pulpitu graficznego, GTK 3, WebKitGTK 4.1 i Podmana. Sprawdzona na Oracle Linux 10.3.</p>
