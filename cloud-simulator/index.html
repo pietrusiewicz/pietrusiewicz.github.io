@@ -14,15 +14,15 @@
 <h1>Cloud Simulator</h1>
 <p>Pierwszy krok do lokalnego laboratorium OCI. Uruchom testową maszynę w QEMU. Linux wyświetli wersję jądra i sam się wyłączy. Test działa bez sieci i trwałego dysku.</p>
 <section><h2>Windows x64 · wersja testowa</h2>
-<p>Przenośny program dla Windows 10 i 11 z .NET Framework 4.8. Test uruchamia Linuxa ARM64 w emulatorze. Podman nie jest potrzebny.</p>
-<a class="download" href="CloudSimulator-0.0.1-x64.exe" download>Pobierz dla Windows x64 ↓</a>
+<p>Instalator online dla Windows 10 i 11 x64 z .NET Framework 4.8. Sam przygotuje prywatną kopię QEMU. Nie wymaga Podmana ani osobnej instalacji emulatora.</p>
+<a class="download" href="CloudSimulator-Setup-0.0.1-x64.exe" download>Pobierz instalator Windows x64 ↓</a>
 <ol>
-<li>Zainstaluj <a href="https://qemu.weilnetz.de/w64/">QEMU dla Windows x64</a> z obsługą ARM64.</li>
-<li>Uruchom Cloud Simulator. Jeśli nie znajdzie QEMU, wybierz „Wskaż plik QEMU” i odszukaj <code>qemu-system-aarch64.exe</code> w folderze instalacji.</li>
-<li>Kliknij „Uruchom maszynę”. Pierwszy test pobiera jądro Alpine Linux (9,2 MiB) i weryfikuje sumę SHA-256. Po komunikacie CLOUD_READY maszyna wyłączy się automatycznie.</li>
+<li>Uruchom instalator. Pobierze około 192 MiB z serwerów QEMU i 7-Zip, sprawdzi sumy kontrolne i wypakuje pliki dla bieżącego użytkownika.</li>
+<li>Otwórz Cloud Simulator z menu Start i kliknij „Uruchom maszynę”. Pierwszy test pobiera jądro Alpine Linux (9,2 MiB).</li>
+<li>Po komunikacie CLOUD_READY testowy Linux ARM64 wyłączy się automatycznie.</li>
 </ol>
-<p>Plik nie ma podpisu cyfrowego. Test interfejsu i startu gościa wykonano pod Mono na Linuksie. Weryfikacja na Windows jest jeszcze przed nami.</p>
-<details><summary>Suma kontrolna SHA-256</summary><pre>e22397f2b7ebb3a3dc5ba1fa5278b11e1a31362e6a9f0121b1fb2cafb758f0ad</pre></details>
+<p>Prototyp 0.0.1 obsługuje test jednej maszyny. Instalator nie ma podpisu cyfrowego. Sprawdzono archiwum i uruchomienie gościa pod Mono na Linuksie. Test na Windows jest jeszcze przed nami.</p>
+<details><summary>Suma kontrolna SHA-256</summary><pre>df995b1d79447592258fce6b9265c73a196fc14b932d45ca4a8a1c5a6375ab16</pre></details>
 </section>
 <section><h2>Linux ARM64</h2>
 <p>Wersja testowa dla komputerów z procesorem ARM64. Wymaga pulpitu graficznego, GTK 3, WebKitGTK 4.1 i Podmana. Sprawdzona na Oracle Linux 10.3.</p>
