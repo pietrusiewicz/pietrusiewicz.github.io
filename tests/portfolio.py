@@ -191,6 +191,11 @@ def check_ambient(page):
         assert page.locator(".lake-boat,.lake-sailboat,.lake-moored").count() == 0
         assert page.locator(".water > path,.lake-reflection path").count() == 0
         assert page.locator(".lake-reflection stop").count() == 4
+        reflection = page.locator(".shore-reflections")
+        assert reflection.count() == 1
+        assert int(reflection.get_attribute("data-sections")) >= 1
+        assert int(reflection.get_attribute("data-shapes")) >= 1
+        assert reflection.evaluate("el => getComputedStyle(el).pointerEvents") == "none"
         assert page.locator(".physical-water canvas").count() == 1
         assert page.locator(".reed-wind").count() <= 12
         if name == "sniardwy":

@@ -43,7 +43,7 @@
   const palette={
     day:{
       water:["#718d92","#5a7883","#365b66","#25434d"],
-      reflection:["#dbebde","#f5f1d8"],
+      reflection:["#dbebde","#f5f1d8"],shoreReflection:"#324b48",
       glow:"#f7e7b6",wave:"#e7f2ef",
       terrain:["#1a3b31","#668052","#b7aa6e"],
       boat:["#2b424b","#a9815f","#f2f1e2"],
@@ -51,7 +51,7 @@
     },
     night:{
       water:["#233548","#192e3d","#102737","#081a27"],
-      reflection:["#6d87aa","#b3c9de"],
+      reflection:["#6d87aa","#b3c9de"],shoreReflection:"#14262c",
       glow:"#819ec0",wave:"#bed8ed",
       terrain:["#09151e","#1d3035","#4c5c58"],
       boat:["#101e2a","#4c5860","#aab8c7"],
@@ -121,6 +121,7 @@
     root.style.setProperty("--night-stars",String(info.night*.53));
     ["top","middle","horizon","bottom"].forEach((key,i)=>root.style.setProperty("--sky-"+key,mix(sunset[i],sky[i],weight)));
     root.style.setProperty("--lake-wave-light",mix("#ffdfb6",target.wave,weight));
+    root.style.setProperty("--lake-shore-reflection-color",mix("#392b29",target.shoreReflection,weight));
     if(!svg)return;
     const waterStops=[...svg.querySelectorAll('linearGradient[id="water"] stop')];
     waterStops.forEach((element,i)=>{
