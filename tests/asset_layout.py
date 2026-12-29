@@ -86,14 +86,23 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         page.wait_for_function("document.querySelector('#route-city')?.textContent.includes('Gołdap')")
         assert page.locator("#route-select").input_value()=="goldap"
         assert page.locator("#sound-mute").count()==1
+        page.locator("#arcade-header").wait_for(state="visible")
+        assert page.locator("#arcade-xp").inner_text()=="0 XP"
+        page.evaluate("localStorage.setItem('rr-02-goldap', '40')")
+        page.reload()
+        page.wait_for_function("document.querySelector('#arcade-xp')?.textContent === '10 XP'")
         page.locator("canvas").wait_for(state="visible")
         page.locator("#go").click()
         page.locator("#minimap").wait_for(state="visible")
+        assert page.locator("#arcade-header").is_hidden()
         assert page.locator("#mini-track").get_attribute("d").startswith("M")
         assert page.locator("#gear").inner_text()=="1"
         page.locator("#pause").click()
+        page.locator("#arcade-header").wait_for(state="visible")
         page.locator("[data-arcade-back]").click()
         page.wait_for_url("**/arcade/")
+        page.wait_for_function("document.querySelector('#arcade-xp')?.textContent === '10 XP'")
+        page.evaluate("localStorage.removeItem('rr-02-goldap')")
         page.locator(".card[data-category='sport']").get_by_role("link",name="Zagraj",exact=True).click()
         page.wait_for_url("**/arcade/goal-atlas/career.html")
         assert page.title()=="Goal Atlas"

@@ -1,4 +1,4 @@
-/* Local Arcade XP derived from confirmed Goal Atlas career saves. */
+/* Local Arcade XP derived from confirmed Goal Atlas saves and Road Racer records. */
 (function(root,factory){
   const api=factory();
   if (typeof module==="object" && module.exports) module.exports=api;
@@ -8,6 +8,7 @@
       const node=document.getElementById("arcade-xp");
       if(node){let value=0;try{value=api.readXP(root.localStorage);}catch{}node.textContent=value+" XP";}
     }
+    api.refresh=update;
     if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",update);
     else update();
     root.addEventListener("storage",update);
@@ -36,6 +37,18 @@
     }
     return value;
   }
+  // Derived from persisted best times: one award and one mastery bonus per route,
+  // never per attempt. Reject malformed or implausibly short values.
+  const RACE_GOALS=[["rr-01",25,50],["rr-02-goldap",20,42],["rr-02-olecko",13,28]];
+  function roadXP(storage){
+    let value=0;
+    for(const [key,min,goal] of RACE_GOALS){
+      const seconds=Number(storage.getItem(key));
+      if(!Number.isFinite(seconds)||seconds<min)continue;
+      value+=5;if(seconds<=goal)value+=5;
+    }
+    return value;
+  }
   function readXP(storage){
     try{
       const byLeague=new Map();
@@ -45,8 +58,8 @@
       }
       const active=parse(storage.getItem(KEY));
       if(active)byLeague.set(active.competition||DEFAULT,active);
-      return [...byLeague.values()].reduce((sum,save)=>sum+points(save),0);
+      return [...byLeague.values()].reduce((sum,save)=>sum+points(save),0)+roadXP(storage);
     }catch{return 0;}
   }
-  return {readXP,points};
+  return {readXP,points,roadXP};
 });

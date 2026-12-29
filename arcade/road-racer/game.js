@@ -137,13 +137,17 @@ function menu(mode){
   $('#meter').hidden=!drivingMouse()
   $('#minimap').hidden=mode!=='drive'
   $('aside').hidden=mode==='drive'
-  $('header').hidden=$('#touch').hidden=mode!=='drive'
+  $('#race-hud').hidden=$('#touch').hidden=mode!=='drive'
+  $('#arcade-header').hidden=mode==='drive'
+  window.ArcadeXP?.refresh?.()
   $('#reset').hidden=mode!=='pause'
   $('#go').textContent=mode==='pause'?'Wznów ▶':mode==='finish'?'Jeszcze raz ▶':'Start ▶'
   $('p').innerHTML=(mode==='finish'?'<b>Meta · '+clock(t)+'</b>':mode==='pause'?'Pauza · '+clock(t):route.name+' · '+(lengthM/1000).toFixed(2).replace('.',',')+' km')+
     (mouseMode?'<br>Ruszaj myszą w lewo lub prawo. Zatrzymaj, by wyprostować.<br>Gaz · LPM lub W &nbsp; Hamulec · PPM lub S &nbsp; Esc · pauza':
     '<br>W / S &nbsp; gaz i hamulec &nbsp; · &nbsp; A / D &nbsp; skręt<br>Strzałki lub dotyk &nbsp; · &nbsp; Esc &nbsp; pauza')
   $('#record').textContent=best?'Rekord lokalny · '+clock(best):'Przejedź od bramki do bramki'
+  const goal={gizycko:50,goldap:42,olecko:28}[route.id]
+  $('#xp-goal').textContent=(best?best<=goal?'Trasa: 10/10 XP':'Trasa: 5/10 XP':'Trasa: 0/10 XP')+' · cel czasu: '+clock(goal)
 }
 function start(){
   if(state!=='pause'){s=v=x=angle=steer=t=0;gear=1;rpm=900}
