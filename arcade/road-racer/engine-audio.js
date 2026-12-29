@@ -7,7 +7,7 @@ class EngineAudio {
     this.muted=settings.muted
     this.volume=settings.volume
     this.available=typeof (window.AudioContext||window.webkitAudioContext)==='function'
-    this.context=null;this.active=false;this.lastRpm=900;this.lastGear=1
+    this.context=null;this.active=false;this.lastLoad=0
   }
   readSettings(){
     try{
@@ -24,7 +24,7 @@ class EngineAudio {
       if(!this.context){
         const ctx=this.context=new (window.AudioContext||window.webkitAudioContext)()
         this.master=ctx.createGain();this.master.gain.value=0
-        const safe=ctx.createDynamicsCompressor()
+        const safe=this.output=ctx.createDynamicsCompressor()
         this.master.connect(safe);safe.connect(ctx.destination)
         // Fundamental with progressively softer harmonics, not a pure buzzer.
         const osc=this.osc=ctx.createOscillator()
@@ -34,6 +34,14 @@ class EngineAudio {
         this.exhaustGain=ctx.createGain();this.exhaustGain.gain.value=.18
         osc.connect(this.exhaust);this.exhaust.connect(this.exhaustGain);this.exhaustGain.connect(this.master)
         osc.frequency.value=30;osc.start()
+        // Uneven cylinder pulses over two revolutions. Omit the fourth
+        // harmonic, already supplied by the main firing oscillator.
+        const cycle=this.cycle=ctx.createOscillator()
+        const partials=Float32Array.from([0,.17,.55,.09,0,.13,.29,.12,0,.12,.19,.05,0,.06,.1])
+        cycle.setPeriodicWave(ctx.createPeriodicWave(new Float32Array(partials.length),partials))
+        cycle.frequency.value=7.5
+        this.block=ctx.createGain();this.block.gain.value=.04
+        cycle.connect(this.block).connect(this.master);cycle.start()
         const buf=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate),samples=buf.getChannelData(0)
         let seed=501;for(let i=0;i<samples.length;i++){seed=seed*16807%2147483647;samples[i]=seed/1073741824-1}
         const noise=ctx.createBufferSource();noise.buffer=buf;noise.loop=true
@@ -41,6 +49,11 @@ class EngineAudio {
         this.intake.frequency.value=280
         this.intakeGain=ctx.createGain();this.intakeGain.gain.value=.02
         noise.connect(this.intake);this.intake.connect(this.intakeGain);this.intakeGain.connect(this.master);noise.start()
+        // A broad low resonance adds exhaust texture on lift and downshift.
+        const pipe=ctx.createBiquadFilter();pipe.type='bandpass'
+        pipe.frequency.value=148;pipe.Q.value=1.6
+        this.rumble=ctx.createGain();this.rumble.gain.value=.05
+        noise.connect(pipe).connect(this.rumble).connect(this.master)
       }
       if(this.context.state==='suspended')await this.context.resume()
       this.syncGain()
@@ -49,25 +62,29 @@ class EngineAudio {
       if(this.context){this.context.close().catch(()=>{});this.context=null}
     }
   }
-  setActive(active){this.active=active;this.syncGain()}
+  setActive(active){this.active=active;if(!active)this.lastLoad=0;this.syncGain()}
   syncGain(){
     if(!this.context||!this.master)return
     this.master.gain.setTargetAtTime(this.active&&!this.muted?this.volume*.65:0,this.context.currentTime,.025)
   }
-  update(rpm,gear,throttle,brake){
+  update(rpm,gear,load,brake,blip=0,speed=0){
     if(!this.context||!this.active||!this.available)return
-    const now=this.context.currentTime,load=throttle&&!brake?1:0
+    const now=this.context.currentTime
     const normal=Math.max(0,Math.min(1,(rpm-900)/6500))
-    const firing=rpm*2/60
-    const upshift=gear>this.lastGear
-    this.lastRpm=rpm;this.lastGear=gear
-    // RPM already drops at a real automatic shift. A short torque interruption
-    // accents that drop without modifying driving physics.
-    this.osc.frequency.setTargetAtTime(firing,now,.032)
-    this.exhaust.frequency.setTargetAtTime(190+normal*1000+load*220,now,.075)
-    this.exhaustGain.gain.setTargetAtTime(.11+load*.19+normal*.05,now,.075)
-    this.intake.frequency.setTargetAtTime(220+normal*1250,now,.09)
-    if(upshift){this.intakeGain.gain.cancelScheduledValues(now);this.intakeGain.gain.setTargetAtTime(.008,now,.012);this.shiftUntil=now+.16}
-    else if(now>=(this.shiftUntil||0))this.intakeGain.gain.setTargetAtTime(.014+load*.085*normal,now,.07)
+    const idle=Math.max(0,1-speed/4)
+    const flutter=idle*(22*Math.sin(now*9.3)+14*Math.sin(now*15.1))
+    const firing=(rpm+flutter)/30
+    const lift=Math.max(0,this.lastLoad-load)
+    this.lastLoad=load
+    const overrun=normal*(1-load)
+    const target=(param,value,time)=>param.setTargetAtTime(value,now,time)
+    target(this.osc.frequency,firing,.021)
+    target(this.cycle.frequency,firing/4,.021)
+    target(this.exhaust.frequency,175+normal*620+load*640+blip*370,.041)
+    target(this.exhaustGain.gain,.068+load*.155+normal*.028+blip*.085,.027)
+    target(this.block.gain,.045+load*.056+overrun*.037+idle*.025,.045)
+    target(this.intake.frequency,310+normal*1370+gear*32,.045)
+    target(this.intakeGain.gain,.012+load*(.049+normal*.095)+blip*.085,.032)
+    target(this.rumble.gain,.058+idle*.06+overrun*(.17+.045*brake)+lift*.22+blip*.14,.055)
   }
 }

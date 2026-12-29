@@ -1,0 +1,41 @@
+/* Matte Arcade dialog, scoped to the route picker only. */
+#route-map-open{padding:8px 11px;background:#24342b;color:#d9bd87;border:1px solid #718773;border-radius:6px;font-size:13px}
+#route-map-picker{width:min(780px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);overflow:auto;padding:20px;background:#16221d;color:#f4ecda;border:1px solid #435749;border-radius:8px;font:500 14px/1.4 system-ui}
+#route-map-picker::backdrop{background:#0d1712dc}
+#route-map-picker .rr-map-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border-bottom:1px solid #435749;padding-bottom:15px;margin-bottom:15px}
+#route-map-picker h2{margin:5px 0 0;font:700 clamp(20px,3vw,26px)/1.1 system-ui}
+#route-map-picker h3{margin:8px 0 3px;font-size:17px}
+#route-map-picker small{font-size:11px;letter-spacing:.09em;color:#d9bd87}
+#route-map-picker button{font:650 13px system-ui;color:#f4ecda;background:#24342b;border:1px solid #5b6d59;padding:10px 12px;border-radius:5px}
+#route-map-picker button:focus-visible,#route-map-open:focus-visible{outline:2px solid #d9bd87;outline-offset:3px}
+#route-map-picker .rr-map-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}
+#route-map-picker .rr-map-region,#route-map-picker .rr-map-details{min-width:0;background:#24342b;border:1px solid #435749;padding:12px}
+#route-map-picker .rr-map-caption{display:flex;justify-content:space-between;color:#aab8a7;font:700 10px/1.2 system-ui}
+#route-city-map{position:relative;max-width:440px;width:100%;aspect-ratio:360/260;margin:10px auto 0;background:#1b2b23}
+#route-city-map>svg{display:block;width:100%;height:100%}
+#route-map-picker .rr-city-marker{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;display:flex;gap:6px;align-items:center;padding:8px 9px;background:#18261e;color:#aab8a7;min-height:36px;font-size:13px}
+#route-map-picker .rr-city-marker:before{content:"";width:8px;height:8px;background:#aab8a7;border-radius:100%}
+#route-map-picker .rr-city-marker[aria-pressed=true]{background:#d9bd87;color:#16221d;border-color:#d9bd87;z-index:1}
+#route-map-picker .rr-city-marker[aria-pressed=true]:before{background:#16221d}
+#route-map-picker p{font:500 12px/1.45 system-ui;color:#aab8a7;margin:8px 0}
+#route-map-picker #route-map-stats{color:#f4ecda;font-size:13px}
+#route-map-preview{display:block;width:100%;max-height:195px;background:#1b2b23;border:1px solid #435749}
+#route-map-picker #route-map-apply{width:100%;background:#d9bd87;color:#16221d;border-color:#d9bd87;min-height:42px}
+#route-map-picker .rr-map-foot{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:10px;color:#aab8a7;margin-top:12px}
+#route-map-picker .rr-map-foot a{color:#d9bd87;text-decoration:underline}
+@media(max-width:620px){#route-map-picker{padding:13px}#route-map-picker .rr-map-grid{grid-template-columns:1fr;gap:10px}#route-map-preview{max-height:140px}#route-map-picker .rr-map-region,#route-map-picker .rr-map-details{padding:10px}#route-map-picker .rr-city-marker{font-size:11px;padding:7px;min-height:34px}}
+#route-map-picker .rr-map-tabs{display:flex;gap:8px;margin-bottom:12px}
+#route-map-picker .rr-map-tabs button[aria-pressed=true],#route-map-picker .rr-custom-phases button[aria-pressed=true]{background:#d9bd87;color:#16221d;border-color:#d9bd87}
+#rr-custom-panel{display:grid;grid-template-columns:1.2fr 1fr;gap:14px}
+#rr-custom-panel .rr-custom-map-wrap,#rr-custom-panel .rr-custom-controls{background:#24342b;border:1px solid #435749;padding:12px;min-width:0}
+#rr-custom-panel .rr-custom-caption{display:flex;justify-content:space-between;font:700 10px system-ui;color:#aab8a7;margin-bottom:8px}
+#rr-custom-map{width:100%;height:auto;max-height:54vh;display:block;background:#1b2b23;border:1px solid #435749;cursor:crosshair;touch-action:manipulation}
+#rr-custom-panel .rr-custom-controls{display:flex;flex-direction:column;gap:9px}
+#rr-custom-panel .rr-custom-phases{display:flex;gap:8px}
+#rr-custom-panel .rr-custom-phases button{flex:1}
+#rr-custom-panel label{font:650 12px system-ui;color:#aab8a7}
+#rr-custom-panel select{width:100%;min-width:0;background:#1b2b23;color:#f4ecda;padding:9px;border:1px solid #5b6d59;border-radius:4px;font:600 12px system-ui}
+#rr-custom-status{background:#1b2b23;border:1px solid #435749;padding:10px;font:600 13px/1.5 system-ui;color:#f4ecda;min-height:44px}
+#route-map-picker #rr-custom-drive{background:#d9bd87;color:#16221d;border-color:#d9bd87;min-height:42px}
+#route-map-picker #rr-custom-drive:disabled{background:#34463a;color:#aab8a7;border-color:#435749;cursor:default}
+@media(max-width:620px){#rr-custom-panel{grid-template-columns:1fr;gap:10px}#rr-custom-map{max-height:42vh}}

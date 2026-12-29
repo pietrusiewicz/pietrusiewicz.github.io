@@ -780,5 +780,6 @@ const routes = [
     ]
   }
 ];
-const selectedRoute = new URLSearchParams(location.search).get("route");
-const route = routes.find(item => item.id === selectedRoute) || routes[0];
+const routeParams = new URLSearchParams(location.search);
+const selectedRoute = routeParams.get("route");
+const route = (selectedRoute === "custom" && typeof CustomRoutes !== "undefined" ? CustomRoutes.fromQuery(RR_OSM_GRAPH, routeParams, THREE) : null) || routes.find(item => item.id === selectedRoute) || routes[0];

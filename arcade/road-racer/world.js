@@ -92,9 +92,19 @@ function terrainStrip(farX,y,color,map){
 }
 const worldWest=Math.min(...samples.map(v=>v.p.x))-180
 const worldEast=Math.max(...samples.map(v=>v.p.x))+180
-terrainStrip(worldEast,-.06,0xffffff,grass)
-terrainStrip(worldWest,-.12,0x33a7be,null)
-ribbon(14.15,15.1,-.052,0xf5d694)
+if(route.custom){
+  // Arbitrary orientations use a single flat terrain plane, not the narrow
+  // north-to-south lake strips designed only for the three preset scenes.
+  const minZ=Math.min(...samples.map(v=>v.p.z))-180,maxZ=Math.max(...samples.map(v=>v.p.z))+180
+  const width=worldEast-worldWest,depth=maxZ-minZ,tex=grass.clone()
+  tex.repeat.set(width/14,depth/14);tex.needsUpdate=true
+  const base=mesh(new T.PlaneGeometry(width,depth),{color:0xffffff,map:tex})
+  base.rotation.x=-Math.PI/2;base.position.set((worldWest+worldEast)/2,-.06,(minZ+maxZ)/2)
+}else{
+  terrainStrip(worldEast,-.06,0xffffff,grass)
+  terrainStrip(worldWest,-.12,0x33a7be,null)
+  ribbon(14.15,15.1,-.052,0xf5d694)
+}
 
 // Static scenery batched by shape.
 const shapes={
@@ -108,6 +118,7 @@ function put(type,p,x,y,z,color,yaw=0){
 }
 function tree(s,x,h){
   const {at}=frame(s)
+  if(route.custom&&nearOtherRoad(at(x),s,7))return
   put('disk',at(x+1,-.044),h*.29,1,h*.22,0x558541)
   put('box',at(x,h*.22),.36,h*.5,.36,0x614539)
   if(random()<.53){
@@ -116,18 +127,22 @@ function tree(s,x,h){
     for(let i=-1;i<=1;i++)put('ball',at(x+i*h*.13,h*(i?.56:.77)),h*.22,h*.29,h*.23,[0x579039,0x91bf39,0x70aa38][i+1],random()*3)
   }
 }
+function nearOtherRoad(p,s,radius){
+  for(let i=0;i<samples.length;i+=3){if(Math.abs(i-40-s)>24&&samples[i].p.distanceTo(p)<radius)return true}
+  return false
+}
 for(let s=-22;s<lengthM+65;s+=3+random()*6){
   const {at,yaw}=frame(s)
   tree(s,-20-random()*21,7+random()*11)
   if(s%135>30)tree(s,-7.8-random()*5,5+random()*8)
   if(random()<.34)tree(s,9+random()*4,5+random()*6)
-  put('box',at(18+random()*56,-.107),1+random()*7,.01,.16,0x8ddfec,yaw)
+  if(!route.custom)put('box',at(18+random()*56,-.107),1+random()*7,.01,.16,0x8ddfec,yaw)
   for(let i=0;i<5;i++){
     const x=(random()>.5?1:-1)*(6+random()*7)
     put('pine',at(x,.13),.18,.55,.16,0x84a82c)
   }
 }
-for(let s=14;s<lengthM;s+=135){
+for(let s=14;!route.custom&&s<lengthM;s+=135){
   const {at,yaw,f}=frame(s)
   put('box',at(-15,2),8,4,10,0xffe6bc,yaw)
   for(const sign of [-1,1]){

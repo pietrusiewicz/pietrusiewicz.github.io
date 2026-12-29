@@ -1,36 +1,97 @@
+// Original low-poly road coupe. Forward is -Z; +Z is the rear.
 const car=new T.Group()
 scene.add(car)
-const red=0xef341c, black=0x141928, white=0xfff4dd
-function part(x,y,z,w,h,d,color,geo=shapes.box){
-  const m=mesh(geo,{color},car)
+const bodyColor=0xd44423,black=0x222522,glass=0x233d52,trim=0x343936
+function part(x,y,z,w,h,d,color,geo=shapes.box,parent=car){
+  const m=mesh(geo,{color},parent)
   m.position.set(x,y,z);m.scale.set(w,h,d)
   return m
 }
-const shade=part(.12,.038,-.05,2.54,.01,4.43,0x111524)
-shade.material.transparent=true
-shade.material.opacity=.55
-part(0,.39,0,2,.29,4.2,black)
-part(0,.73,0,2.04,.55,4.15,red)
-part(0,1.23,.15,1.74,.61,2.18,black)
-part(0,1.27,1.26,1.66,.68,.09,0x294965).rotation.x=-.58
-part(0,1.56,.14,1.85,.115,1.94,red)
-part(0,.48,2.1,1.95,.11,.08,0x404552)
-part(0,.79,2.095,1.94,.26,.08,black)
-part(0,.78,2.15,.54,.15,.035,white)
-part(0,1.28,1.94,2.18,.09,.38,black)
+// Convex cross-sections with chamfered shoulders; individual faces keep
+// the low-poly body readable without glossy textures or licensed designs.
+function loft(rings,color){
+  const pos=[]
+  const tri=(a,b,c)=>pos.push(...a,...c,...b)
+  const quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)}
+  const n=rings[0].length
+  for(let i=1;i<rings.length;i++)for(let j=0;j<n;j++){
+    const k=(j+1)%n;quad(rings[i-1][j],rings[i][j],rings[i][k],rings[i-1][k])
+  }
+  for(let j=1;j<n-1;j++){
+    tri(rings[0][0],rings[0][j],rings[0][j+1])
+    tri(rings.at(-1)[0],rings.at(-1)[j+1],rings.at(-1)[j])
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.computeVertexNormals()
+  return mesh(geo,{color},car)
+}
+function bodyRing(z,width,top,bottom,bevel=.13){
+  return [[-width+bevel,bottom,z],[width-bevel,bottom,z],[width,bottom+.13,z],[width,top-.12,z],[width-bevel,top,z],[-width+bevel,top,z],[-width,top-.12,z],[-width,bottom+.13,z]]
+}
+const shade=part(0,.034,0,2.44,.01,4.35,0x151b18)
+shade.material.transparent=true;shade.material.opacity=.45
+loft([
+ bodyRing(-2.10,.83,.76,.32),bodyRing(-1.75,.96,.91,.29),
+ bodyRing(-.88,.96,1.00,.28),bodyRing(.86,.96,1.02,.28),
+ bodyRing(1.67,.96,.98,.30),bodyRing(2.12,.87,.91,.35)
+],bodyColor)
+// Side sills and bumpers are distinct pieces rather than a cuboid stack.
+loft([bodyRing(-2.13,.81,.55,.31,.09),bodyRing(-1.94,.92,.59,.30,.09)],trim)
+loft([bodyRing(1.92,.94,.55,.28,.09),bodyRing(2.15,.85,.58,.32,.09)],trim)
+for(const side of [-1,1])part(side*.93,.36,0,.10,.12,2.02,trim)
+// Glass cabin with the roof and pillars defined independently.
+const cabin=(z,width,bottom,top)=>[[-width,bottom,z],[width,bottom,z],[width*.91,top,z],[-width*.91,top,z]]
+loft([cabin(-1.13,.74,.98,1.01),cabin(-.49,.72,1.00,1.52),
+ cabin(.62,.70,1.00,1.50),cabin(1.41,.76,1.00,1.04)],glass)
+loft([cabin(-.53,.66,1.48,1.56),cabin(.64,.65,1.47,1.54)],bodyColor)
+for(const side of [-1,1]){
+  const pillar=part(side*.69,1.25,-.79,.075,.68,.095,bodyColor)
+  pillar.rotation.x=.85
+  part(side*.70,1.26,.39,.07,.50,.08,bodyColor)
+  const back=part(side*.71,1.25,1.01,.07,.59,.11,bodyColor);back.rotation.x=-.96
+  part(side*.99,1.05,-.86,.24,.14,.23,bodyColor)
+  part(side*.948,.79,.05,.024,.065,.24,trim)
+}
+// Modest trunk lip, recessed plate and bumper grille.
+part(0,.98,1.89,1.64,.075,.26,bodyColor)
+part(0,.755,2.132,1.67,.22,.025,trim)
+part(0,.748,2.149,.49,.155,.018,0xd4d0b8)
+part(0,.414,2.161,.94,.10,.018,black)
+for(let i=-3;i<=3;i++)part(i*.115,.415,2.173,.021,.082,.011,0x56594f)
+// Integrated ducktail, vent fins, glass heater lines and a centre stop light.
+part(0,1.022,1.99,1.65,.035,.16,0x262b30).rotation.x=-.14
+for(let i=-2;i<=2;i++)part(i*.19,.321,2.13,.027,.115,.22,0x181e23)
+for(let i=1;i<=5;i++)part(0,1.50-.46*i/6,.635+.79*i/6,1.28,.009,.012,0x465b63)
+const stopLight=part(0,1.492,.671,.56,.035,.026,0x8e1816)
 const tires=[],lamps=[]
 for(const side of [-1,1]){
-  const x=side*.79
-  part(x,1.11,1.94,.09,.26,.2,black)
-  part(side*.145,1.624,.14,.19,.014,1.94,white)
-  part(side*.145,1.012,1.8,.19,.012,.55,white)
-  part(side*1.1,1.14,-.74,.29,.15,.21,red)
-  part(x,.33,2.1,.24,.14,.15,0x696b75)
-  for(let i=0;i<3;i++)lamps.push(part(side*(.48+i*.16),.8,2.15,.11,.18,.04,0xff2211))
+  // Rear lamp housing with a warm red running light and brighter brake.
+  part(side*.64,.759,2.151,.41,.186,.035,0x431d19)
+  lamps.push(part(side*.64,.793,2.175,.37,.056,.026,0xee291b))
+  part(side*.68,.718,2.175,.282,.027,.026,0xff4821)
+  part(side*.494,.718,2.175,.073,.028,.026,0xf3dec8)
+  part(side*.834,.75,2.175,.027,.133,.026,0xf53518)
+  part(side*.62,.70,-2.131,.39,.125,.029,0xd3c7a6)
+  const exhaust=part(side*.61,.37,2.16,1,1,1,0x666a63,new T.CylinderGeometry(.075,.075,.18,12))
+  exhaust.rotation.x=Math.PI/2
+  const bore=part(side*.61,.37,2.257,1,1,1,0x202522,new T.CylinderGeometry(.052,.052,.018,12))
+  bore.rotation.x=Math.PI/2
   for(const z of [-1.34,1.37]){
-    const tire=part(side*.95,.385,z,1,1,1,0x11151c,new T.CylinderGeometry(.375,.375,.34,16))
-    tire.rotation.z=Math.PI/2;tires.push(tire)
-    part(side*1.13,.385,z,1,1,1,0xdedacc,new T.CylinderGeometry(.22,.22,.025,8)).rotation.z=Math.PI/2
+    const wheel=new T.Group();wheel.position.set(side*.96,.36,z);car.add(wheel)
+    tires.push(wheel)
+    const tire=part(0,0,0,1,1,1,0x1d201e,new T.CylinderGeometry(.36,.36,.28,20),wheel)
+    tire.rotation.z=Math.PI/2
+    const rim=part(side*.145,0,0,1,1,1,0x727870,new T.CylinderGeometry(.235,.235,.018,12),wheel)
+    rim.rotation.z=Math.PI/2
+    const recess=part(side*.158,0,0,1,1,1,0x2d332f,new T.CylinderGeometry(.197,.197,.016,12),wheel)
+    recess.rotation.z=Math.PI/2
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*2/5
+      const spoke=part(side*.17,Math.cos(a)*.10,Math.sin(a)*.10,.018,.20,.042,0xaaa99b,shapes.box,wheel)
+      spoke.rotation.x=a
+    }
+    const hub=part(side*.183,0,0,1,1,1,0x777d74,new T.CylinderGeometry(.065,.065,.028,10),wheel)
+    hub.rotation.z=Math.PI/2
   }
 }
 const $=s=>document.querySelector(s), keys=new Set()
@@ -54,11 +115,18 @@ $('#sound-indicator').onclick=toggleSound
 $('#sound-volume').oninput=e=>{engine.setVolume(Number(e.target.value)/100)}
 const selector=$('#route-select')
 for(const item of routes){const option=document.createElement('option');option.value=item.id;option.textContent=item.city+' · '+item.name;selector.append(option)}
+if(route.custom){const option=document.createElement("option");option.value=route.id;option.textContent=route.city+" · "+route.name;selector.append(option)}
 selector.value=route.id
-selector.onchange=()=>{
- if(state==='pause'&&!window.confirm('Zmiana trasy zakończy obecną próbę. Wybrać nową trasę?')){selector.value=route.id;return}
- const url=new URL(location.href);url.searchParams.set('route',selector.value);location.assign(url.href)
+function requestRouteChange(id,from,to){
+ if(id===route.id&&(id!=='custom'||from===route.start&&to===route.finish))return false
+ if(state==='drive')return false
+ if(state==='pause'&&!window.confirm('Zmiana trasy zakończy obecną próbę. Wybrać nową trasę?'))return false
+ const url=new URL(location.href);url.searchParams.set('route',id)
+ if(id==='custom'){url.searchParams.set('start',from);url.searchParams.set('finish',to)}
+ else{url.searchParams.delete('start');url.searchParams.delete('finish')}
+ location.assign(url.href);return true
 }
+selector.onchange=()=>{if(!requestRouteChange(selector.value))selector.value=route.id}
 $('#route-city').textContent='Mazury · '+route.city
 $('#mini-title').textContent='Trasa przejazdu ul. '+route.name
 syncSound()
@@ -81,14 +149,30 @@ function drawMap(at){
   $('#mini-player').setAttribute('transform','translate('+mx.toFixed(2)+' '+my.toFixed(2)+') rotate('+heading.toFixed(2)+')')
   $('#mini-progress').setAttribute('stroke-dasharray',(s/lengthM).toFixed(4)+' 1')
 }
-// Automatic transmission display: speed-based ratios and hysteretic shifts.
-// This does not alter the arcade acceleration or braking characteristics.
-const upshift=[11.5,20,29,38],rpmRatio=[490,300,218,164,128]
+// Gear-specific wheel thrust, closed-throttle drag and clutch engagement.
+const upshift=[11.5,20,29,38],rpmRatio=[570,338,236,180,146]
+const thrust=[10.4,8.7,7.3,6.1,5.25]
+let gas=0,brake=0,load=0,shiftTime=0,blip=0
+function approach(value,target,rate,dt){
+  return value+(target-value)*(1-Math.exp(-rate*dt))
+}
 function transmission(dt){
-  while(gear<5&&v>=upshift[gear-1])gear++
-  while(gear>1&&v<upshift[gear-2]*.74)gear--
-  const target=T.MathUtils.clamp(900+v*rpmRatio[gear-1],900,7400)
-  rpm+=(target-rpm)*Math.min(1,13*dt)
+  const stop=braking(),power=!stop&&(keys.has('KeyW')||(pedals&1))
+  gas=approach(gas,power?1:0,power?9:17,dt)
+  brake=approach(brake,stop?1:0,stop?13:19,dt)
+  shiftTime=Math.max(0,shiftTime-dt)
+  blip=Math.max(0,blip-dt*6)
+  if(!shiftTime){
+    if(gear<5&&v>=upshift[gear-1]){gear++;shiftTime=.21}
+    else if(gear>1&&v<upshift[gear-2]*.74){gear--;shiftTime=.15;blip=1}
+  }
+  const clutch=1-T.MathUtils.smoothstep(shiftTime,0,.14)
+  load=gas*clutch*(1-brake)
+  const target=Math.max(900+load*1100,v*rpmRatio[gear-1])+blip*480
+  rpm=approach(rpm,Math.min(7400,target),shiftTime?21:13,dt)
+  const torque=1-.23*((rpm-4350)/3700)**2
+  const drag=.32+.0022*v*v+(1-gas)*(.4+rpm/5100)
+  return load*thrust[gear-1]*torque-drag-brake*14.8
 }
 const canvas=renderer.domElement
 let mouseMode=false, lastX=null, wheel=0, pedals=0, idle=0
@@ -134,7 +218,6 @@ function steering(dt){
 function menu(mode){
   state=mode;keys.clear();releaseMouse()
   engine.setActive(mode==='drive')
-  $('#meter').hidden=!drivingMouse()
   $('#minimap').hidden=mode!=='drive'
   $('aside').hidden=mode==='drive'
   $('#race-hud').hidden=$('#touch').hidden=mode!=='drive'
@@ -147,10 +230,12 @@ function menu(mode){
     '<br>W / S &nbsp; gaz i hamulec &nbsp; · &nbsp; A / D &nbsp; skręt<br>Strzałki lub dotyk &nbsp; · &nbsp; Esc &nbsp; pauza')
   $('#record').textContent=best?'Rekord lokalny · '+clock(best):'Przejedź od bramki do bramki'
   const goal={gizycko:50,goldap:42,olecko:28}[route.id]
-  $('#xp-goal').textContent=(best?best<=goal?'Trasa: 10/10 XP':'Trasa: 5/10 XP':'Trasa: 0/10 XP')+' · cel czasu: '+clock(goal)
+  $('#xp-goal').textContent=route.custom?'Trasa własna · rekord lokalny, bez XP':(best?best<=goal?'Trasa: 10/10 XP':'Trasa: 5/10 XP':'Trasa: 0/10 XP')+' · cel czasu: '+clock(goal)
 }
+let countdown=0
 function start(){
-  if(state!=='pause'){s=v=x=angle=steer=t=0;gear=1;rpm=900}
+  if(state!=='pause'){countdown=3;s=v=x=angle=steer=t=0;gear=1;rpm=900;gas=brake=load=shiftTime=blip=0}
+  $('#race-best').textContent='Rekord '+(best?clock(best):'—')
   last=performance.now();menu('drive');engine.unlock().then(syncSound)
 }
 $('#go').onclick=start
@@ -176,16 +261,25 @@ for(const el of document.querySelectorAll('[data-key]')){
 // Neutral steering relaxes relative heading without changing the chosen lane.
 // Longitudinal metric accounts for the longer/shorter arc of an offset line.
 function step(dt){
-  const off=Math.abs(x)>3.85
-  const accel=braking()?-18:(keys.has('KeyW')||(pedals&1))?9:-1.6
-  v=T.MathUtils.clamp(v+(accel-.004*v*v-(off?1.45*v:0))*dt,0,46)
-  transmission(dt)
-  if(!v&&!s)return
+  // Consume only the pre-start portion of this step. Pausing freezes both clocks.
+  if(countdown>0){
+    const wait=Math.min(dt,countdown)
+    countdown-=wait
+    dt-=wait
+    if(dt<=0)return
+  }
   t+=dt
+  const off=Math.abs(x)>3.85
+  const accel=transmission(dt)
+  v=T.MathUtils.clamp(v+(accel-(off?1.45*v:0))*dt,0,46)
+  if(!v&&!s)return
   const input=steering(dt)
-  steer+=(input-steer)*Math.min(1,10*dt)
+  const reversing=input*steer<0
+  steer=approach(steer,input,reversing?21:input?12:18,dt)
   if(!input&&Math.abs(steer)<1e-5)steer=0
-  angle=T.MathUtils.clamp(angle+(steer*Math.min(1.3,v*.13)-angle*3.1)*dt,-.65,.65)
+  // Limit lateral speed at high road speeds and settle promptly on release.
+  const lock=Math.min(.43,7.6/Math.max(1,v))
+  angle=approach(angle,steer*lock,input?7:13,dt)
   if(!steer&&Math.abs(angle)<1e-5)angle=0
   const before=frame(s-2).yaw,after=frame(s+2).yaw
   const curvature=Math.atan2(Math.sin(after-before),Math.cos(after-before))/4
@@ -205,9 +299,11 @@ function draw(){
   const {at,f,yaw}=frame(s)
   car.position.copy(at(x))
   car.rotation.set(0,yaw-angle,-steer*v*.001,'YXZ')
-  for(const wheel of tires)wheel.rotation.x=-s/.375
-  for(const lamp of lamps)lamp.material.emissive.setHex(braking()?0xff4924:0x9a0800)
-  if(drivingMouse())$('#meter i').style.left=(50+steer*48)+'%'
+  for(const wheel of tires){
+    wheel.rotation.set(-s/.36,wheel.position.z<0?-steer*.32:0,0,'YXZ')
+  }
+  stopLight.material.emissive.setHex(braking()?0xff3820:0)
+  for(const lamp of lamps)lamp.material.emissive.setHex(braking()?0xff4924:0x460d08)
   const intro=state==='menu'
   if(intro){
     chaseOffset=null
@@ -220,15 +316,21 @@ function draw(){
     if(chaseOffset===null||s<chaseDistance||s-chaseDistance>12)chaseOffset=x*.85
     else chaseOffset+=(x*.85-chaseOffset)*(1-Math.exp(-12*dt))
     chaseDistance=s;chaseStamp=now
-    camera.position.copy(frame(s-7.9).at(chaseOffset,3.38))
-    camera.lookAt(frame(s+9).at(chaseOffset,.75))
+    camera.position.copy(frame(s-7.12-v*.012).at(chaseOffset,3.22+v*.006))
+    camera.lookAt(frame(s+10).at(chaseOffset,.94))
   }
   drawMap(car.position)
   $('#gear').textContent=gear
   $('#rpm').textContent=Math.round(rpm/50)*50
-  $('#rpm-fill').style.width=(rpm/7400*100).toFixed(1)+'%'
-  $('#rpm-fill').classList.toggle('redline',rpm>6500)
+  $('#rpm-needle').setAttribute('transform','rotate('+(-135+270*T.MathUtils.clamp(rpm,0,8000)/8000).toFixed(2)+' 60 54)')
+  $('#tachometer').setAttribute('aria-valuenow',Math.round(rpm))
   $('#speed').textContent=Math.round(v*3.6)
+  const signal=countdown>0?String(Math.ceil(countdown)):t<.75?'START':''
+  const banner=$('#countdown')
+  if(banner.textContent!==signal){
+    banner.textContent=signal
+    banner.classList.toggle('go',signal==='START')
+  }
   $('#time').textContent=clock(t)
   $('progress').value=s/lengthM
   $('#distance').textContent=Math.abs(x)>3.85?'Pobocze':Math.ceil(lengthM-s)+' m do mety'
@@ -239,7 +341,7 @@ function tick(now){
   let dt=Math.min(.12,(now-last)/1000);last=now
   while(dt>0&&state==='drive'){step(Math.min(dt,1/100));dt-=.01}
   if(state==='drive'||previous!==state)draw()
-  if(state==='drive')engine.update(rpm,gear,keys.has('KeyW')||(pedals&1),braking())
+  if(state==='drive')engine.update(rpm,gear,load,brake,blip,v)
   previous=state
   requestAnimationFrame(tick)
 }

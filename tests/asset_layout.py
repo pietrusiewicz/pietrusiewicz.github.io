@@ -80,7 +80,15 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         page.locator(".card[data-category='racing']").get_by_role("link",name="Zagraj",exact=True).click()
         assert page.title()=="Road Racer • Mazury"
         page.locator("#mouse").wait_for(state="visible")
-        assert page.locator("#route-select option").count()==3
+        page.wait_for_function("document.querySelectorAll('#route-select option').length === 3")
+        page.locator("#route-map-open").click()
+        page.locator("#rr-custom-panel").wait_for(state="visible")
+        page.locator("#rr-custom-start").select_option("1682532551")
+        page.locator("#rr-custom-finish").select_option("11827449458")
+        page.wait_for_function("document.querySelector('#rr-custom-status')?.textContent.includes('1,47 km')")
+        page.locator("#rr-custom-drive").click()
+        page.wait_for_function("typeof route!=='undefined' && route.custom && route.start===1682532551 && typeof previous!=='undefined' && previous==='menu'")
+        assert page.locator("#xp-goal").inner_text()=="Trasa własna · rekord lokalny, bez XP"
         page.locator("#route-select").select_option("goldap")
         page.wait_for_url("**/arcade/road-racer/?route=goldap")
         page.wait_for_function("document.querySelector('#route-city')?.textContent.includes('Gołdap')")
@@ -97,6 +105,11 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.locator("#arcade-header").is_hidden()
         assert page.locator("#mini-track").get_attribute("d").startswith("M")
         assert page.locator("#gear").inner_text()=="1"
+        assert page.locator("#tachometer").is_visible()
+        assert page.locator("#tachometer").get_attribute("aria-valuemax")=="8000"
+        assert page.locator("#countdown").is_visible()
+        assert page.evaluate("t===0 && s===0")
+        page.wait_for_function("countdown===0 && t>.75")
         page.locator("#pause").click()
         page.locator("#arcade-header").wait_for(state="visible")
         page.locator("[data-arcade-back]").click()
