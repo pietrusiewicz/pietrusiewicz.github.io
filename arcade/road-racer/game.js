@@ -34,9 +34,36 @@ for(const side of [-1,1]){
   }
 }
 const $=s=>document.querySelector(s), keys=new Set()
-let state='menu',s=0,v=0,x=0,angle=0,steer=0,t=0,best=0
+let state='menu',s=0,v=0,x=0,angle=0,steer=0,t=0,best=0,gear=1,rpm=900
 try{best=Number(localStorage.getItem('rr-01'))||0}catch{}
 function clock(n){return Math.floor(Math.round(n*100)/6000)+':'+((Math.round(n*100)%6000)/100).toFixed(2).padStart(5,'0')}
+// North-up navigation from the exact same smoothed centreline as the road.
+const mapSamples=Array.from({length:Math.ceil(lengthM/8)+1},(_,i)=>frame(Math.min(i*8,lengthM)).p)
+const minX=Math.min(...mapSamples.map(p=>p.x)),maxX=Math.max(...mapSamples.map(p=>p.x))
+const minZ=Math.min(...mapSamples.map(p=>p.z)),maxZ=Math.max(...mapSamples.map(p=>p.z))
+const mapScale=Math.min(116/Math.max(1,maxX-minX),160/Math.max(1,maxZ-minZ))
+const mapPoint=p=>[72+(p.x-(minX+maxX)/2)*mapScale,96+(p.z-(minZ+maxZ)/2)*mapScale]
+const mapPath=mapSamples.map((p,i)=>(i?'L':'M')+mapPoint(p).map(n=>n.toFixed(2)).join(' ')).join(' ')
+$('#mini-track').setAttribute('d',mapPath)
+$('#mini-progress').setAttribute('d',mapPath)
+for(const [id,p] of [['#mini-start',mapSamples[0]],['#mini-finish',mapSamples.at(-1)]]){
+ const [mx,my]=mapPoint(p);$(id).setAttribute('transform','translate('+mx+' '+my+')')
+}
+function drawMap(at){
+  const [mx,my]=mapPoint(at)
+  const heading=(angle-frame(s).yaw)*180/Math.PI
+  $('#mini-player').setAttribute('transform','translate('+mx.toFixed(2)+' '+my.toFixed(2)+') rotate('+heading.toFixed(2)+')')
+  $('#mini-progress').setAttribute('stroke-dasharray',(s/lengthM).toFixed(4)+' 1')
+}
+// Automatic transmission display: speed-based ratios and hysteretic shifts.
+// This does not alter the arcade acceleration or braking characteristics.
+const upshift=[11.5,20,29,38],rpmRatio=[490,300,218,164,128]
+function transmission(dt){
+  while(gear<5&&v>=upshift[gear-1])gear++
+  while(gear>1&&v<upshift[gear-2]*.74)gear--
+  const target=T.MathUtils.clamp(900+v*rpmRatio[gear-1],900,7400)
+  rpm+=(target-rpm)*Math.min(1,13*dt)
+}
 const canvas=renderer.domElement
 let mouseMode=false, lastX=null, wheel=0, pedals=0, idle=0
 function releaseMouse(){
@@ -81,6 +108,7 @@ function steering(dt){
 function menu(mode){
   state=mode;keys.clear();releaseMouse()
   $('#meter').hidden=!drivingMouse()
+  $('#minimap').hidden=mode!=='drive'
   $('aside').hidden=mode==='drive'
   $('header').hidden=$('#touch').hidden=mode!=='drive'
   $('#reset').hidden=mode!=='pause'
@@ -91,7 +119,7 @@ function menu(mode){
   $('#record').textContent=best?'Rekord lokalny · '+clock(best):'Przejedź od bramki do bramki'
 }
 function start(){
-  if(state!=='pause')s=v=x=angle=steer=t=0
+  if(state!=='pause'){s=v=x=angle=steer=t=0;gear=1;rpm=900}
   last=performance.now();menu('drive')
 }
 $('#go').onclick=start
@@ -112,17 +140,25 @@ for(const el of document.querySelectorAll('[data-key]')){
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys.add(el.dataset.key)}
   el.onpointerup=el.onlostpointercapture=el.onpointercancel=()=>keys.delete(el.dataset.key)
 }
-// Heading relative to the centreline. A soft return to parallel helps on touch.
+// Arcade lane-relative dynamics: the road frame carries the car through bends.
+// Neutral steering relaxes relative heading without changing the chosen lane.
+// Longitudinal metric accounts for the longer/shorter arc of an offset line.
 function step(dt){
   const off=Math.abs(x)>3.85
   const accel=braking()?-18:(keys.has('KeyW')||(pedals&1))?9:-1.6
   v=T.MathUtils.clamp(v+(accel-.004*v*v-(off?1.45*v:0))*dt,0,46)
+  transmission(dt)
   if(!v&&!s)return
   t+=dt
-  steer+=(steering(dt)-steer)*Math.min(1,10*dt)
-  const ds=v*Math.cos(angle)*dt
-  const turn=frame(s).yaw-frame(s+ds).yaw
-  angle=T.MathUtils.clamp(angle+(steer*Math.min(1.3,v*.13)-angle*3.1)*dt-Math.sin(turn)*.8,-.65,.65)
+  const input=steering(dt)
+  steer+=(input-steer)*Math.min(1,10*dt)
+  if(!input&&Math.abs(steer)<1e-5)steer=0
+  angle=T.MathUtils.clamp(angle+(steer*Math.min(1.3,v*.13)-angle*3.1)*dt,-.65,.65)
+  if(!steer&&Math.abs(angle)<1e-5)angle=0
+  const before=frame(s-2).yaw,after=frame(s+2).yaw
+  const curvature=Math.atan2(Math.sin(after-before),Math.cos(after-before))/4
+  const metric=T.MathUtils.clamp(1+x*curvature,.7,1.3)
+  const ds=v*Math.cos(angle)*dt/metric
   x+=v*Math.sin(angle)*dt
   if(Math.abs(x)>4.32){x=Math.sign(x)*4.32;angle=0}
   s+=ds
@@ -132,6 +168,7 @@ function step(dt){
     menu('finish')
   }
 }
+let chaseOffset=null,chaseDistance=-1,chaseStamp=0
 function draw(){
   const {at,f,yaw}=frame(s)
   car.position.copy(at(x))
@@ -140,8 +177,25 @@ function draw(){
   for(const lamp of lamps)lamp.material.emissive.setHex(braking()?0xff4924:0x9a0800)
   if(drivingMouse())$('#meter i').style.left=(50+steer*48)+'%'
   const intro=state==='menu'
-  camera.position.copy(at(intro?-3.8:x*.85,intro?2.45:3.38)).addScaledVector(f,intro?-7.25:-7.9)
-  camera.lookAt(intro?at(-2.2,1.08):frame(s+9).at(x*.65,.75))
+  if(intro){
+    chaseOffset=null
+    camera.position.copy(at(-3.8,2.45)).addScaledVector(f,-7.25)
+    camera.lookAt(at(-2.2,1.08))
+  }else{
+    // Third-person chase: follow the road's curved frame, damping only lateral
+    // motion so the camera never lags far behind the car at high speed.
+    const now=performance.now(),dt=Math.min(.12,Math.max(0,(now-chaseStamp)/1000))
+    if(chaseOffset===null||s<chaseDistance||s-chaseDistance>12)chaseOffset=x*.85
+    else chaseOffset+=(x*.85-chaseOffset)*(1-Math.exp(-12*dt))
+    chaseDistance=s;chaseStamp=now
+    camera.position.copy(frame(s-7.9).at(chaseOffset,3.38))
+    camera.lookAt(frame(s+9).at(chaseOffset,.75))
+  }
+  drawMap(car.position)
+  $('#gear').textContent=gear
+  $('#rpm').textContent=Math.round(rpm/50)*50
+  $('#rpm-fill').style.width=(rpm/7400*100).toFixed(1)+'%'
+  $('#rpm-fill').classList.toggle('redline',rpm>6500)
   $('#speed').textContent=Math.round(v*3.6)
   $('#time').textContent=clock(t)
   $('progress').value=s/lengthM

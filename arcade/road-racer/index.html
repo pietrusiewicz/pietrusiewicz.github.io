@@ -27,11 +27,30 @@ nav button[aria-pressed=true]{border-color:#d2ff48;color:#d2ff48;background:#203
 @media(pointer:coarse),(max-width:760px){#meter{bottom:22%}}
 @media(max-height:540px){aside{padding:3vw}h1 br{display:none}nav{margin-top:4px}h1{font-size:40px}p{line-height:1.35}}
 @media(max-height:330px){h1,#record{display:none}}
-.arcade-return{display:inline-block;margin-bottom:12px;font-size:14px;text-decoration:none;color:#f4ecda}.arcade-return:focus-visible{outline:2px solid #d9bd87;outline-offset:3px}</style>
+.arcade-return{display:inline-block;margin-bottom:12px;font-size:14px;text-decoration:none;color:#f4ecda}.arcade-return:focus-visible{outline:2px solid #d9bd87;outline-offset:3px}
+.speed-stack{min-width:100px;display:grid;gap:4px}
+.speed-stack section{white-space:nowrap}
+#transmission{padding:7px 10px;background:#102239;border:1px solid #ffffff44;border-radius:7px;font:700 12px system-ui}
+#transmission .gear-row{display:flex;justify-content:space-between;align-items:center;gap:9px;white-space:nowrap}
+#gear{font-size:20px;line-height:1;color:#d2ff48;font-variant-numeric:tabular-nums}
+#rpm{font-variant-numeric:tabular-nums}
+.rev-bar{height:5px;background:#3e526a;margin-top:6px;overflow:hidden;border-radius:2px}
+#rpm-fill{display:block;height:100%;background:#d2ff48;width:12%;transition:background .1s}
+#rpm-fill.redline{background:#ff6750}
+#minimap{position:absolute;top:17%;right:3%;width:clamp(115px,13vw,164px);padding:7px;background:#102239;border:1px solid #ffffff44;border-radius:7px;pointer-events:none}
+#minimap small{display:block;font-size:10px;letter-spacing:1px;text-align:center;color:#e6edf2}
+#minimap svg{display:block;width:100%;height:auto;max-height:22vh}
+#minimap .route-line{fill:none;stroke:#9aaebf;stroke-width:3.7;stroke-linecap:round;stroke-linejoin:round}
+#minimap .route-progress{stroke:#d2ff48;stroke-width:3.4;fill:none;stroke-linecap:round}
+#minimap .map-label{fill:#fff;font-size:10px;font-weight:700}
+@media(max-width:760px){header{align-items:flex-start}#track{min-width:0;padding-top:8px}.speed-stack{min-width:88px}#transmission{padding:5px 7px;font-size:10px}#gear{font-size:17px}#minimap{top:calc(4% + 107px);width:105px}#minimap svg{max-height:20vh}}
+@media(max-height:500px){#minimap{top:calc(4% + 86px);width:96px}#minimap svg{max-height:26vh}#transmission{padding:4px 7px}}
+</style>
 <body>
-<header hidden><section><span id="speed">0</span> <small>km/h</small></section>
+<header hidden><div class="speed-stack"><section><span id="speed">0</span> <small>km/h</small></section><div id="transmission" aria-label="Automatyczna skrzynia biegów i obroty silnika"><div class="gear-row"><span>AUTO <output id="gear">1</output></span><span><output id="rpm">900</output> rpm</span></div><div class="rev-bar" aria-hidden="true"><i id="rpm-fill"></i></div></div></div>
 <div id="track"><small id="distance"></small><progress value="0" max="1"></progress></div>
 <section id="time"></section><button id="pause" aria-label="Pauza">Ⅱ</button></header>
+<div id="minimap" hidden aria-label="Mapa trasy - północ u góry"><small>TRASA / N ↑</small><svg viewBox="0 0 144 192" role="img" aria-labelledby="mini-title"><title id="mini-title">Trasa przejazdu ul. Stanisława Moniuszki</title><path id="mini-track" class="route-line"/><path id="mini-progress" class="route-progress" pathLength="1" stroke-dasharray="0 1"/><g id="mini-start"><circle r="4" fill="#e6edf2" stroke="#102239" stroke-width="1"/></g><g id="mini-finish"><rect x="-4" y="-4" width="8" height="8" fill="#fff"/><path d="M-4-4H0V0H-4ZM0 0H4V4H0Z" fill="#102239"/></g><g id="mini-player"><circle r="6" fill="#102239" stroke="#d2ff48" stroke-width="2"/><path d="M0-8 3.2 2 0 0-3.2 2Z" fill="#d2ff48"/></g></svg></div>
 <div id="touch" hidden><div><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button></div><div><button data-key="KeyS">STOP</button><button data-key="KeyW"><b>GAZ</b></button></div></div>
 <div id="meter" hidden><small>Mysz · LPM gaz · PPM hamulec</small><div><i></i></div></div>
 <aside><a class="arcade-return" data-arcade-back href="../" aria-label="Return to Arcade">← Arcade</a><small>01 &nbsp; / &nbsp; Mazury &nbsp; • &nbsp; Giżycko</small>
@@ -39,4 +58,4 @@ nav button[aria-pressed=true]{border-color:#d2ff48;color:#d2ff48;background:#203
 <nav aria-label="Sterowanie"><button id="keyboard" aria-pressed="true">Klawiatura / dotyk</button><button id="mouse" aria-pressed="false">Mysz</button></nav><p></p><small id="record"></small>
 <div><button id="go">Start &nbsp; ▶</button> <button id="reset" hidden>Od nowa</button></div></aside>
 <footer><span>BEGINNER3D &nbsp; / &nbsp; Wirtualna próba czasu</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></footer>
-<script src="vendor/three.min.js"></script><script src="route.js"></script><script src="world.js"></script><script src="game.js"></script></body></html>
+<script src="vendor/three.min.js"></script><script src="route.js"></script><script src="world.js?v=lane-map-1"></script><script src="game.js?v=lane-map-1"></script></body></html>

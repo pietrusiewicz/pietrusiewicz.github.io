@@ -77,6 +77,11 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.title()=="Road Racer • Mazury"
         page.locator("#mouse").wait_for(state="visible")
         page.locator("canvas").wait_for(state="visible")
+        page.locator("#go").click()
+        page.locator("#minimap").wait_for(state="visible")
+        assert page.locator("#mini-track").get_attribute("d").startswith("M")
+        assert page.locator("#gear").inner_text()=="1"
+        page.locator("#pause").click()
         page.locator("[data-arcade-back]").click()
         page.wait_for_url("**/arcade/")
         page.locator(".card[data-category='sport']").get_by_role("link",name="Zagraj",exact=True).click()

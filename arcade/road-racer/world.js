@@ -72,10 +72,29 @@ ribbon(-5.4,5.4,-.014,0xffffff,gravel)
 ribbon(-4.45,4.45,0,0xffffff,asphalt)
 for(const x of [-4.16,4.16])ribbon(x-.07,x+.07,.012,0xfff9df)
 ribbon(-.08,.08,.013,0xfff9df,null,8,true)
-ribbon(-125,15,-.06,0xffffff,grass,14)
-ribbon(14.98,155,-.12,0x33a7be)
+// The road runs north to south. A wide normal-offset ribbon can fold when
+// its width exceeds a bend radius. Keep the shoreline tied to the route,
+// but extend terrain to a fixed world-X boundary instead of rotating its far edge.
+function terrainStrip(farX,y,color,map){
+  const pos=[],uv=[],idx=[]
+  samples.forEach(({at},i)=>{
+    const shore=at(15,y)
+    pos.push(shore.x,y,shore.z,farX,y,shore.z)
+    uv.push(shore.x/14,shore.z/14,farX/14,shore.z/14)
+    const k=2*i
+    if(i)idx.push(k-2,k-1,k,k,k-1,k+1)
+  })
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  g.setIndex(idx);g.computeVertexNormals()
+  mesh(g,{color,map:map||null,side:T.DoubleSide})
+}
+const worldWest=Math.min(...samples.map(v=>v.p.x))-180
+const worldEast=Math.max(...samples.map(v=>v.p.x))+180
+terrainStrip(worldEast,-.06,0xffffff,grass)
+terrainStrip(worldWest,-.12,0x33a7be,null)
 ribbon(14.15,15.1,-.052,0xf5d694)
-ribbon(-170,-105,-.095,0xffffff,grass,14)
 
 // Static scenery batched by shape.
 const shapes={
