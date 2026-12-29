@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const {slide, canMove, addTile} = require("../tech2048.js");
+const {slide, canMove, addTile} = require("../assets/js/tech2048.js");
 const row = (a,b,c,d) => [a,b,c,d,...Array(12).fill(0)];
 assert.deepEqual(slide(row(2,2,2,2),"left").board,row(4,4,0,0));
 assert.deepEqual(slide(row(2,2,4,0),"left").board,row(4,4,0,0));

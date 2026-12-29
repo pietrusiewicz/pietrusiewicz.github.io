@@ -1,6 +1,6 @@
 "use strict";
 const assert=require("node:assert/strict");
-const {HeightField}=require("../water-engine.js");
+const {HeightField}=require("../assets/js/water-engine.js");
 function sample(power,spread){
   const f=new HeightField(160,50);
   f.impulse(80,25,power,spread);

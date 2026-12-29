@@ -1,15 +1,15 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {createCamera} from '../camera-controller.mjs';
-import {createReedEngine} from '../reed-engine.mjs';
-import {createBirdEngine} from '../bird-engine.mjs';
-import {createLakeScene} from '../lake-scene.mjs';
+import {createCamera} from '../assets/js/camera-controller.mjs';
+import {createReedEngine} from '../assets/js/reed-engine.mjs';
+import {createBirdEngine} from '../assets/js/bird-engine.mjs';
+import {createLakeScene} from '../assets/js/lake-scene.mjs';
 
 const lakes={mamry:7,sniardwy:695,swiecajty:0,dobskie:0,goldap:72,niegocin:59,kisajno:61,talty:50,mikolajskie:38,beldany:67,ros:97,nidzkie:53};
 test('all twelve SVGs carry semantic scene and reed roles',()=>{
   for(const [lake,expected] of Object.entries(lakes)){
-    const svg=readFileSync(new URL('../'+lake+'.svg',import.meta.url),'utf8');
+    const svg=readFileSync(new URL('../assets/lakes/'+lake+'.svg',import.meta.url),'utf8');
     assert.match(svg,/data-scene-layout="(?:segmented|panorama|island|wooded)"/);
     assert.equal((svg.match(/data-terrain-role="(?:reed|grass)"/g)||[]).length,expected,lake);
     assert.match(svg,/data-reflection-role=/);

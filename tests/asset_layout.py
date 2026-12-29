@@ -1,0 +1,54 @@
+"""Browser smoke test for the reorganized static portfolio entry point."""
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+import os
+from playwright.sync_api import sync_playwright
+
+LAKES = ['mamry','sniardwy','swiecajty','dobskie','goldap','niegocin',
+         'kisajno','talty','mikolajskie','beldany','ros','nidzkie']
+PHOTOS = ['mamry','sniardwy','swiecajty','dobskie']
+
+class QuietHandler(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+root = Path(__file__).resolve().parents[1]
+with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root))) as server,sync_playwright() as pw:
+    Thread(target=server.serve_forever,daemon=True).start()
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+    for mobile in [False,True]:
+        page=browser.new_page(viewport={"width":390 if mobile else 1440,"height":844 if mobile else 900},
+                              is_mobile=mobile,has_touch=mobile,reduced_motion="reduce")
+        errors=[]; failed=[]
+        page.on("pageerror",lambda e: errors.append(str(e)))
+        page.on("response",lambda r: failed.append(r.url) if r.url.startswith("http://127.0.0.1:") and r.status>=400 else None)
+        page.route("https://**",lambda route:route.abort())
+        page.goto(f"http://127.0.0.1:{server.server_port}/")
+        page.wait_for_selector(".ridges svg")
+        assert page.locator(".signature").evaluate("img=>img.complete && img.naturalWidth>0")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.locator("#karta").press("Enter")
+        assert page.locator(".front").evaluate("el=>el.inert")
+        assert page.locator(".project-card").count()==4
+        assert page.locator(".project-card").filter(has_text="Virsliga").get_attribute("href")=="https://pietrusiewicz.github.io/virsliga-maze-3d/"
+        page.locator("#karta").press("Enter")
+        if mobile: page.touchscreen.tap(22,25)
+        else: page.mouse.click(22,25)
+        page.wait_for_function("document.querySelector('.scene').inert")
+        picker=page.locator(".dock select")
+        for lake in LAKES:
+            picker.select_option(lake)
+            page.wait_for_function("name=>document.querySelector('.ridges svg')?.dataset.lake===name",arg=lake)
+            assert page.locator(".water canvas").count()==1,lake
+            assert page.locator(".ridges svg title,.ridges svg [title]").count()==0,lake
+        page.locator(".credits summary").click()
+        for lake in PHOTOS:
+            picker.select_option(lake)
+            page.wait_for_function("name=>{const img=document.querySelector('.credits img');return img.src.endsWith('/assets/lakes/'+name+'.jpg')&&img.complete&&img.naturalWidth>0}",arg=lake)
+        assert not errors,errors
+        assert not failed,failed
+        page.close()
+    browser.close()
+    print("Asset folder layout: desktop and mobile, 12 SVGs, 4 photos, 4 project cards, no local 404 or JS errors.")

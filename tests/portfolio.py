@@ -28,7 +28,7 @@ def check_layout(page):
         assert page.locator(".back-contact a").first.bounding_box()["height"] >= 38
         page.locator("#karta").press("Enter")
         assert page.locator(".front").evaluate("el => el.inert")
-        assert page.locator(".project-card").count() == 3
+        assert page.locator(".project-card").count() == 4
         page.locator("#karta").press("Enter")
     assert abs(heights[760] - heights[761]) < 3
 
@@ -43,7 +43,7 @@ def check_views(page):
         page.wait_for_function("key => document.querySelector('.ridges svg')?.dataset.lake === key", arg=name)
         page.locator("summary").click()
         page.wait_for_function("key => { const img = document.querySelector('.credits img'); return img.src.endsWith(key + '.jpg') && img.complete && img.naturalWidth > 0; }", arg=name)
-        assert page.locator(".credits img").get_attribute("src") == name + ".jpg"
+        assert page.locator(".credits img").get_attribute("src").endswith("/assets/lakes/" + name + ".jpg")
         assert page.locator(".credits p[data-lake]:visible").get_attribute("data-lake") == name
         page.keyboard.press("Escape")
     for name in ["goldap", "niegocin", "kisajno", "talty", "mikolajskie", "beldany", "ros", "nidzkie"]:

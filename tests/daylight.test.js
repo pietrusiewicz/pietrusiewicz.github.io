@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const {solarAltitude,lighting,coords,resolveMode} = require("../daylight.js");
+const {solarAltitude,lighting,coords,resolveMode} = require("../assets/js/daylight.js");
 const [lat,lon]=coords.mamry;
 const sun=(time)=>solarAltitude(new Date(time),lat,lon);
 assert(sun("2026-12-28T11:00:00Z")>9);

@@ -44,7 +44,7 @@ export function createLakeScene({picker,credits,ridges,reedEngine,birdEngine,res
     if(note)note.hidden=original;
     if(original){img.hidden=true;img.removeAttribute("src");img.alt="";return;}
     img.alt="Jezioro "+picker.selectedOptions[0].text+" na zdjęciu źródłowym";
-    img.src=picker.value+".jpg";img.hidden=false;
+    img.src=new URL("../lakes/"+picker.value+".jpg",import.meta.url).href;img.hidden=false;
   }
   credits.ontoggle = () => { if (credits.open) loadPhoto(); };
   async function chooseLake(lake) {
@@ -59,7 +59,7 @@ export function createLakeScene({picker,credits,ridges,reedEngine,birdEngine,res
     waterSurface?.dispose();waterSurface=null;onChange();
     ridges.replaceChildren();
     resetCamera();
-    const url = lake + ".svg?v=semantic-2";
+    const url = new URL("../lakes/"+lake+".svg?v=semantic-2",import.meta.url);
     try {
       const response = await fetch(url);
       if (!response.ok) throw Error(response.status);

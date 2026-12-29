@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import {projectLake,lakeNames,visibleTiles,worldPixel,mapView} from "../lake-map.mjs";
+import {projectLake,lakeNames,visibleTiles,worldPixel,mapView} from "../assets/js/lake-map.mjs";
 import {createRequire} from "node:module";
 const require=createRequire(import.meta.url);
-const {coords}=require("../daylight.js");
+const {coords}=require("../assets/js/daylight.js");
 assert.deepEqual(Object.keys(lakeNames).sort(),Object.keys(coords).sort());
 for(const [key,point] of Object.entries(coords)){
   const [x,y]=projectLake(point);

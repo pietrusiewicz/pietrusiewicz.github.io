@@ -65,20 +65,28 @@ Lighting can be previewed with `?pora=dzien`, `?pora=zachod`, `?pora=noc` or `?p
 ## Architecture
 
 ```text
-index.html             Page markup, card, lake catalogue and photo credits
-portfolio.css          Layout and visual styles
-portfolio.js           Event routing and coordination
-lake-scene.mjs         Lake loading and scene lifecycle
-water-engine.js        Canvas-backed water simulation
-reflection-engine.mjs  Shore reflections
-reed-engine.mjs        Reed movement
-bird-engine.mjs        Bird interactions
-camera-controller.mjs  Zoom and pan
-daylight.js            Solar lighting
-lake-map.mjs           Geographic lake selector
-tech2048.js            Optional 2048 game
-*.svg                  Lake illustrations and graphic assets
-tests/                 Regression tests
+index.html                    Portfolio entry point and lake credits
+assets/
+  css/portfolio.css           Layout and visual styles
+  js/portfolio.js             Event routing and coordination
+  js/lake-scene.mjs           Lake loading and scene lifecycle
+  js/water-engine.js          Canvas-backed water simulation
+  js/reflection-engine.mjs    Shore reflections
+  js/reed-engine.mjs          Reed movement
+  js/bird-engine.mjs          Bird interactions
+  js/camera-controller.mjs    Zoom and pan
+  js/daylight.js              Solar lighting
+  js/lake-map.mjs             Geographic lake selector
+  js/tech2048.js              Optional 2048 game
+  lakes/                      Twelve SVG lake scenes and reference photos
+  brand/                      Signature graphic
+  illustrations/              Other SVG illustrations
+docs/                         Documentation and project card graphics
+tests/                        Regression tests
+aplikacje/                    Published Android catalogue (generated)
+cloud-simulator/              Published downloads and updates (legacy URL)
+wiedza/                       Knowledge base
+demo/ · dsh-session-cost/ · mapa-aplikacji/ · pobierz/  Published pages (unchanged)
 ```
 
 SVG scene elements use semantic data attributes to describe water, shorelines, vegetation and reflection roles, rather than relying on their colours or path shapes.
