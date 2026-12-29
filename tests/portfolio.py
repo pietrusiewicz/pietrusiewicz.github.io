@@ -161,20 +161,23 @@ def check_game(page, mobile):
 
 def check_ambient(page):
     page.emulate_media(reduced_motion="no-preference")
-    for name in ["mamry", "sniardwy", "swiecajty", "dobskie"]:
+    for name in ["mamry", "sniardwy", "swiecajty", "dobskie", "goldap", "niegocin", "kisajno", "talty", "mikolajskie", "beldany", "ros", "nidzkie"]:
         page.select_option("select", name)
         page.wait_for_function("key => document.querySelector('.ridges svg')?.dataset.lake === key", arg=name)
-        assert page.locator(".lake-texture").count() == 1
+        assert page.locator(".lake-texture").count() == 0
         assert page.locator(".lake-reflection").count() == 1
         assert page.locator(".lake-boat,.lake-sailboat,.lake-moored").count() == 0
-        assert page.locator(".lake-texture path").count() == 3
+        assert page.locator(".water > path,.lake-reflection path").count() == 0
+        assert page.locator(".lake-reflection stop").count() == 4
         assert page.locator(".physical-water canvas").count() == 1
         assert page.locator(".reed-wind").count() <= 12
         if name == "sniardwy":
             assert page.locator(".reed-wind").count() > 0
             assert page.locator(".reed-hit").count() > 100
             assert page.locator(".reed-reacting").count() <= 5
-        assert page.locator(".lake-texture").evaluate("el => getComputedStyle(el).animationName") == "lake-ripple-drift"
+        assert page.locator(".lake-reflection").evaluate("el => getComputedStyle(el).animationName") == "lake-shimmer"
+    page.select_option("select", "dobskie")
+    page.wait_for_function("document.querySelector('.ridges svg')?.dataset.lake === 'dobskie'")
     page.mouse.move(50, 180)
     page.mouse.move(1100, 620)
     assert page.locator(".ridges").evaluate("el => el.style.transform") == ""
@@ -185,7 +188,7 @@ def check_ambient(page):
     assert page.locator(".tech-heading output").inner_text() == "Linux"
     tech.click()
     page.emulate_media(reduced_motion="reduce")
-    assert page.locator(".lake-texture").evaluate("el => getComputedStyle(el).animationName") == "none"
+    assert page.locator(".lake-reflection").evaluate("el => getComputedStyle(el).animationName") == "none"
 
 
 if __name__ == "__main__":

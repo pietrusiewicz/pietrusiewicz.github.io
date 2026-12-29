@@ -55,46 +55,18 @@ function animateLake(svg, lakeName) {
     for (const [key, val] of Object.entries(attrs)) node.setAttribute(key, val);
     return node;
   };
-  // Depth-dependent, irregular wave ribbons replace the tiled ruler-like lines.
+  // A clean open-water surface. Remove the old drawn scratches entirely.
   water.querySelector('rect[fill="url(#ripples)"]')?.remove();
   [...water.children].filter(el=>el.localName==="path").forEach(el=>el.remove());
   let randomSeed = [...lakeName].reduce((a,ch)=>Math.imul(a,31)+ch.charCodeAt(0),1729)>>>0;
   const rand = () => { randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0; return randomSeed/4294967296; };
-  const clean = n => Math.round(n*10)/10;
-  // Crests and troughs share a curved silhouette; larger towards the viewer.
-  const ribbon=(x,y,w,h,phase=0)=>{
-    const a=(.38+.16*Math.sin(phase))*h, b=(.65+.25*Math.cos(phase))*h;
-    return `M${clean(x)} ${clean(y)} C${clean(x+w*.16)} ${clean(y+a)} ${clean(x+w*.22)} ${clean(y-b)} ${clean(x+w*.43)} ${clean(y-h*.42)}
-      C${clean(x+w*.63)} ${clean(y-h*.12)} ${clean(x+w*.78)} ${clean(y+b*.45)} ${clean(x+w)} ${clean(y+h*.22)}
-      C${clean(x+w*.79)} ${clean(y+h*.85)} ${clean(x+w*.62)} ${clean(y+h*.35)} ${clean(x+w*.43)} ${clean(y+h*.18)}
-      C${clean(x+w*.23)} ${clean(y+h*.40)} ${clean(x+w*.13)} ${clean(y+h*.53)} ${clean(x)} ${clean(y)}Z`;
-  };
-  const texture=make("g",{class:"lake-texture","pointer-events":"none"});
-  let crests="", mids="", troughs="";
-  for(let i=0;i<215;i++){
-    const depth=Math.pow(rand(),1.28),y=254+depth*343;
-    const w=(13+rand()*53)*(.28+depth*1.9),h=(.95+rand()*2.9)*(.28+depth*1.9);
-    const x=rand()*1600-w*.5,phase=rand()*Math.PI*2;
-    crests+=ribbon(x,y,w,h*.66,phase);
-    mids+=ribbon(x+w*.04,y+h*.42,w*.91,h*.80,phase+1.1);
-    troughs+=ribbon(x-w*.03,y+h*.95,w*1.06,h*1.04,phase);
-  }
-  texture.append(make("path",{d:crests,fill:"#eab197",opacity:".19"}),
-    make("path",{d:mids,fill:"#c68165",opacity:".18"}),
-    make("path",{d:troughs,fill:"#211818",opacity:".27"}));
-  water.append(texture);
+  // Soft sunset reflection without lines or sharp edges. Its tint follows daylight.
   const reflection=make("g",{class:"lake-reflection","pointer-events":"none"});
-  let shimmer="", glow="";
-  for(let i=0;i<82;i++){
-    const depth=rand()*.83,y=255+depth*348;
-    const spread=12+depth*112;
-    const x=1460+(rand()-.5)*spread*2;
-    const w=4+rand()*(13+depth*47),h=.5+rand()*(.65+depth*2.8);
-    const phase=rand()*6.28;
-    shimmer+=ribbon(x-w/2,y,w,h,phase);
-    if(i%3===0)glow+=ribbon(x-w*.7,y+h,w*1.4,h*2.2,phase+1);
+  const gradient=make("radialGradient",{id:"water-soft-reflection",cx:"50%",cy:"4%",r:"58%"});
+  for(const [offset,color,opacity] of [["0%","#ffd2a1",".57"],["23%","#ffd2a1",".24"],["57%","#f1a06e",".05"],["100%","#f1a06e","0"]]){
+    gradient.append(make("stop",{offset,"stop-color":color,"stop-opacity":opacity}));
   }
-  reflection.append(make("path",{d:glow,fill:"#f1a06e",opacity:".14"}),make("path",{d:shimmer,fill:"#ffd2a1",opacity:".48"}));
+  reflection.append(gradient,make("rect",{x:"1290",y:"252",width:"340",height:"348",fill:"url(#water-soft-reflection)"}));
   water.append(reflection);
   // One canvas-backed physical surface belongs to this lake and its zoom.
   try { waterSurface=new LakeWater.Surface(water); } catch { waterSurface=null; }

@@ -185,10 +185,8 @@ select { background: var(--panel); }
 
 
 /* Subtle ambient movement, independent of manual pan and zoom. */
-.ridges .lake-texture { animation: lake-ripple-drift 14s ease-in-out infinite alternate; }
-.ridges .lake-reflection { transform-box: fill-box; transform-origin: center; animation: lake-shimmer 4.8s ease-in-out infinite alternate; }
-@keyframes lake-ripple-drift { from { transform: translateX(-3px); opacity: .84; } to { transform: translateX(3px); opacity: 1; } }
-@keyframes lake-shimmer { from { opacity: .45; transform: scaleX(.85) translateX(-3px); } to { opacity: .86; transform: scaleX(1.07) translateX(3px); } }
+.ridges .lake-reflection { animation: lake-shimmer 7s ease-in-out infinite alternate; }
+@keyframes lake-shimmer { from { opacity: .7; } to { opacity: .93; } }
 /* In-place game, contained inside the technologies panel. */
 .tech-heading output { flex: 1; text-align: right; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .game-launch { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--accent-2); padding: 4px 7px; border: 1px solid #ff8d7955; border-radius: 6px; min-height: 28px; margin-left: auto; }
@@ -240,7 +238,6 @@ select { background: var(--panel); }
 .ridges .perched-cormorant { cursor: pointer; }
 .ridges .cormorant-flights { pointer-events: none; }
 .ridges .lake-vegetation { pointer-events: visiblePainted; }
-.ridges .lake-texture { animation-duration: 21s; }
 
 /* Automatic time of day; only the scenery changes, the portfolio stays readable. */
 .bg {

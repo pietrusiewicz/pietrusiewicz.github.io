@@ -43,7 +43,6 @@
   const palette={
     day:{
       water:["#a8c0bd","#799ca5","#46737f","#274c5b"],
-      texture:["#e5e9dd","#9ac0c9","#294e5f"],
       reflection:["#dbebde","#f5f1d8"],
       glow:"#f7e7b6",wave:"#e7f2ef",
       terrain:["#1a3b31","#668052","#b7aa6e"],
@@ -52,7 +51,6 @@
     },
     night:{
       water:["#293b53","#20374b","#112b3d","#081a2b"],
-      texture:["#6786aa","#47677f","#070f1c"],
       reflection:["#6d87aa","#b3c9de"],
       glow:"#819ec0",wave:"#bed8ed",
       terrain:["#09151e","#1d3035","#4c5c58"],
@@ -149,8 +147,7 @@
         element.setAttribute("stop-opacity",String(value*(1-weight*.58)));
       }
     });
-    [...svg.querySelectorAll(".lake-texture path")].forEach((node,i)=>recolor(node,"fill",target.texture[i%3],weight));
-    [...svg.querySelectorAll(".lake-reflection path")].forEach((node,i)=>recolor(node,"fill",target.reflection[i%2],weight));
+    [...svg.querySelectorAll(".lake-reflection stop")].forEach((node,i)=>recolor(node,"stop-color",target.reflection[i<2?1:0],weight));
     const shoreNodes=[...svg.querySelectorAll(".shore,.shore [fill],.shore [stroke],.shore [color]")].filter(node=>!node.closest(".lake-boat"));
     tintElements(shoreNodes,target.terrain,weight);
     tintElements([...svg.children].filter(node=>node.localName==="path"),target.terrain,weight);
