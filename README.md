@@ -6,12 +6,32 @@
 
 A static portfolio for infrastructure, systems administration and personal projects. The illustrated landscapes are inspired by the Masurian lakes.
 
-![Portfolio overview: the lake scene, interactions and project catalogue](docs/portfolio-overview.svg)
+## Featured projects
 
-|   |   |
-| --- | --- |
-| [![Masurian landscape](docs/nav/landscape.svg)](https://pietrusiewicz.github.io/) | [![Beginner3D](docs/nav/beginner3d.svg)](https://beginner3d.duckdns.org/) |
-| [![Cloud Simulator](docs/nav/cloud.svg)](https://pietrusiewicz.github.io/cloud-simulator/) | [![Virsliga Maze 3D](docs/nav/virsliga.svg)](https://github.com/pietrusiewicz/virsliga-maze-3d) |
+Select a card to open each project.
+
+| 3D platform | Virtual lab | Erasmus+ game |
+| --- | --- | --- |
+| [![Beginner3D](docs/nav/beginner3d.svg)](https://beginner3d.duckdns.org/) | [![Cloud Simulator](docs/nav/cloud.svg)](https://pietrusiewicz.github.io/cloud-simulator/) | [![Virsliga Maze 3D](docs/nav/virsliga.svg)](https://github.com/pietrusiewicz/virsliga-maze-3d) |
+
+### Android applications
+
+A selection from the [app catalogue](https://pietrusiewicz.github.io/aplikacje/). Select an icon to open its own product page.
+
+<table>
+  <tr>
+    <td align="center" width="25%"><a href="https://pietrusiewicz.github.io/aplikacje/kuchnia/"><img src="aplikacje/media/kuchnia.png" alt="Patelnia" width="72" height="72"><br><strong>Patelnia</strong></a><br><sub>Quick recipes</sub></td>
+    <td align="center" width="25%"><a href="https://pietrusiewicz.github.io/aplikacje/bklasahero/"><img src="aplikacje/media/bklasahero.png" alt="B-Klasa Hero" width="72" height="72"><br><strong>B-Klasa Hero</strong></a><br><sub>Football career</sub></td>
+    <td align="center" width="25%"><a href="https://pietrusiewicz.github.io/aplikacje/ascend/"><img src="aplikacje/media/ascend.png" alt="Ascend" width="72" height="72"><br><strong>Ascend</strong></a><br><sub>Meditation</sub></td>
+    <td align="center" width="25%"><a href="https://pietrusiewicz.github.io/aplikacje/an98scope/"><img src="aplikacje/media/an98scope.png" alt="AN98 Scope" width="72" height="72"><br><strong>AN98 Scope</strong></a><br><sub>USB endoscope</sub></td>
+  </tr>
+  <tr>
+    <td align="center" width="25%"><a href="https://pietrusiewicz.github.io/aplikacje/meczowka/"><img src="aplikacje/media/meczowka.png" alt="Meczówka" width="72" height="72"><br><strong>Meczówka</strong></a><br><sub>Matchday tools</sub></td>
+    <td align="center" width="25%"><a href="https://pietrusiewicz.github.io/aplikacje/mergecup/"><img src="aplikacje/media/mergecup.png" alt="Merge Cup" width="72" height="72"><br><strong>Merge Cup</strong></a><br><sub>Merge puzzle</sub></td>
+    <td align="center" width="25%"><a href="https://pietrusiewicz.github.io/aplikacje/pstrykscan/"><img src="aplikacje/media/pstrykscan-logo.png" alt="PstrykScan" width="72" height="72"><br><strong>PstrykScan</strong></a><br><sub>Offline 3D scanning</sub></td>
+    <td align="center" width="25%"><a href="https://pietrusiewicz.github.io/aplikacje/pocketdisplay/"><img src="aplikacje/media/pocketdisplay.png" alt="PocketDisplay (alpha)" width="72" height="72"><br><strong>PocketDisplay (alpha)</strong></a><br><sub>Second display prototype</sub></td>
+  </tr>
+</table>
 
 ## Projects and pages
 
@@ -29,6 +49,8 @@ A static portfolio for infrastructure, systems administration and personal proje
 The catalogue's application releases are maintained in [pietrusiewicz/apps](https://github.com/pietrusiewicz/apps/releases).
 
 ## Interactive landscape
+
+![Portfolio overview: the lake scene, interactions and project catalogue](docs/portfolio-overview.svg)
 
 The home page includes twelve illustrated lakes: Mamry, Śniardwy, Święcajty, Dobskie, Gołdap, Niegocin, Kisajno, Tałty, Mikołajskie, Bełdany, Roś and Nidzkie.
 
