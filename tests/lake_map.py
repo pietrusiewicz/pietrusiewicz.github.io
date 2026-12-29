@@ -14,6 +14,7 @@ def check_map(page, mobile):
     page.wait_for_selector(".lake-map-trigger", state="attached")
     assert page.locator(".sky-brightness").evaluate("el => el.inert")
     assert page.locator("#lake-map-panel").is_hidden()
+    assert page.locator(".lake-map-basemap image").count()==0
     # Hide the card by tapping the sky, not a feature in the lake.
     if mobile:
         page.touchscreen.tap(22, 32)
@@ -28,6 +29,8 @@ def check_map(page, mobile):
     panel=page.locator("#lake-map-panel")
     assert panel.is_visible()
     assert panel.locator("[data-map-lake]").count()==12
+    assert 0<panel.locator(".lake-map-basemap image").count()<=9
+    assert panel.get_by_text("© OpenStreetMap contributors").is_visible()
     if mobile:
         assert panel.bounding_box()["x"]>=0
     assert panel.locator(".is-selected").count()==1

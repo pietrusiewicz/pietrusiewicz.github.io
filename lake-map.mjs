@@ -6,9 +6,33 @@ export const lakeNames=Object.freeze({
   goldap:"Gołdap",niegocin:"Niegocin",kisajno:"Kisajno",talty:"Tałty",
   mikolajskie:"Mikołajskie",beldany:"Bełdany",ros:"Roś",nidzkie:"Nidzkie"
 });
-export function projectLake([lat,lon]){
-  // Equirectangular projection at 54°N, with north at the top.
-  return [185+(lon-21.8)*435*Math.cos(54*Math.PI/180),20+(54.36-lat)*435];
+// Match the OpenStreetMap raster tile projection exactly (EPSG:3857).
+export const mapView=Object.freeze({width:380,height:402,zoom:9,tileSize:256});
+const worldSize=mapView.tileSize*2**mapView.zoom;
+const rad=Math.PI/180;
+const scale=435*360*Math.cos(54*rad)/worldSize;
+export function worldPixel([lat,lon]){
+  const phi=Math.max(-85.05112878,Math.min(85.05112878,lat))*rad;
+  return [(lon+180)/360*worldSize,
+    (1-Math.log(Math.tan(Math.PI/4+phi/2))/Math.PI)/2*worldSize];
+}
+const [centerX,northY]=worldPixel([54.36,21.8]);
+// Align the western edge to a tile boundary (a shift of roughly 4 map pixels)
+// so thin slivers do not trigger extra tile requests.
+const origin=[Math.ceil((centerX-185/scale)/mapView.tileSize)*mapView.tileSize,northY-20/scale];
+export function projectLake(point){
+  const [x,y]=worldPixel(point);
+  return [(x-origin[0])*scale,(y-origin[1])*scale];
+}
+export function visibleTiles(){
+  const {width,height,zoom,tileSize}=mapView, side=tileSize*scale;
+  const tiles=[];
+  const maxX=Math.ceil((origin[0]+width/scale)/tileSize)-1;
+  const maxY=Math.ceil((origin[1]+height/scale)/tileSize)-1;
+  for(let ty=Math.floor(origin[1]/tileSize);ty<=maxY;ty++)
+    for(let tx=Math.floor(origin[0]/tileSize);tx<=maxX;tx++)
+      tiles.push({z:zoom,tx,ty,x:(tx*tileSize-origin[0])*scale,y:(ty*tileSize-origin[1])*scale,size:side});
+  return tiles;
 }
 const labels={
   mamry:[15,92,"left"],swiecajty:[221,92,"right"],dobskie:[15,131,"left"],
@@ -48,6 +72,43 @@ export function createLakeMap({indicator,scene,coords}){
   heading.append(title,current);
   const svg=el("svg",{viewBox:"0 0 380 402",class:"lake-map-svg",role:"group","aria-label":"Mapa poglądowa położenia 12 jezior"});
   svg.append(el("rect",{x:1,y:1,width:378,height:400,rx:11,class:"lake-map-ground"}));
+  const defs=el("defs");
+  const clip=el("clipPath",{id:"lake-map-tile-clip"});
+  clip.append(el("rect",{x:1,y:1,width:378,height:400,rx:11}));
+  defs.append(clip);
+  const basemap=el("g",{class:"lake-map-basemap","clip-path":"url(#lake-map-tile-clip)","aria-hidden":"true","data-ready":"false"});
+  svg.append(defs,basemap);
+  let requested=false;
+  const tileNotice=document.createElement("span");
+  tileNotice.className="lake-map-tile-notice";
+  tileNotice.textContent="Podkład kartograficzny";
+  function loadBasemap(){
+    if(requested)return;
+    requested=true;
+    const tiles=visibleTiles();
+    let loaded=0,failed=0;
+    tileNotice.textContent="Ładowanie mapy…";
+    function settled(ok){
+      if(ok)loaded++; else failed++;
+      if(loaded+failed!==tiles.length)return;
+      if(failed){
+        tileNotice.textContent="Podkład niedostępny · aktywny schemat";
+        return;
+      }
+      basemap.dataset.ready="true";
+      svg.classList.add("has-basemap");
+      tileNotice.textContent="Podkład kartograficzny";
+    }
+    // Only the tiles visible in the opened panel are loaded. The browser
+    // honors the provider's cache headers and sends its regular Referer.
+    for(const tile of tiles){
+      const image=el("image",{x:tile.x,y:tile.y,width:tile.size,height:tile.size,preserveAspectRatio:"none"});
+      image.addEventListener("load",()=>settled(true),{once:true});
+      image.addEventListener("error",()=>settled(false),{once:true});
+      image.setAttribute("href",`https://tile.openstreetmap.org/${tile.z}/${tile.tx}/${tile.ty}.png`);
+      basemap.append(image);
+    }
+  }
   const grid=el("g",{class:"lake-map-grid","aria-hidden":"true"});
   for(const lat of [53.6,53.8,54,54.2]){
     const [,y]=projectLake([lat,21.8]);
@@ -66,6 +127,7 @@ export function createLakeMap({indicator,scene,coords}){
   function show(open){
     if(!visible)open=false;
     panel.hidden=!open;
+    if(open)loadBasemap();
     trigger.setAttribute("aria-expanded",String(open));
   }
   function close(){
@@ -118,13 +180,25 @@ export function createLakeMap({indicator,scene,coords}){
   }
   const footer=document.createElement("small");
   footer.className="lake-map-source";
-  footer.textContent="Mapa poglądowa · północ u góry · ";
+  footer.append(tileNotice,document.createElement("br"));
+  const osm=document.createElement("a");
+  osm.href="https://www.openstreetmap.org/copyright";
+  osm.target="_blank";
+  osm.rel="noopener noreferrer";
+  osm.textContent="© OpenStreetMap contributors";
+  footer.append(osm,document.createTextNode(" · "));
   const source=document.createElement("a");
   source.href="https://www.gov.pl/attachment/03c0741c-d2e0-4fe2-826f-bbda39cf94bf";
   source.target="_blank";
   source.rel="noopener noreferrer";
   source.textContent="rejestr nazw wód";
   footer.append(source);
+  const full=document.createElement("a");
+  full.href="https://www.openstreetmap.org/#map=9/53.95/21.88";
+  full.target="_blank";
+  full.rel="noopener noreferrer";
+  full.textContent="Otwórz mapę";
+  footer.append(document.createTextNode(" · "),full);
   panel.append(heading,svg,footer);
   indicator.append(panel);
   indicator.addEventListener("pointerenter",event=>{if(event.pointerType==="mouse")show(true);});

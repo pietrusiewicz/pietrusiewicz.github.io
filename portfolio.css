@@ -309,3 +309,17 @@ select { background: var(--panel); }
 .lake-map-source { display:block; padding:7px 3px 2px; color:#beb4a5; font-size:10px; }
 .lake-map-source a { text-decoration:underline; color:var(--accent-2); }
 @media(max-width:670px) { .lake-map-panel { width:min(350px,calc(100vw - 16px)); max-height:calc(100dvh - 85px); padding:8px; } }
+
+/* True map tiles are clipped to the selected region and stay below controls. */
+.lake-map-basemap[data-ready=false] { opacity:0; }
+.lake-map-basemap[data-ready=true] { opacity:1; }
+.lake-map-basemap image { pointer-events:none; filter:saturate(.8) contrast(.96); }
+.lake-map-svg.has-basemap .lake-map-grid { display:none; }
+.lake-map-svg.has-basemap .lake-map-compass { stroke:#3a463d; paint-order:stroke; }
+.lake-map-svg.has-basemap .lake-map-compass text { fill:#3a463d; }
+.lake-map-svg.has-basemap .lake-map-leader { stroke:#475d58; stroke-opacity:.9; }
+.lake-map-label-bg { fill:#27332ef2; stroke:#9cb7a1; }
+.lake-map-point { stroke:#304139; }
+.lake-map-tile-notice { color:#bfb5ae; }
+.lake-map-source { line-height:1.55; }
+.lake-map-source a { white-space:nowrap; }

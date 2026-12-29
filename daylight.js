@@ -100,7 +100,7 @@
   indicator.innerHTML='<div class="sky-brightness-top"><span data-light-label></span><strong data-light-value></strong></div><div class="sky-brightness-track"><i></i></div><span class="sky-brightness-hint">Pora dnia na Mazurach</span>';
   document.body.append(indicator);
   let lakeMap=null;
-  import("./lake-map.mjs?v=1").then(({createLakeMap})=>{
+  import("./lake-map.mjs?v=2").then(({createLakeMap})=>{
     lakeMap=createLakeMap({indicator,scene,coords});
     updateIndicator();
   }).catch(error=>console.warn("Lake map unavailable",error));
