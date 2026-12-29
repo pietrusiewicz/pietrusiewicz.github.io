@@ -2,7 +2,7 @@
 (function (root) {
   "use strict";
   const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
-  const runTime = 1.08, chargeTime = 1.15;
+  const runTime = 1.08, contactTime=.32, chargeTime = 1.15;
   const timing = t => Math.sin(t * Math.PI / .94);
   const power = seconds => clamp(seconds / chargeTime, 0, 1);
 
@@ -34,7 +34,7 @@
     return {side:r < .4 ? -1 : r < .6 ? 0 : 1, high:random() > .5};
   }
   function keeper(plan, seconds) {
-    const t = clamp((seconds + .09) / .64, 0, 1);
+    const t = clamp((seconds + .09 - (plan.react||0)) / .64, 0, 1);
     const dive = plan.side * t;
     const lift = Math.sin(t * Math.PI);
     const x = dive * 2.45;
@@ -51,11 +51,15 @@
     if(!match||match.kind==="penalty")return {kind:"penalty",origin:SPOT};
     const round=Number(match.id.match(/r(\d+)/)?.[1])||1;
     const offsets=[[-2.25,-3.3],[2.5,-4.4],[-1.45,-5.1],[2.9,-2.8]];
-    const [x,z]=offsets[(round-1)%offsets.length], side=Math.sign(x);
-    return {kind:"open",origin:{x,z},receiver:{x:-side*2.7,z:3.1},incoming:{x:-side*3.1,z:z-1.6},round};
+    const [x,z]=offsets[(round-1)%offsets.length], side=Math.sign(x), scenario=match.scenario;
+    if(!scenario)return {kind:"open",origin:{x,z},receiver:{x:-side*2.7,z:3.1},incoming:{x:-side*3.1,z:z-1.6},round};
+    if(scenario==="through")return {kind:"open",scenario,origin:{x:side*.8,z:-2.2},receiver:{x:-side*3.3,z:2.6},incoming:{x:-side*2.8,z:-7.1},defenderStart:{x:side*2.8,z:-3.7},round};
+    if(scenario==="cross")return {kind:"open",scenario,origin:{x:side*.95,z:4.3},receiver:{x:-side*3.2,z:5.8},incoming:{x:side*7.5,z:7.6},defenderStart:{x:side*2.7,z:5.8},round};
+    return {kind:"open",scenario,origin:{x:side*4.1,z:0.1},receiver:{x:-side*1.6,z:5.2},incoming:{x:side*6.2,z:-3.6},defenderStart:{x:side*2.3,z:4.1},round};
   }
   function defenderAt(layout,time){
     if(layout.kind!=="open")return null;
+    if(layout.defenderStart)return {...layout.defenderStart};
     const {origin,receiver}=layout,z=origin.z+(receiver.z-origin.z)*.46;
     const pathX=origin.x+(receiver.x-origin.x)*.46;
     return {x:pathX+1.6*Math.sin(time*1.9+layout.round),z};
@@ -63,7 +67,7 @@
   // Open-play control in world metres. Keep the ball within kicking distance,
   // and let a closing defender win possession on contact.
   function dribbleStep(layout,ball,defender,move,dt,pressing=true){
-    const t=clamp(dt,0,.06), x=clamp(ball.x+move.x*t*3.1,-4.8,4.8), z=clamp(ball.z+move.z*t*3.1,layout.origin.z-1.6,6);
+    const t=clamp(dt,0,.06), x=clamp(ball.x+move.x*t*3.1,-4.8,4.8), z=clamp(ball.z+move.z*t*3.1,layout.origin.z-1.6,8);
     const dx=x-defender.x,dz=z-defender.z, distance=Math.hypot(dx,dz);
     const step=pressing?Math.min(distance,t*1.35):0;
     const next={x:defender.x+dx/(distance||1)*step,z:defender.z+dz/(distance||1)*step};
@@ -100,6 +104,23 @@
     }
     return shot;
   }
+  // A contact-driven open-play shot: the same inputs always give the same path.
+  function openShot(target,strength,from,defender=null,style="normal"){
+    const p=clamp(strength,0,1),chip=style==="panenka",x=target.x;
+    const y=Math.max(.11,target.y+Math.max(0,(p-.88)/.12)*.48-(p<.22?(.22-p)*2:0));
+    const travel=Math.hypot(11-from.z,x-from.x),duration=travel/(chip?7+10*p:10+23*p);
+    const reach=2+54*p;
+    if(p<.25&&reach<travel){const t=reach/travel;return {x:from.x+(x-from.x)*t,y:.11,duration:Math.max(.15,reach/(6+12*p)),result:"Miss",plan:{side:0,high:false,react:.18},style:"normal",from:{...from},toZ:from.z+(11-from.z)*t,defender,short:true};}
+    const plan={side:Math.abs(x)<.55?0:Math.sign(x),high:y>1.3,react:.18};
+    const k=keeper(plan,duration),dx=k.handsX-k.x,dy=k.handsY-k.y;
+    const along=clamp(((x-k.x)*dx+(y-k.y)*dy)/(dx*dx+dy*dy),-.67,1);
+    const saved=Math.hypot(x-k.x-along*dx,y-k.y-along*dy)<=.37||(!plan.side&&Math.abs(x)<.46&&y<1.78);
+    const result=Math.abs(x)>3.55||y>2.33?"Miss":saved?"Saved":"Goal";
+    let shot={x,y,duration,result,plan,style:chip?"panenka":"normal",from:{...from},toZ:11,defender};
+    const t=collisionFraction(from,{x,z:11},defender);
+    if(t!==null){const impact=ball(shot,t*duration);if(impact.y<1.6)shot={...shot,x:impact.x,y:impact.y,toZ:impact.z,duration:duration*t,result:"Blocked"};}
+    return shot;
+  }
   function pass(layout,strength,offset,plan,defender,random=Math.random){
     const from=layout.origin,to=layout.receiver,p=clamp(strength,0,1);
     const length=Math.hypot(to.x-from.x,to.z-from.z), full=length/(6+14*p);
@@ -113,11 +134,12 @@
       const end={x:from.x+(to.x-from.x)*reach,z:from.z+(to.z-from.z)*reach};
       return {kind:"pass",from,to:end,receiver:to,passDuration:full*reach,duration:full*reach,result:"Missed pass",plan,defender};
     }
-    const follow=shoot(aim(to.x>0?-2.65:2.65,1.35),.67,Math.min(.4,Math.abs(offset)*.35),plan,random,"normal",to);
+    const follow=layout.scenario?openShot(aim(to.x>0?-2.65:2.65,1.35),.67,to,null):shoot(aim(to.x>0?-2.65:2.65,1.35),.67,Math.min(.4,Math.abs(offset)*.35),plan,random,"normal",to);
     const settle=.22;
-    return {kind:"pass",from,to,receiver:to,passDuration:full,duration:full+settle+follow.duration,settle,follow,result:follow.result==="Goal"?"Assist":"Pass completed",plan,defender};
+    return {kind:"pass",from,to,receiver:to,passDuration:full,duration:full+settle+follow.duration,settle,follow,result:follow.result==="Goal"?"Assist":"Pass completed",plan:follow.plan,defender};
   }
   function ball(shot, seconds) {
+    if(shot.short){const u=clamp(seconds/shot.duration,0,1),t=1-(1-u)*(1-u);return {x:shot.from.x+(shot.x-shot.from.x)*t,z:shot.from.z+(shot.toZ-shot.from.z)*t,y:.11+.08*Math.sin(u*Math.PI)};}
     if(shot.result==="Tackled")return {x:shot.defender.x,z:shot.defender.z,y:.11};
     if(shot.kind==="pass"){
       if(shot.follow&&seconds>=shot.passDuration+shot.settle)return ball(shot.follow,seconds-shot.passDuration-shot.settle);
@@ -165,6 +187,10 @@
     let right=sample([[0,...rightStart],[.055,...rightStart],[.125,...apex(rightStart,rightFirst,.22)],[.22,...rightFirst],
       [.42,...rightFirst],[.53,...apex(rightFirst,rightMid,.25)],[.64,...rightMid],[.81,...rightMid],
       [.89,-.04,.26,-.67],[1,...strike]],t);
+    if(dribbling){
+      left=sample([[0,...leftStart],[.48,...plant],[1,...plant]],t);
+      right=sample([[0,...rightStart],[.45,-.04,.21,-.57],[1,...strike]],t);
+    }
     const travel=t*(.68+.32*t), [x,z]=at(travel,travel);
     const swing=sample([[0,0],[.22,-.92],[.42,.88],[.64,-.83],[.82,.38],[1,-.72]],t)[0];
     const sway=.04*swing*(1-smooth(clamp((t-.72)/.28,0,1)));
@@ -205,7 +231,7 @@
       get finished() { return results.length===5; }
     };
   }
-  const api = {clamp,runTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,dribbleStep,shoot,pass,ball,kickPose,series};
+  const api = {clamp,runTime,contactTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,dribbleStep,shoot,openShot,pass,ball,kickPose,series};
   if (typeof module==="object") module.exports=api;
   else root.PenaltyModel=api;
 })(globalThis);

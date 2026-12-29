@@ -16,7 +16,7 @@
 })(typeof globalThis!=="undefined"?globalThis:this,function(){
   "use strict";
   const KEY="virsliga-career-v1", PREFIX="goal-atlas-competition-save:", DEFAULT="lv-3-west-2026";
-  const OUTCOMES=new Set(["Goal","Assist","Miss","Saved","Pass completed","Intercepted","Missed pass","Blocked"]);
+  const OUTCOMES=new Set(["Goal","Assist","Miss","Saved","Pass completed","Intercepted","Missed pass","Blocked","Tackled"]);
   function parse(raw){try{const data=JSON.parse(raw);return data&&typeof data==="object"&&data.version===1?data:null;}catch{return null;}}
   function points(save){
     if(!save)return 0;
@@ -24,9 +24,11 @@
     const highlights=save.highlights&&typeof save.highlights==="object"?save.highlights:{};
     const results=save.results&&typeof save.results==="object"?save.results:{};
     for(const [id,outcome] of Object.entries(highlights)){
-      if(!Object.prototype.hasOwnProperty.call(results,id)||!OUTCOMES.has(outcome))continue;
+      if(!Object.prototype.hasOwnProperty.call(results,id))continue;
+      const events=Array.isArray(outcome)?outcome.slice(0,3).map(e=>e?.outcome):[outcome];
+      if(!events.length||!events.every(e=>OUTCOMES.has(e)))continue;
       value+=10;
-      if(outcome==="Goal"||outcome==="Assist")value+=5;
+      value+=5*events.filter(e=>e==="Goal"||e==="Assist").length;
     }
     if(Array.isArray(save.trainingDays)){
       const dates=new Set(save.trainingDays.filter(x=>typeof x==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(x)));
