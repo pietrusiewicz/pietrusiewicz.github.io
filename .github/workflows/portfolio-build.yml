@@ -1,0 +1,33 @@
+name: Portfolio build and test
+on:
+  push:
+    branches: [main, 'build/minified-portfolio']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:build
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.62.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/built-smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portfolio-dist
+          path: dist/
+          include-hidden-files: true
+          if-no-files-found: error

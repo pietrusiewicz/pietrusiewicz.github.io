@@ -1,0 +1,13 @@
+{
+  "name": "portfolio-build",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.js tests/*.test.mjs",
+    "test:build": "node scripts/test-build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
