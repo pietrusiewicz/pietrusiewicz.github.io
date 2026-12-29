@@ -10,6 +10,12 @@ const background = $(".bg");
 const landscape = $(".landscape");
 const ridges = $(".ridges");
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+let reedEngine=null,birdEngine=null;
+// Keep the existing classic entry point and load only the independent engines.
+const enginesReady=Promise.allSettled([
+  import("./reed-engine.mjs?v=1").then(({createReedEngine})=>{reedEngine=createReedEngine(reduced);}),
+  import("./bird-engine.mjs?v=1").then(({createBirdEngine})=>{birdEngine=createBirdEngine(reduced);})
+]);
 
 function flipCard() {
   const flipped = card.classList.toggle("is-flipped");
@@ -157,27 +163,7 @@ function animateLake(svg, lakeName) {
       node.classList.add("lake-vegetation");node.setAttribute("pointer-events","visiblePainted");
     }
   }
-  // Animate selected stems at their own base. Keep the original SVG placement
-  // on a separate group so CSS rotation never replaces the reed's position.
-  const reeds=[...svg.querySelectorAll('.shore use[href^="#reed"],.shore use[href="#grass"]')];
-  // Keep the dense artwork but cap independently animated SVG nodes. Large
-  // numbers of animated use-elements force costly repaints on modest GPUs.
-  reedBins.clear();
-  const windBudget=matchMedia("(max-width: 670px)").matches?4:8;
-  const stride=Math.max(1,Math.ceil(reeds.length/windBudget));
-  reeds.forEach((plant,i)=>{
-    plant.classList.add("lake-vegetation","reed-hit");
-    indexReed(plant);
-    if(i%stride!==0)return;
-    const placement=make("g",{class:"lake-vegetation",transform:plant.getAttribute("transform")||""});
-    const sway=make("g",{class:"reed-wind","pointer-events":"none"});
-    sway.style.setProperty("--reed-period",(3.9+rand()*3.6).toFixed(2)+"s");
-    sway.style.setProperty("--reed-delay",(-rand()*6.2).toFixed(2)+"s");
-    sway.style.setProperty("--reed-bend",(1.0+rand()*1.7).toFixed(2)+"deg");
-    plant.before(placement);
-    plant.removeAttribute("transform");
-    placement.append(sway);sway.append(plant);
-  });
+  reedEngine?.mount(svg,rand,make);
 
 }
 
@@ -196,7 +182,8 @@ async function chooseLake(lake) {
   try { sessionStorage.setItem("kp-lake",lake); } catch {}
   for (const view of views) view.hidden = view.dataset.lake !== lake;
   if (credits.open) loadPhoto();
-  clearReedReactions();
+  reedEngine?.reset();
+  birdEngine?.reset(ridges);
   waterSurface?.dispose();waterSurface=null;hoverSample=null;
   ridges.replaceChildren();
   resetZoom();
@@ -205,6 +192,7 @@ async function chooseLake(lake) {
     const response = await fetch(url);
     if (!response.ok) throw Error(response.status);
     const svg = new DOMParser().parseFromString(await response.text(),"image/svg+xml").documentElement;
+    await enginesReady;
     if (picker.value !== lake) return;
     if (svg.localName !== "svg") throw Error("SVG");
     ridges.style.background = "";
@@ -317,53 +305,6 @@ function wave(e,tap){
   waterSurface.disturb(point.x,point.y,amplitude,2.1);
   lastWaterImpulse=e.timeStamp;
 }
-function reedWave(plant){
-  if(reduced.matches||!waterSurface)return;
-  const base=reedPositions.get(plant);
-  if(base){
-    // Put the stronger wave beside the plant's waterline rather than in the air.
-    const delta=base.x<800?22:-22;
-    bendReed(plant,delta>0?10:-10,0,true);
-    waterSurface.disturb(clamp(base.x+delta,5,1595),clamp(base.y+8,258,594),2.65,7.3);
-  }
-}
-// Only an actual perched cormorant can take off. The flight is SVG world-space:
-// the same pan/zoom matrix used by the shore applies to the flying bird.
-function cormorantFlight(perch){
-  if(reduced.matches||perch.dataset.departed==="true")return;
-  const svg=perch.closest("svg");
-  const matrix=perch.getScreenCTM(), world=svg?.getScreenCTM();
-  if(!matrix||!world)return;
-  const origin=new DOMPoint(0,-6).matrixTransform(matrix).matrixTransform(world.inverse());
-  const dir=origin.x<800?1:-1;
-  const ns=svg.namespaceURI;
-  const make=(tag,attrs={})=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
-  let layer=svg.querySelector(".cormorant-flights");
-  if(!layer){layer=make("g",{class:"cormorant-flights","pointer-events":"none"});svg.append(layer);}
-  if(layer.childElementCount>=12)return;
-  perch.dataset.departed="true";perch.style.visibility="hidden";
-  const bird=make("g",{class:"flying-cormorant",fill:"#201614","pointer-events":"none"});
-  const far=make("path",{fill:"#39271f"}),near=make("path",{fill:"#201614"});
-  const body=make("path",{d:"M-19 1L-7-3Q0-8 9-4L16-8Q19-12 25-8L30-6L23-4L12 0Q5 7-5 5L-19 7L-12 3Z"});
-  bird.append(far,body,near);layer.append(bird);
-  const started=performance.now(), duration=6500+Math.abs(origin.x-800)*.48;
-  const destinationX=clamp(origin.x+dir*(270+Math.abs(800-origin.x)*.18),40,1560);
-  const destinationY=clamp(176+Math.sin(origin.x*.02)*15,100,200);
-  const initialScale=.86, rise=Math.min(62,Math.max(14,origin.y*.58));
-  function frame(now){
-    if(!bird.isConnected||reduced.matches){bird.remove();perch.style.visibility="";delete perch.dataset.departed;return;}
-    const p=clamp((now-started)/duration,0,1);
-    const x=origin.x+(destinationX-origin.x)*p;
-    const y=origin.y+(destinationY-origin.y)*p-Math.sin(p*Math.PI)*rise;
-    const size=initialScale*(1-p*.77),flap=Math.sin(p*duration*.013);
-    bird.setAttribute("transform",`translate(${x} ${y}) scale(${size*dir} ${size}) rotate(${-8*Math.sin(p*Math.PI)} )`);
-    bird.setAttribute("opacity",String(p>.82?1-(p-.82)/.18:1));
-    far.setAttribute("d",`M-8 0Q-16 ${-9-flap*19} -21 ${-19-flap*15}Q-5 ${-9-flap*18} 8 -2Z`);
-    near.setAttribute("d",`M-5 2Q-8 ${9+flap*17} -21 ${16+flap*20}Q-3 ${13+flap*15} 11 1Z`);
-    if(p<1)requestAnimationFrame(frame);else bird.remove();
-  }
-  requestAnimationFrame(frame);
-}
 function interactionTarget(target) {
   if (!(target instanceof Element)) return null;
   const reed=target.closest(".reed-hit");
@@ -375,116 +316,6 @@ function interactionTarget(target) {
   return lake ? {kind:"water",element:lake} : null;
 }
 
-// One bounded spring loop, not a series of independent stop/start animations.
-// Retain each stem's exact SVG placement and stack bending after its transform.
-const reedReactions=new Map(),reedPositions=new WeakMap(),reedBins=new Map();
-const REED_CELL=80,REED_BUDGET=matchMedia("(max-width: 670px)").matches?5:10;
-let lastReed=null,lastReedX=null,lastReedY=null,lastReedTime=null,lastBrushTime=-Infinity;
-let reedFrame=0,reedClock=null;
-function indexReed(plant){
-  const m=(plant.getAttribute("transform")||"").match(/translate\(\s*(-?[\d.]+)[,\s]+(-?[\d.]+)\s*\)/);
-  if(!m)return;
-  const x=Number(m[1]),y=Number(m[2]),key=`${Math.floor(x/REED_CELL)},${Math.floor(y/REED_CELL)}`;
-  const entry={plant,x,y};reedPositions.set(plant,entry);
-  if(!reedBins.has(key))reedBins.set(key,[]);
-  reedBins.get(key).push(entry);
-}
-function reedNeighbours(plant,dir){
-  const origin=reedPositions.get(plant);
-  if(!origin)return [];
-  const ix=Math.floor(origin.x/REED_CELL),iy=Math.floor(origin.y/REED_CELL),found=[];
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-    for(const entry of reedBins.get(`${ix+dx},${iy+dy}`)||[]){
-      if(entry.plant===plant)continue;
-      const vx=entry.x-origin.x,vy=entry.y-origin.y;
-      const dist=Math.hypot(vx,vy*1.35);
-      if(dist<=72)found.push({plant:entry.plant,dist,sort:dist+(vx*dir<0?13:0)});
-    }
-  }
-  return found.sort((a,b)=>a.sort-b.sort).slice(0,5);
-}
-function restoreReed(plant,state){
-  if(state.base===null)plant.removeAttribute("transform");
-  else plant.setAttribute("transform",state.base);
-  plant.classList.remove("reed-reacting");
-}
-function clearReedReactions(){
-  if(reedFrame)cancelAnimationFrame(reedFrame);
-  reedFrame=0;reedClock=null;
-  for(const [plant,state] of reedReactions)restoreReed(plant,state);
-  reedReactions.clear();lastReed=null;lastReedX=null;lastReedY=null;lastReedTime=null;lastBrushTime=-Infinity;
-}
-function springReeds(now){
-  reedFrame=0;
-  if(reduced.matches){clearReedReactions();return;}
-  const dt=reedClock===null?0:Math.min(.064,Math.max(0,(now-reedClock)/1000));
-  reedClock=now;
-  // Closed-form damped spring: stable at 30, 60 and 120 Hz, with no reset on re-entry.
-  const decay=9,frequency=11,z=Math.exp(-decay*dt),c=Math.cos(frequency*dt),s=Math.sin(frequency*dt);
-  for(const [plant,state] of reedReactions){
-    if(!plant.isConnected){reedReactions.delete(plant);continue;}
-    const x=state.angle,v=state.velocity,k=(v+decay*x)/frequency;
-    state.angle=clamp(z*(x*c+k*s),-18,18);
-    state.velocity=z*(-decay*(x*c+k*s)+frequency*(-x*s+k*c));
-    if(state.due<=now){
-      state.velocity=clamp(state.velocity+state.impulse,-400,400);
-      state.impulse=0;state.due=Infinity;
-    }
-    if(state.due===Infinity&&Math.abs(state.angle)<.09&&Math.abs(state.velocity)<1){
-      restoreReed(plant,state);reedReactions.delete(plant);continue;
-    }
-    if(state.angle!==0){
-      const angle=Math.round(state.angle*100)/100;
-      if(angle!==state.drawn){
-        plant.setAttribute("transform",`${state.base||""} rotate(${angle})`.trim());
-        state.drawn=angle;
-      }
-    }
-  }
-  if(reedReactions.size)reedFrame=requestAnimationFrame(springReeds);
-  else reedClock=null;
-}
-function bendReed(plant,bend,delay=0,primary=false){
-  if(reduced.matches||!plant.isConnected)return;
-  let state=reedReactions.get(plant);
-  if(!state){
-    if(reedReactions.size>=REED_BUDGET){
-      if(!primary)return;
-      // Make room for a directly brushed stem without interrupting visible motion.
-      const waiting=[...reedReactions].find(([,m])=>m.angle===0&&m.velocity===0&&m.due!==Infinity);
-      if(!waiting)return;
-      restoreReed(...waiting);reedReactions.delete(waiting[0]);
-    }
-    state={base:plant.getAttribute("transform"),angle:0,velocity:0,impulse:0,due:Infinity,drawn:0};
-    reedReactions.set(plant,state);plant.classList.add("reed-reacting");
-  }
-  const impulse=clamp(bend*28,-320,320);
-  if(delay===0){
-    state.velocity=clamp(state.velocity+impulse,-400,400);
-    state.impulse=0;state.due=Infinity;
-  }else{
-    state.impulse=clamp(state.impulse+impulse,-280,280);
-    state.due=Math.min(state.due,performance.now()+delay);
-  }
-  if(!reedFrame){reedClock=null;reedFrame=requestAnimationFrame(springReeds);}
-}
-function brushReeds(e){
-  const plant=e.target instanceof Element?e.target.closest(".reed-hit"):null;
-  const dx=lastReedX===null?0:e.clientX-lastReedX,dy=lastReedY===null?0:e.clientY-lastReedY;
-  const dt=lastReedTime===null?16:clamp(e.timeStamp-lastReedTime,1,100);
-  lastReedX=e.clientX;lastReedY=e.clientY;lastReedTime=e.timeStamp;
-  if(!plant){lastReed=null;return;}
-  if(reduced.matches||e.timeStamp-lastBrushTime<32)return;
-  const speed=Math.hypot(dx,dy)/dt,same=plant===lastReed;
-  if(same&&(speed<.16||Math.hypot(dx,dy)<1.2))return;
-  lastReed=plant;lastBrushTime=e.timeStamp;
-  const dir=dx<0?-1:1,bend=dir*clamp(7+speed*4,7,14)*(same?.42:1);
-  bendReed(plant,bend,0,true);
-  reedNeighbours(plant,dir).forEach(({plant:other,dist},i)=>{
-    const attenuation=(.76-i*.1)*clamp(1-dist/135,.45,1);
-    bendReed(other,bend*attenuation,28+i*18+Math.round(dist*.85));
-  });
-}
 function backgroundTarget(target){
   if(!(target instanceof Element)||target.closest(".scene,.dock,.sky-brightness"))return false;
   return target===document.body||target===document.documentElement||Boolean(target.closest(".bg"));
@@ -524,7 +355,7 @@ window.addEventListener("pointermove",e => {
     return;
   }
   if (e.pointerType !== "mouse" || e.buttons || reduced.matches) return;
-  brushReeds(e);
+  reedEngine?.brush(e);
   wave(e,false);
 });
 window.addEventListener("pointerup",e => {
@@ -544,16 +375,15 @@ window.addEventListener("pointerup",e => {
   }
   if (!action || !origin || action.element !== origin.element) return;
   if (action.kind==="water") wave({target,clientX:e.clientX,clientY:e.clientY,timeStamp:e.timeStamp},true);
-  else if(action.kind==="cormorant")cormorantFlight(action.element);
-  else if(action.kind==="reed")reedWave(action.element);
+  else if(action.kind==="cormorant")birdEngine?.fly(action.element);
+  else if(action.kind==="reed")reedEngine?.tap(action.element,waterSurface);
 });
 reduced.onchange = () => {
   ridges.style.transform = "";
   hideWake();
   waterSurface?.reset();
-  clearReedReactions();
-  document.querySelectorAll(".cormorant-flights").forEach(r => r.remove());
-  document.querySelectorAll(".perched-cormorant[data-departed]").forEach(r=>{r.style.visibility="";delete r.dataset.departed;});
+  reedEngine?.reset();
+  birdEngine?.reset(ridges);
 };
 let last;
 try { last = sessionStorage.getItem("kp-lake"); } catch {}
