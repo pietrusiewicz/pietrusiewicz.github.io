@@ -16,6 +16,15 @@ footer{bottom:1.6%;font-size:11px;text-shadow:0 1px 3px #000}a{color:white}
 @media(max-height:500px){h1{font-size:44px}p{margin:4px 0}#go{margin-top:5px;padding:9px 24px}}
 
 #touch button{touch-action:none}
+.route-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.route-tools label,.sound-controls label{font:600 12px system-ui;color:#eee}
+#route-select{background:#263b32;color:#f5ebd6;border:1px solid #718773;border-radius:6px;padding:8px;font:600 14px system-ui;max-width:84vw}
+.sound-controls{display:flex;align-items:center;gap:10px;margin-top:8px}
+.sound-controls button,#sound-indicator{font-size:12px;padding:7px 10px;background:#263b32;color:#f5ebd6}
+#sound-volume{width:100px;accent-color:#d9bd87}
+#sound-indicator{pointer-events:auto}
+@media(max-height:500px){.route-tools,.sound-controls{margin-top:4px}aside{overflow:auto;justify-content:flex-start}.arcade-return{margin-bottom:4px}}
+
 header,footer,#touch,#meter{pointer-events:none}
 button,a{pointer-events:auto}
 nav{display:flex;gap:5px;margin:12px 0 0}
@@ -49,13 +58,13 @@ nav button[aria-pressed=true]{border-color:#d2ff48;color:#d2ff48;background:#203
 <body>
 <header hidden><div class="speed-stack"><section><span id="speed">0</span> <small>km/h</small></section><div id="transmission" aria-label="Automatyczna skrzynia biegów i obroty silnika"><div class="gear-row"><span>AUTO <output id="gear">1</output></span><span><output id="rpm">900</output> rpm</span></div><div class="rev-bar" aria-hidden="true"><i id="rpm-fill"></i></div></div></div>
 <div id="track"><small id="distance"></small><progress value="0" max="1"></progress></div>
-<section id="time"></section><button id="pause" aria-label="Pauza">Ⅱ</button></header>
+<section id="time"></section><button id="sound-indicator" aria-label="Wycisz silnik">♪</button><button id="pause" aria-label="Pauza">Ⅱ</button></header>
 <div id="minimap" hidden aria-label="Mapa trasy - północ u góry"><small>TRASA / N ↑</small><svg viewBox="0 0 144 192" role="img" aria-labelledby="mini-title"><title id="mini-title">Trasa przejazdu ul. Stanisława Moniuszki</title><path id="mini-track" class="route-line"/><path id="mini-progress" class="route-progress" pathLength="1" stroke-dasharray="0 1"/><g id="mini-start"><circle r="4" fill="#e6edf2" stroke="#102239" stroke-width="1"/></g><g id="mini-finish"><rect x="-4" y="-4" width="8" height="8" fill="#fff"/><path d="M-4-4H0V0H-4ZM0 0H4V4H0Z" fill="#102239"/></g><g id="mini-player"><circle r="6" fill="#102239" stroke="#d2ff48" stroke-width="2"/><path d="M0-8 3.2 2 0 0-3.2 2Z" fill="#d2ff48"/></g></svg></div>
 <div id="touch" hidden><div><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button></div><div><button data-key="KeyS">STOP</button><button data-key="KeyW"><b>GAZ</b></button></div></div>
 <div id="meter" hidden><small>Mysz · LPM gaz · PPM hamulec</small><div><i></i></div></div>
-<aside><a class="arcade-return" data-arcade-back href="../" aria-label="Return to Arcade">← Arcade</a><small>01 &nbsp; / &nbsp; Mazury &nbsp; • &nbsp; Giżycko</small>
+<aside><a class="arcade-return" data-arcade-back href="../" aria-label="Return to Arcade">← Arcade</a><small id="route-city">Mazury · Giżycko</small>
 <h1>ROAD<br><em>RACER</em></h1>
-<nav aria-label="Sterowanie"><button id="keyboard" aria-pressed="true">Klawiatura / dotyk</button><button id="mouse" aria-pressed="false">Mysz</button></nav><p></p><small id="record"></small>
+<div class="route-tools"><label for="route-select">TRASA</label><select id="route-select"></select></div><div class="sound-controls"><button id="sound-mute" aria-pressed="false">Wycisz silnik</button><label for="sound-volume">Głośność</label><input id="sound-volume" type="range" min="0" max="100" value="55"></div><nav aria-label="Sterowanie"><button id="keyboard" aria-pressed="true">Klawiatura / dotyk</button><button id="mouse" aria-pressed="false">Mysz</button></nav><p></p><small id="record"></small>
 <div><button id="go">Start &nbsp; ▶</button> <button id="reset" hidden>Od nowa</button></div></aside>
 <footer><span>BEGINNER3D &nbsp; / &nbsp; Wirtualna próba czasu</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></footer>
-<script src="vendor/three.min.js"></script><script src="route.js"></script><script src="world.js?v=lane-map-1"></script><script src="game.js?v=lane-map-1"></script></body></html>
+<script src="vendor/three.min.js"></script><script src="route.js?v=routes-2"></script><script src="world.js?v=lane-map-1"></script><script src="engine-audio.js?v=1"></script><script src="game.js?v=routes-2"></script></body></html>

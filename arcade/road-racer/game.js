@@ -35,7 +35,33 @@ for(const side of [-1,1]){
 }
 const $=s=>document.querySelector(s), keys=new Set()
 let state='menu',s=0,v=0,x=0,angle=0,steer=0,t=0,best=0,gear=1,rpm=900
-try{best=Number(localStorage.getItem('rr-01'))||0}catch{}
+// Keep the original Giżycko record key for lossless compatibility.
+try{const saved=Number(localStorage.getItem(route.recordKey));best=Number.isFinite(saved)&&saved>0?saved:0}catch{}
+const engine=new EngineAudio()
+function syncSound(){
+  $('#sound-mute').textContent=engine.available?(engine.muted?'Włącz dźwięk':'Wycisz silnik'):'Dźwięk niedostępny'
+  $('#sound-mute').disabled=!engine.available
+  $('#sound-mute').setAttribute('aria-pressed',String(engine.muted))
+  $('#sound-volume').value=Math.round(engine.volume*100)
+  $('#sound-volume').disabled=!engine.available
+  $('#sound-indicator').textContent=engine.muted?'🔇':'♪'
+  $('#sound-indicator').setAttribute('aria-label',engine.muted?'Włącz dźwięk':'Wycisz silnik')
+  $('#sound-indicator').disabled=!engine.available
+}
+async function toggleSound(){engine.setMuted(!engine.muted);if(state==='drive'&&!engine.muted)await engine.unlock();syncSound()}
+$('#sound-mute').onclick=toggleSound
+$('#sound-indicator').onclick=toggleSound
+$('#sound-volume').oninput=e=>{engine.setVolume(Number(e.target.value)/100)}
+const selector=$('#route-select')
+for(const item of routes){const option=document.createElement('option');option.value=item.id;option.textContent=item.city+' · '+item.name;selector.append(option)}
+selector.value=route.id
+selector.onchange=()=>{
+ if(state==='pause'&&!window.confirm('Zmiana trasy zakończy obecną próbę. Wybrać nową trasę?')){selector.value=route.id;return}
+ const url=new URL(location.href);url.searchParams.set('route',selector.value);location.assign(url.href)
+}
+$('#route-city').textContent='Mazury · '+route.city
+$('#mini-title').textContent='Trasa przejazdu ul. '+route.name
+syncSound()
 function clock(n){return Math.floor(Math.round(n*100)/6000)+':'+((Math.round(n*100)%6000)/100).toFixed(2).padStart(5,'0')}
 // North-up navigation from the exact same smoothed centreline as the road.
 const mapSamples=Array.from({length:Math.ceil(lengthM/8)+1},(_,i)=>frame(Math.min(i*8,lengthM)).p)
@@ -107,20 +133,21 @@ function steering(dt){
 }
 function menu(mode){
   state=mode;keys.clear();releaseMouse()
+  engine.setActive(mode==='drive')
   $('#meter').hidden=!drivingMouse()
   $('#minimap').hidden=mode!=='drive'
   $('aside').hidden=mode==='drive'
   $('header').hidden=$('#touch').hidden=mode!=='drive'
   $('#reset').hidden=mode!=='pause'
   $('#go').textContent=mode==='pause'?'Wznów ▶':mode==='finish'?'Jeszcze raz ▶':'Start ▶'
-  $('p').innerHTML=(mode==='finish'?'<b>Meta · '+clock(t)+'</b>':mode==='pause'?'Pauza · '+clock(t):'Stanisława Moniuszki · '+(lengthM/1000).toFixed(2).replace('.',',')+' km')+
+  $('p').innerHTML=(mode==='finish'?'<b>Meta · '+clock(t)+'</b>':mode==='pause'?'Pauza · '+clock(t):route.name+' · '+(lengthM/1000).toFixed(2).replace('.',',')+' km')+
     (mouseMode?'<br>Ruszaj myszą w lewo lub prawo. Zatrzymaj, by wyprostować.<br>Gaz · LPM lub W &nbsp; Hamulec · PPM lub S &nbsp; Esc · pauza':
     '<br>W / S &nbsp; gaz i hamulec &nbsp; · &nbsp; A / D &nbsp; skręt<br>Strzałki lub dotyk &nbsp; · &nbsp; Esc &nbsp; pauza')
   $('#record').textContent=best?'Rekord lokalny · '+clock(best):'Przejedź od bramki do bramki'
 }
 function start(){
   if(state!=='pause'){s=v=x=angle=steer=t=0;gear=1;rpm=900}
-  last=performance.now();menu('drive')
+  last=performance.now();menu('drive');engine.unlock().then(syncSound)
 }
 $('#go').onclick=start
 $('#reset').onclick=()=>{state='menu';start()}
@@ -131,11 +158,12 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'){
     if(state==='drive')menu('pause')
     else if(state==='pause')start()
-  }else if(e.code==='Enter'&&state!=='drive'&&!e.target.closest?.('nav')){e.preventDefault();start()}
+  }else if(e.code==='Enter'&&state!=='drive'&&!e.target.closest?.('nav,select,input,button')){e.preventDefault();start()}
   else if(state==='drive')keys.add(codes[e.code]||e.code)
 })
 addEventListener('keyup',e=>keys.delete(codes[e.code]||e.code))
 addEventListener('blur',()=>{if(state==='drive')menu('pause')})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='drive')menu('pause')})
 for(const el of document.querySelectorAll('[data-key]')){
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys.add(el.dataset.key)}
   el.onpointerup=el.onlostpointercapture=el.onpointercancel=()=>keys.delete(el.dataset.key)
@@ -164,7 +192,7 @@ function step(dt){
   s+=ds
   if(s>=lengthM){
     s=lengthM
-    if(!best||t<best){best=t;try{localStorage.setItem('rr-01',best)}catch{}}
+    if(!best||t<best){best=t;try{localStorage.setItem(route.recordKey,best)}catch{}}
     menu('finish')
   }
 }
@@ -207,6 +235,7 @@ function tick(now){
   let dt=Math.min(.12,(now-last)/1000);last=now
   while(dt>0&&state==='drive'){step(Math.min(dt,1/100));dt-=.01}
   if(state==='drive'||previous!==state)draw()
+  if(state==='drive')engine.update(rpm,gear,keys.has('KeyW')||(pedals&1),braking())
   previous=state
   requestAnimationFrame(tick)
 }

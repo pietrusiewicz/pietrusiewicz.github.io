@@ -79,6 +79,11 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         page.locator(".card[data-category='racing']").get_by_role("link",name="Zagraj",exact=True).click()
         assert page.title()=="Road Racer • Mazury"
         page.locator("#mouse").wait_for(state="visible")
+        assert page.locator("#route-select option").count()==3
+        page.locator("#route-select").select_option("goldap")
+        page.wait_for_url("**/arcade/road-racer/?route=goldap")
+        assert "Gołdap" in page.locator("#route-city").inner_text()
+        assert page.locator("#sound-mute").count()==1
         page.locator("canvas").wait_for(state="visible")
         page.locator("#go").click()
         page.locator("#minimap").wait_for(state="visible")

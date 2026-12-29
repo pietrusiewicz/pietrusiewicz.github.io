@@ -1,4 +1,8 @@
 Road Racer • Mazury
 Road geometry © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
+Gołdap: https://www.openstreetmap.org/way/47187675
+Olecko: https://www.openstreetmap.org/way/228135162 and https://www.openstreetmap.org/way/228135163
+Giżycko: ul. Stanisława Moniuszki. Source records in route.js.
 Original stylized scenery; not a precise representation of buildings or terrain.
+Original procedural engine sound, no external recordings.
 Three.js is distributed under the MIT license; see vendor/three-LICENSE.txt.
