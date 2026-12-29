@@ -82,12 +82,16 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         page.locator(".card[data-category='sport']").get_by_role("link",name="Zagraj",exact=True).click()
         page.wait_for_url("**/arcade/goal-atlas/career.html")
         assert page.title()=="Goal Atlas"
+        page.locator("#setup-league").select_option("pl-wm-iv-2026")
+        assert page.locator("#career-club option").count()==17
+        page.locator("#career-club").select_option(index=1)
+        page.locator("#start-career").click()
         page.get_by_role("link",name="Return to Arcade").click()
         page.wait_for_url("**/arcade/")
         assert page.title()=="Beginner3D Arcade"
         page.goto(f"http://127.0.0.1:{server.server_port}/atlasgoal/career.html#competitions")
         page.wait_for_url("**/arcade/goal-atlas/career.html#competitions")
-        assert page.locator("#setup-league option").count()==15
+        assert page.locator("#competition-list button").count()==15
         assert not errors,errors
         assert not failed,failed
         page.close()
