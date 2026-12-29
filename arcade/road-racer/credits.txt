@@ -1,0 +1,4 @@
+Road Racer • Mazury
+Road geometry © OpenStreetMap contributors (ODbL): https://www.openstreetmap.org/copyright
+Original stylized scenery; not a precise representation of buildings or terrain.
+Three.js is distributed under the MIT license; see vendor/three-LICENSE.txt.

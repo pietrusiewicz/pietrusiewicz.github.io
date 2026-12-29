@@ -17,7 +17,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 root = Path(__file__).resolve().parents[1]
 with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root))) as server,sync_playwright() as pw:
     Thread(target=server.serve_forever,daemon=True).start()
-    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None)
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH') or None,args=['--enable-unsafe-swiftshader'])
     for mobile in [False,True]:
         page=browser.new_page(viewport={"width":390 if mobile else 1440,"height":844 if mobile else 900},
                               is_mobile=mobile,has_touch=mobile,reduced_motion="reduce")
@@ -65,10 +65,16 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.title()=="Beginner3D Arcade"
         page.wait_for_function("document.querySelector('#arcade-xp')?.textContent === '17 XP'")
         assert page.locator(".topbar > a.back-b3d").get_attribute("href")=="https://beginner3d.duckdns.org/"
-        assert page.locator(".card").count()==1
+        assert page.locator(".card").count()==2
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.evaluate("localStorage.removeItem('virsliga-career-v1')")
-        page.locator(".card").get_by_role("link",name="Zagraj",exact=True).click()
+        page.locator(".card[data-category='racing']").get_by_role("link",name="Zagraj",exact=True).click()
+        assert page.title()=="Road Racer • Mazury"
+        page.locator("#mouse").wait_for(state="visible")
+        page.locator("canvas").wait_for(state="visible")
+        page.locator("[data-arcade-back]").click()
+        page.wait_for_url("**/arcade/")
+        page.locator(".card[data-category='sport']").get_by_role("link",name="Zagraj",exact=True).click()
         page.wait_for_url("**/arcade/goal-atlas/career.html")
         assert page.title()=="Goal Atlas"
         page.get_by_role("link",name="Return to Arcade").click()
