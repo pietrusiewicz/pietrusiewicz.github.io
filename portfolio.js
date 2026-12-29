@@ -109,10 +109,11 @@ function addShoreReflections(svg,water,lakeName,make){
     const mirror=make("g",{transform:"translate(0 "+(axis*1.67)+") scale(1 -.67)"});
     // Limit reflected tree instances. Land shapes and silhouettes remain
     // geometrically tied to the scene and never animate independently.
-    const treeCount=nodes.filter(n=>n.localName==="g").length;
+    const isTree=n=>n.localName==="g"&&!n.classList.contains("lake-house");
+    const treeCount=nodes.filter(isTree).length;
     const stride=Math.max(1,Math.ceil(treeCount/64));let treeNo=0;
     for(const node of nodes){
-      if(node.localName==="g"&&treeNo++%stride!==0)continue;
+      if(isTree(node)&&treeNo++%stride!==0)continue;
       if(!node.id)node.id="shore-reflect-src-"+index++;
       mirror.append(make("use",{href:"#"+node.id,"pointer-events":"none"}));
       shapeCount++;
@@ -199,7 +200,7 @@ async function chooseLake(lake) {
   waterSurface?.dispose();waterSurface=null;hoverSample=null;
   ridges.replaceChildren();
   resetZoom();
-  const url = lake + ".svg?v=shore-2";
+  const url = lake + ".svg?v=shore-3";
   try {
     const response = await fetch(url);
     if (!response.ok) throw Error(response.status);

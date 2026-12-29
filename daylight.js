@@ -46,6 +46,7 @@
       reflection:["#dbebde","#f5f1d8"],shoreReflection:"#324b48",
       glow:"#f7e7b6",wave:"#e7f2ef",
       terrain:["#1a3b31","#668052","#b7aa6e"],
+      building:{wall:"#d7c8b3",side:"#988b7e",roof:"#9a5743",roofShade:"#6f473e",window:"#4a626c",door:"#67554a"},
       boat:["#2b424b","#a9815f","#f2f1e2"],
       cloud:"#f2f4e9"
     },
@@ -54,6 +55,7 @@
       reflection:["#6d87aa","#b3c9de"],shoreReflection:"#14262c",
       glow:"#819ec0",wave:"#bed8ed",
       terrain:["#09151e","#1d3035","#4c5c58"],
+      building:{wall:"#46515b",side:"#303a42",roof:"#38383f",roofShade:"#252c35",window:"#253845",door:"#34363c"},
       boat:["#101e2a","#4c5860","#aab8c7"],
       cloud:"#7188a6"
     }
@@ -140,8 +142,15 @@
       }
     });
     [...svg.querySelectorAll(".lake-reflection stop")].forEach((node,i)=>recolor(node,"stop-color",target.reflection[i<2?1:0],weight));
-    const shoreNodes=[...svg.querySelectorAll(".shore,.shore [fill],.shore [stroke],.shore [color]")].filter(node=>!node.closest(".lake-boat"));
+    const shoreNodes=[...svg.querySelectorAll(".shore,.shore [fill],.shore [stroke],.shore [color]")].filter(node=>!node.closest(".lake-boat,.lake-house"));
     tintElements(shoreNodes,target.terrain,weight);
+    // Building materials retain their own characteristic colours, not the forest tint.
+    for(const node of svg.querySelectorAll(".lake-house [data-building-material]")){
+      const material=node.dataset.buildingMaterial,to=target.building[material];
+      if(!to)continue;
+      if(night&&material==="window"&&node.dataset.lit==="true")recolor(node,"fill","#b39561",weight*.88);
+      else recolor(node,"fill",to,weight*(night?.82:.48));
+    }
     tintElements([...svg.children].filter(node=>node.localName==="path"),target.terrain,weight);
     for(const group of [...svg.children].filter(node=>node.localName==="g"&&!node.classList.contains("shore")&&!node.classList.contains("water"))){
       group.querySelectorAll("path[stroke]").forEach(node=>recolor(node,"stroke",target.cloud,weight));

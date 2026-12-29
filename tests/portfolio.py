@@ -50,6 +50,17 @@ def check_views(page):
         page.select_option("select", name)
         page.wait_for_function("key => document.querySelector('.ridges svg')?.dataset.lake === key", arg=name)
         assert page.locator(".physical-water canvas").count() == 1
+        # All illustrated tree trunks must touch a filled land path.
+        floating = page.locator(".ridges svg").evaluate("""svg => {
+          const shore=svg.querySelector(".shore");
+          const ground=[...shore.children].filter(n=>n.localName==="path");
+          return [...shore.children].filter(n=>n.localName==="g" && n.getAttribute("transform")?.includes("scale(")).filter(n=>{
+            const p=n.getAttribute("transform").match(/translate\\(([\\d.]+) ([\\d.]+)\\)/);
+            return p&&!ground.some(g=>g.isPointInFill(new DOMPoint(+p[1],+p[2]-.1)));
+          }).length;
+        }""")
+        assert floating == 0, (name, floating)
+        assert page.locator(".lake-house").count() == {"niegocin":14, "mikolajskie":29}.get(name,0)
         page.locator("summary").click()
         assert page.locator(".credits img").evaluate("el => el.hidden")
         assert page.locator(".credits p[data-lake]:visible").get_attribute("data-lake") == name
