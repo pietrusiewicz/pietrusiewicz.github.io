@@ -53,12 +53,15 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.locator("[data-arcade-back]").get_attribute("href")=="../"
         assert page.locator("#arcade-xp").count()==1
         assert page.locator("body").evaluate("el=>getComputedStyle(el).backgroundColor")=="rgb(22, 34, 29)"
-        assert "stadium-surroundings.svg" in page.locator(".career-bg").evaluate("el=>getComputedStyle(el).backgroundImage")
+        assert page.locator(".career-bg").get_attribute("data-scene")
         page.locator("#setup-league").select_option("pl-ekstraklasa-2026")
         assert page.locator("#setup-league option").count()==15
         assert page.locator("#career-club option").count()==19
         page.locator("#career-club").select_option("pl-slask")
         page.locator("#start-career").click()
+        assert len(page.locator("#travel-outline").get_attribute("d"))>500
+        first_scene=page.locator(".career-bg").get_attribute("data-scene")
+        assert first_scene and page.locator(".career-bg").get_attribute("data-club")=="pl-slask"
         page.get_by_role("tab",name="Season",exact=True).click()
         page.locator('#season [data-target="competitions"]').click()
         assert page.locator("#competition-list button").count()==15
@@ -91,6 +94,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.locator("#career-club option").count()==17
         page.locator("#career-club").select_option(index=1)
         page.locator("#start-career").click()
+        assert len(page.locator("#travel-outline").get_attribute("d"))>500
+        assert page.locator(".career-bg").get_attribute("data-scene")!=first_scene
         page.get_by_role("link",name="Return to Arcade").click()
         page.wait_for_url("**/arcade/")
         assert page.title()=="Beginner3D Arcade"

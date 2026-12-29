@@ -97,38 +97,61 @@
   }
   function ownMatch(r){return r&&r.matches.find(m=>m.home===state.club||m.away===state.club);}
   const svg=(tag,attrs,textValue)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(textValue)e.textContent=textValue;return e;};
+  let regionZoom=false,mapLeague="";
   function renderTravel(match){
-    const map=$("travel-overlay"), title=$("travel-title"), type=$("travel-type"), note=$("travel-note"), detail=$("travel-detail"), local=league().countryCode==="LV";
-    const p=c=>c&&c.mapX!==null&&c.mapY!==null?[c.mapX,c.mapY]:null;
-    $("travel-outline").setAttribute("d",local?LATVIA_MAP.outline:"");map.replaceChildren();
-    $("travel-map").dataset.country=league().countryCode;
-    if(local){
-      map.append(svg("text",{x:45,y:65,class:"map-sea"},"BALTIC SEA"));
-      for(const c of M.clubsFor(state)){const pos=p(c);if(pos)map.append(svg("circle",{cx:pos[0],cy:pos[1],r:3,class:"map-town"}));}
+    const l=league(),map=$("travel-overlay"),canvas=$("travel-map"),title=$("travel-title"),type=$("travel-type"),note=$("travel-note"),detail=$("travel-detail");
+    const latvia=l.countryCode==="LV",poland=l.countryCode==="PL",regional=poland&&l.id.startsWith("pl-wm-");
+    if(mapLeague!==l.id){mapLeague=l.id;regionZoom=false;}
+    const zoom=regional&&regionZoom, box=zoom?POLAND_MAP.regionBox:[0,0,640,390], scale=box[2]/640;
+    $("region-view").hidden=!regional;$("region-view").textContent=zoom?"Full Poland":"Regional zoom";
+    $("region-view").setAttribute("aria-pressed",String(zoom));
+    canvas.setAttribute("viewBox",box.join(" "));canvas.dataset.country=l.countryCode;canvas.dataset.zoom=zoom?"region":"country";
+    const p=c=>!c?null:poland?POLAND_MAP.points[c.id]||null:latvia&&c.mapX!==null&&c.mapY!==null?[c.mapX,c.mapY]:null;
+    const outline=$("travel-outline");outline.setAttribute("d",poland?POLAND_MAP.outline:latvia?LATVIA_MAP.outline:"");
+    outline.style.strokeWidth=(1.5*scale)+"px";map.replaceChildren();
+    const textStyle="font-size:"+(19*scale)+"px;stroke-width:"+(4.5*scale)+"px";
+    if(zoom)map.append(svg("text",{x:box[0]+5*scale,y:box[1]+13*scale,class:"map-sea",style:"font-size:"+(15*scale)+"px"},"WARMIA-MASURIA"));
+    else if(latvia||poland)map.append(svg("text",{x:45,y:35,class:"map-sea"},"BALTIC SEA"));
+    for(const c of M.clubsFor(state)){
+      const pos=p(c);
+      if(pos)map.append(svg("circle",{cx:pos[0],cy:pos[1],r:3*scale,class:"map-town"}));
     }
-    if(!match){title.textContent="Season completed";type.textContent="FINISH";detail.textContent="No further trips planned.";note.textContent=league().name;return;}
-    const away=match.away===state.club, from=M.club(state.club), to=M.club(match.home), a=p(from), b=p(to), known=local&&a&&b;
+    if(!match){title.textContent="Season completed";type.textContent="FINISH";detail.textContent="No further trips planned.";note.textContent=l.name;return;}
+    const away=match.away===state.club,from=M.club(state.club),to=M.club(match.home),a=p(from),b=p(to);
+    const same=a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])<.001;
     title.textContent=away?"Away fixture":"Home fixture";type.textContent=away?"AWAY":"HOME";
     detail.textContent=away?from.city+" → "+to.city:from.city+" - no away trip";
     const label=(c,point,kind)=>{
       if(!point)return;
-      map.append(svg("circle",{cx:point[0],cy:point[1],r:7,class:"map-"+kind}));
-      const right=point[0]<330, vertical=kind==="start"?-13:22;
-      map.append(svg("text",{x:point[0]+(right?9:-9),y:point[1]+vertical,"text-anchor":right?"start":"end",class:"map-city"},c.city));
+      const place=poland?POLAND_MAP.towns[c.id]?.[3]||c.city:c.city;
+      const center=box[0]+box[2]/2,right=point[0]<center;
+      map.append(svg("circle",{cx:point[0],cy:point[1],r:7*scale,class:"map-"+kind,style:"stroke-width:"+(2*scale)+"px"}));
+      map.append(svg("text",{x:point[0]+(right?9:-9)*scale,y:point[1]+(kind==="start"?-13:22)*scale,"text-anchor":right?"start":"end",class:"map-city",style:textStyle},place));
     };
-    if(known){
-      if(away&&(a[0]!==b[0]||a[1]!==b[1]))map.append(svg("path",{d:"M"+a.join(",")+" Q"+((a[0]+b[0])/2)+","+((a[1]+b[1])/2-22)+" "+b.join(","),class:"map-route"}));
-      if(away)label(from,a,"start");label(to,b,"end");
-      note.textContent="Approximate Latvian town centres - not a road map or specific venue";
+    if(a&&b){
+      if(away&&!same){
+        const lift=Math.min(22*scale,Math.hypot(a[0]-b[0],a[1]-b[1])*.28);
+        map.append(svg("path",{d:"M"+a.join(",")+" Q"+((a[0]+b[0])/2)+","+((a[1]+b[1])/2-lift)+" "+b.join(","),class:"map-route",style:"stroke-width:"+(4*scale)+"px;stroke-dasharray:"+(10*scale)+" "+(6*scale)}));
+        label(from,a,"start");
+      }
+      label(to,b,"end");
+      note.textContent=(poland?"Poland":latvia?"Latvia":l.country)+(zoom?" · regional view":"")+" - approximate town centres, not a road route or stadium"+(away&&same?" · same town":"");
     }else{
-      // The neutral diagram is a pair of labelled locations, never a false geographic map.
-      $("travel-outline").setAttribute("d","");map.replaceChildren();
-      map.append(svg("text",{x:320,y:93,"text-anchor":"middle",class:"map-sea"},league().country.toUpperCase()+" - SCHEMATIC"));
-      if(away){map.append(svg("path",{d:"M110 190 H530",class:"map-route"}));label(from,[110,190],"start");label(to,[530,190],"end");}
-      else label(from,[320,190],"end");
-      note.textContent="Schematic locations - "+league().country+"; specific venue not provided.";
+      // Keep genuine geography visible even if a town is not confirmed.
+      if(away)label(from,a,"start");label(to,b,"end");
+      note.textContent="Only confirmed town centres shown; route unavailable.";
     }
     $("travel-map-title").textContent=title.textContent+": "+detail.textContent;
+  }
+  $("region-view").onclick=()=>{regionZoom=!regionZoom;renderTravel(M.nextMatch(state));};
+  function renderScene(){
+    const club=M.club(state.club),l=league(),bg=document.querySelector(".career-bg"),key=l.id+"|"+club.id;
+    if(bg.dataset.scene===key)return;
+    const scene=StadiumScenes.forClub(club,l);
+    bg.style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(scene.svg)+'")';
+    bg.dataset.scene=key;bg.dataset.sceneKind=scene.kind;bg.dataset.club=club.id;
+    $("scene-name").textContent=club.name;
+    $("scene-kind").textContent=scene.label+" · "+club.city;
   }
   function renderHero(){
     const match=M.nextMatch(state), round=M.nextRound(state), today=round&&round.day===state.day;
@@ -281,7 +304,7 @@
   function render(){
     $("career-shell").hidden=!hasCareer;
     if(!hasCareer)return;
-    renderCompetitions();renderHero();renderCalendar();renderTable();renderClub();
+    renderScene();renderCompetitions();renderHero();renderCalendar();renderTable();renderClub();
   }
   const tabs=[...document.querySelectorAll("[data-tab]")];
   const seasonSections=["career-calendar","competitions","team-statistics","career-table","fixture-list","player-statistics"];
@@ -325,6 +348,7 @@
     if(on)savedScroll=window.scrollY;
     viewingSurroundings=on;
     document.body.classList.toggle("surroundings-mode",on);
+    $("scene-caption").hidden=!on;
     sceneryToggle.setAttribute("aria-pressed",String(on));
     sceneryToggle.textContent=on?"Return to career":"View surroundings";
     sceneryToggle.title=on?"Show the career dashboard":"Show the full illustrated stadium surroundings";
