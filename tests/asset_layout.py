@@ -53,6 +53,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.locator("[data-arcade-back]").get_attribute("href")=="../"
         assert page.locator("#arcade-xp").count()==1
         assert page.locator("body").evaluate("el=>getComputedStyle(el).backgroundColor")=="rgb(22, 34, 29)"
+        assert "stadium-surroundings.svg" in page.locator(".career-bg").evaluate("el=>getComputedStyle(el).backgroundImage")
         page.get_by_role("tab",name="Competitions").click()
         assert page.locator("#competition-list button").count()==3
         page.locator("[data-league='pl-ekstraklasa-2026']").click()

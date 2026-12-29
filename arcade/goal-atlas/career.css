@@ -30,10 +30,10 @@ body{background:var(--base)}
 .career-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0 0 16px}.career-nav a{background:#1c2a22;border:1px solid #435749;border-radius:4px;padding:8px 4px;font-size:12px;font-weight:750;text-align:center;color:#d9bd87}.career-nav a:hover,.career-nav a:focus-visible{background:#314538;color:#f4ecda}#player-profile,#training-section,#career-calendar,#career-table{scroll-margin:18px}
 
 /* Matte Arcade surfaces and a discreet stadium illustration. */
-body{background:#16221d;isolation:isolate}.career-bg{position:fixed;inset:auto -12vw -17vh auto;width:85vw;height:auto;z-index:-1;pointer-events:none;opacity:.13}.career-bg path{fill:none;stroke:#435749;stroke-width:1.75;stroke-linejoin:round}.card{background:#24342b}.travel{background:#24342b}.player-avatar{background:#24342b}.notice{background:#24342b}.topbar{background:#16221d}.calendar-grid button{background:#1c2a22}
-@media(max-width:780px){.career-bg{width:128vw;right:-40vw;bottom:0}}
+body{background:#16221d;isolation:isolate}.card{background:#24342b}.travel{background:#24342b}.player-avatar{background:#24342b}.notice{background:#24342b}.topbar{background:#16221d}.calendar-grid button{background:#1c2a22}
 
-.card,.topbar,.live-dot{box-shadow:none}.player-avatar svg{filter:none}.career-bg{inset:auto 0 0 auto;max-width:100vw}@media(max-width:780px){.career-bg{width:100vw;right:0}}
+
+.card,.topbar,.live-dot{box-shadow:none}.player-avatar svg{filter:none}
 
 @media(max-width:620px){.player-record{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));}}
 
@@ -53,8 +53,12 @@ body{background:#16221d;isolation:isolate}.career-bg{position:fixed;inset:auto -
 .player-avatar{background:#24342b}.player-avatar svg{height:226px;width:auto;filter:none}
 .competition-list{display:grid;gap:9px;margin:12px 0}.competition-choice{display:grid;text-align:left;gap:5px;width:100%;padding:14px;border:1px solid #435749;border-radius:5px;background:#24342b;color:#f4ecda;cursor:pointer}
 .competition-choice strong{font-size:16px}.competition-choice span{font-size:12px;color:#aab8a7}.competition-choice[aria-pressed="true"]{border:2px solid #d9bd87;background:#314538}
-.career-bg{width:100vw;max-width:none;bottom:0;right:0;opacity:.40}.career-bg path{stroke:#435749;stroke-width:2}
+
 .training-head{border-top:0;padding-top:0}.card,.notice,.player-avatar,.topbar{box-shadow:none;background-image:none;backdrop-filter:none}
 @media(max-width:1050px){.topbar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"return tools" "center center";gap:12px;padding:14px 15px}.arcade-back{grid-area:return;font-size:.85rem}.header-tools{grid-area:tools;gap:8px}.arcade-center{grid-area:center;width:100%;justify-content:space-between;gap:12px}.topbar .career-nav{justify-content:flex-start}.career-nav button{padding:9px 8px;font-size:.85rem}.header-tools .back{font-size:12px}.header-tools .online-soon{font-size:10px}}
 @media(max-width:680px){.arcade-center{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}.arcade-center .brand{justify-self:center;font-size:1.06rem}.topbar .career-nav{width:100%;max-width:100%}.xp-badge{padding:5px 7px}.mode-tools{gap:6px;flex-wrap:wrap}.header-tools{gap:6px}.arcade-back{font-size:.8rem}}
-@media(max-width:780px){.dash{grid-template-columns:minmax(0,1fr)}.player-avatar svg{height:210px}.career-bg{width:120vw;right:-20vw}.topbar .career-nav{max-width:100%}}
+@media(max-width:780px){.dash{grid-template-columns:minmax(0,1fr)}.player-avatar svg{height:210px}.topbar .career-nav{max-width:100%}}
+
+/* Goal Atlas stadium district - original vector landscape, shared Arcade palette. */
+.career-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background: url("assets/stadium-surroundings.svg") center bottom / cover no-repeat;opacity:.76}
+@media(max-width:780px){.career-bg{background-position:66% bottom;opacity:.65}}
