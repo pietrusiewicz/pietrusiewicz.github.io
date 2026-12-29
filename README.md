@@ -8,6 +8,11 @@ A static portfolio for infrastructure, systems administration and personal proje
 
 ![Portfolio overview: the lake scene, interactions and project catalogue](docs/portfolio-overview.svg)
 
+|   |   |
+| --- | --- |
+| [![Masurian landscape](docs/nav/landscape.svg)](https://pietrusiewicz.github.io/) | [![Beginner3D](docs/nav/beginner3d.svg)](https://beginner3d.duckdns.org/) |
+| [![Cloud Simulator](docs/nav/cloud.svg)](https://pietrusiewicz.github.io/cloud-simulator/) | [![Virsliga Maze 3D](docs/nav/virsliga.svg)](https://github.com/pietrusiewicz/virsliga-maze-3d) |
+
 ## Projects and pages
 
 | Page | Purpose |
