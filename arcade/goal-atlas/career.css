@@ -60,5 +60,5 @@ body{background:#16221d;isolation:isolate}.card{background:#24342b}.travel{backg
 @media(max-width:780px){.dash{grid-template-columns:minmax(0,1fr)}.player-avatar svg{height:210px}.topbar .career-nav{max-width:100%}}
 
 /* Goal Atlas stadium district - original vector landscape, shared Arcade palette. */
-.career-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background: url("assets/stadium-surroundings.svg") center bottom / cover no-repeat;opacity:.76}
-@media(max-width:780px){.career-bg{background-position:66% bottom;opacity:.65}}
+.career-bg{position:fixed;inset:0;z-index:-1;pointer-events:none;background: url("assets/stadium-surroundings.svg") center bottom / cover no-repeat;opacity:.94}
+@media(max-width:780px){.career-bg{background-position:66% bottom;opacity:.86}}

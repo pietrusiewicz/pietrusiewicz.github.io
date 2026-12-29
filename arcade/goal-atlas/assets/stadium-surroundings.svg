@@ -1,23 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
 <title>Illustrative stadium surroundings at dusk</title>
 <desc>Original stylized stadium vicinity, trees, roads, parking and low buildings. Not a depiction of a specific surveyed venue.</desc>
-<defs><g id="tree"><ellipse cx="9" cy="3" rx="31" ry="12" fill="#192b24"/><path d="M-4-37H4V10H-4Z" fill="#4a5140"/><path d="M0-78-23-40H-13L-33-10H33L13-40H23Z" fill="#2b4838"/><path d="M0-78 3-10H33L13-40H23Z" fill="#20362b"/><path d="M0-65-17-40H-8L-23-17H2Z" fill="#365340"/></g></defs>
+<defs><g id="tree"><ellipse cx="9" cy="3" rx="31" ry="12" fill="#192b24"/><path d="M-4-37H4V10H-4Z" fill="#4a5140"/><path d="M0-78-23-40H-13L-33-10H33L13-40H23Z" fill="#3a5942"/><path d="M0-78 3-10H33L13-40H23Z" fill="#20362b"/><path d="M0-65-17-40H-8L-23-17H2Z" fill="#496a4c"/></g></defs>
 <path fill="#16221d" d="M0 0h1600v1000H0z"/>
 <!-- layered distant hills and late sky -->
 <path fill="#1e3028" d="M0 235 95 190 190 217 292 160 400 205 526 137 620 195 747 145 860 205 972 163 1120 218 1240 152 1340 196 1465 149 1600 220V1000H0Z"/>
-<path fill="#273c30" d="M0 281 140 241 229 263 381 217 539 280 670 242 837 279 981 232 1140 260 1268 218 1402 277 1510 229 1600 265V1000H0Z"/>
-<path fill="#2b4132" d="M0 358Q330 277 640 329T1280 320L1600 357V1000H0Z"/>
+<path fill="#31493a" d="M0 281 140 241 229 263 381 217 539 280 670 242 837 279 981 232 1140 260 1268 218 1402 277 1510 229 1600 265V1000H0Z"/>
+<path fill="#364f3d" d="M0 358Q330 277 640 329T1280 320L1600 357V1000H0Z"/>
 <!-- broad parcels, pathways and approach road -->
-<path fill="#324938" d="M0 438 485 340 810 470 438 668 0 729Z"/>
-<path fill="#2a3c31" d="M0 740 488 622 730 678 610 1000H0Z"/>
-<path fill="#465447" d="M0 829 277 762 598 647 816 568 1003 603 1340 666 1600 681V769L1329 749 961 681 821 654 620 739 299 856 0 931Z"/>
-<path fill="none" stroke="#697563" stroke-width="5" d="M0 843 282 773 602 658 820 579 1000 614 1337 677 1600 692M0 917 295 843 615 727 820 641 965 667 1333 736 1600 757"/>
-<path fill="none" stroke="#9e9c79" stroke-width="3" stroke-dasharray="27 21" d="M0 881 286 809 610 692 819 610 980 642 1336 707 1600 724"/>
+<path fill="#405b45" d="M0 438 485 340 810 470 438 668 0 729Z"/>
+<path fill="#344c3a" d="M0 740 488 622 730 678 610 1000H0Z"/>
+<path fill="#647365" d="M0 829 277 762 598 647 816 568 1003 603 1340 666 1600 681V769L1329 749 961 681 821 654 620 739 299 856 0 931Z"/>
+<path fill="none" stroke="#8a947e" stroke-width="5" d="M0 843 282 773 602 658 820 579 1000 614 1337 677 1600 692M0 917 295 843 615 727 820 641 965 667 1333 736 1600 757"/>
+<path fill="none" stroke="#c3ba91" stroke-width="3" stroke-dasharray="27 21" d="M0 881 286 809 610 692 819 610 980 642 1336 707 1600 724"/>
 <!-- stadium grounds and rectangular stand complex -->
 <path d="M565 352 1194 239 1483 528 815 667Z" fill="#21352c" stroke="#536657" stroke-width="4"/>
-<path d="M620 356 1203 274 1406 502 825 602Z" fill="#354a3c"/>
+<path d="M620 356 1203 274 1406 502 825 602Z" fill="#455a47"/>
 <path d="M700 369 1165 300 1359 476 853 554Z" fill="#456048"/>
-<path d="M718 381 1165 315 1333 473 856 540Z" fill="#405d45" stroke="#8f9d83" stroke-width="3"/>
+<path d="M718 381 1165 315 1333 473 856 540Z" fill="#4d6c4e" stroke="#8f9d83" stroke-width="3"/>
 <path d="M950 348 1094 508M718 381 856 540M1165 315 1333 473" stroke="#8f9d83" stroke-width="2" fill="none"/>
 <ellipse cx="1022" cy="427" rx="41" ry="23" transform="rotate(-8 1022 427)" stroke="#8f9d83" fill="none" stroke-width="2"/>
 <path d="M753 420 815 409 861 457 798 469M1252 396 1193 405 1244 462 1304 452" fill="none" stroke="#8f9d83" stroke-width="2"/>
@@ -27,13 +27,13 @@
 <path d="M620 356 1199 270 1165 300 700 369Z" fill="#4f6756"/>
 <path d="M624 349 1196 264M653 351 1172 275" stroke="#738477" stroke-width="2"/>
 <!-- near facade and rows -->
-<path d="M825 602 1406 502 1406 554 825 654Z" fill="#30473a" stroke="#405547" stroke-width="2"/>
-<path d="M853 554 1359 476 1406 502 825 602Z" fill="#738072"/>
+<path d="M825 602 1406 502 1406 554 825 654Z" fill="#455d4a" stroke="#405547" stroke-width="2"/>
+<path d="M853 554 1359 476 1406 502 825 602Z" fill="#8b9784"/>
 <path d="M845 576 1376 490M835 588 1392 499" stroke="#4d6554" stroke-width="5"/>
 <path d="M848 616 1391 523" stroke="#596f5e" stroke-width="5"/>
 <path d="M871 619v21m69-33v21m69-33v21m69-33v21m69-33v21m69-33v21m69-33v21" stroke="#20362a" stroke-width="8"/>
 <!-- exterior walkways and low service structures -->
-<path d="M824 654 1407 554 1450 581 861 684Z" fill="#53634f"/>
+<path d="M824 654 1407 554 1450 581 861 684Z" fill="#687a61"/>
 <path d="M1433 578 1502 570 1538 600 1470 613Z" fill="#72806b"/>
 <path d="M1470 613 1538 600V635L1470 650Z" fill="#394f42"/>
 <path d="M1433 578 1470 613V650L1433 612Z" fill="#293d31"/>
@@ -53,7 +53,7 @@
 <path d="M359 577 429 515 494 550 557 586 429 625Z" fill="#586b58"/>
 <path d="M446 625 464 620V657L446 662Z" fill="#71806b"/>
 <!-- parking area at front of stadium -->
-<path d="M912 683 1400 775 1372 927 881 836Z" fill="#3c4d42" stroke="#697768" stroke-width="3"/>
+<path d="M912 683 1400 775 1372 927 881 836Z" fill="#506454" stroke="#697768" stroke-width="3"/>
 <path d="M940 711 1385 794M910 797 1360 882" stroke="#6d7b69" stroke-width="3"/>
 <path d="M971 718 962 765M1020 727 1011 774M1069 736 1060 783M1118 745 1109 792M1167 754 1158 801M1216 764 1207 811M1265 774 1256 821M1314 783 1305 830M1363 792 1354 839M938 805 930 846M987 814 979 855M1036 823 1028 864M1085 832 1077 873M1134 841 1126 882M1183 850 1175 891M1232 859 1224 900M1281 868 1273 909M1330 877 1322 918" stroke="#74806c" stroke-width="2" fill="none"/>
 <g transform="translate(1045 696) skewY(8)"><rect x="-13" y="-25" width="26" height="51" rx="7" fill="#192721"/><rect x="-11" y="-24" width="22" height="45" rx="5" fill="#69796d"/><path d="M-9-13H9V-3H-9ZM-8 9H8V15H-8Z" fill="#2b443b"/></g><g transform="translate(1130 708) skewY(8)"><rect x="-13" y="-25" width="26" height="51" rx="7" fill="#192721"/><rect x="-11" y="-24" width="22" height="45" rx="5" fill="#9d9677"/><path d="M-9-13H9V-3H-9ZM-8 9H8V15H-8Z" fill="#2b443b"/></g><g transform="translate(1215 720) skewY(8)"><rect x="-13" y="-25" width="26" height="51" rx="7" fill="#192721"/><rect x="-11" y="-24" width="22" height="45" rx="5" fill="#657a6b"/><path d="M-9-13H9V-3H-9ZM-8 9H8V15H-8Z" fill="#2b443b"/></g><g transform="translate(1320 735) skewY(8)"><rect x="-13" y="-25" width="26" height="51" rx="7" fill="#192721"/><rect x="-11" y="-24" width="22" height="45" rx="5" fill="#94796a"/><path d="M-9-13H9V-3H-9ZM-8 9H8V15H-8Z" fill="#2b443b"/></g><g transform="translate(1049 786) skewY(8)"><rect x="-13" y="-25" width="26" height="51" rx="7" fill="#192721"/><rect x="-11" y="-24" width="22" height="45" rx="5" fill="#6e7466"/><path d="M-9-13H9V-3H-9ZM-8 9H8V15H-8Z" fill="#2b443b"/></g><g transform="translate(1245 812) skewY(8)"><rect x="-13" y="-25" width="26" height="51" rx="7" fill="#192721"/><rect x="-11" y="-24" width="22" height="45" rx="5" fill="#7c8a77"/><path d="M-9-13H9V-3H-9ZM-8 9H8V15H-8Z" fill="#2b443b"/></g><g transform="translate(1338 825) skewY(8)"><rect x="-13" y="-25" width="26" height="51" rx="7" fill="#192721"/><rect x="-11" y="-24" width="22" height="45" rx="5" fill="#b0a585"/><path d="M-9-13H9V-3H-9ZM-8 9H8V15H-8Z" fill="#2b443b"/></g>
