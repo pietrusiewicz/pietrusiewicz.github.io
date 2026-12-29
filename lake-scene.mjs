@@ -68,6 +68,12 @@ export function createLakeScene({picker,credits,ridges,reedEngine,birdEngine,res
       if (svg.localName !== "svg") throw Error("SVG");
       ridges.style.background = "";
       svg.dataset.lake = lake;
+      // Preserve source SVG metadata without showing native hover tooltips in the landscape.
+      const title = svg.querySelector(":scope > title");
+      if (title) svg.setAttribute("aria-label", title.textContent.trim());
+      svg.querySelectorAll("title").forEach(node => node.remove());
+      svg.querySelectorAll("[title]").forEach(node => node.removeAttribute("title"));
+      svg.removeAttribute("title");
       ridges.replaceChildren(svg);
       animateLake(svg, lake);
     } catch {
