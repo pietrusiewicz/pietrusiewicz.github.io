@@ -62,12 +62,12 @@
   }
   // Open-play control in world metres. Keep the ball within kicking distance,
   // and let a closing defender win possession on contact.
-  function dribbleStep(layout,ball,defender,move,dt){
+  function dribbleStep(layout,ball,defender,move,dt,pressing=true){
     const t=clamp(dt,0,.06), x=clamp(ball.x+move.x*t*3.1,-4.8,4.8), z=clamp(ball.z+move.z*t*3.1,layout.origin.z-1.6,6);
     const dx=x-defender.x,dz=z-defender.z, distance=Math.hypot(dx,dz);
-    const step=Math.min(distance,t*1.35);
+    const step=pressing?Math.min(distance,t*1.35):0;
     const next={x:defender.x+dx/(distance||1)*step,z:defender.z+dz/(distance||1)*step};
-    return {ball:{x,z},defender:next,tackled:Math.hypot(x-next.x,z-next.z)<.65};
+    return {ball:{x,z},defender:next,tackled:pressing&&Math.hypot(x-next.x,z-next.z)<.65};
   }
   function collisionFraction(from,to,defender){
     if(!defender||Math.abs(to.z-from.z)<1e-8)return null;

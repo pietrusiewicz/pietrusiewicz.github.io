@@ -170,11 +170,13 @@
       <div class="pk-score"><b id="pk-score"></b><div id="pk-dots"></div></div>
       <button id="pk-leave">Menu</button>
     </div>
+    <div id="pk-simulation" hidden role="group" aria-label="Match simulation controls"><button id="pk-pause">Pause</button><label>Speed <select id="pk-speed"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select></label><button id="pk-request" disabled>Call for ball</button></div>
     <div id="pk-controls" role="group" aria-label="Shot controls">
       <button id="pk-mouse" type="button" aria-pressed="false">Mouse</button>
       <button id="pk-buttons" type="button" aria-pressed="true">Keyboard / Buttons</button>
     </div>
     <div id="pk-feedback" role="status"></div>
+    <button id="pk-start-action" type="button" hidden>Start chance <small>Click, tap or press Enter</small></button>
     <div id="pk-movement" hidden role="group" aria-label="Move player"><button data-move="KeyW" aria-label="Forward">↑</button><button data-move="KeyA" aria-label="Left">←</button><button data-move="KeyS" aria-label="Back">↓</button><button data-move="KeyD" aria-label="Right">→</button></div>
     <div class="pk-bottom">
       <div class="pk-console">

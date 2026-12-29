@@ -2,25 +2,86 @@
   "use strict";
   const M=window.CareerModel, $=id=>document.getElementById(id);
   const KEY="virsliga-career-v1", ARCHIVE="goal-atlas-competition-save:";
-  let state;
-  try {state=M.restore(JSON.parse(localStorage.getItem(KEY)));} catch {state=M.fresh();}
+  let state=M.fresh(), hasCareer=false;
+  const validSave=raw=>raw?.version===1&&typeof raw.club==="string"&&!!M.club(raw.club);
+  try {
+    const raw=JSON.parse(localStorage.getItem(KEY));
+    if(validSave(raw)){state=M.restore(raw);hasCareer=true;}
+  } catch { /* No usable active save: start with an explicit club choice. */ }
   let selected=state.day, shown=new Date(state.day+"T00:00:00Z");
   let notice="";
   const dateText=(day,options={day:"numeric",month:"long",year:"numeric"}) => new Intl.DateTimeFormat("en-GB",{...options,timeZone:"UTC"}).format(new Date(day+"T00:00:00Z"));
   const text=(tag,content,cls)=>{let e=document.createElement(tag);e.textContent=content;if(cls)e.className=cls;return e;};
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch{return false;}}
   const league=()=>M.competition(state);
+  let setupMode=null, setupArchive=null;
+  function readArchive(id){
+    const raw=JSON.parse(localStorage.getItem(ARCHIVE+id));
+    if(!validSave(raw))return null;
+    const restored=M.restore(raw);
+    return restored.competition===id?restored:null;
+  }
+  function commitCareer(next,message){
+    try{
+      if(hasCareer&&next.competition!==state.competition)localStorage.setItem(ARCHIVE+state.competition,JSON.stringify(state));
+      localStorage.setItem(KEY,JSON.stringify(next));
+    }catch{
+      if(hasCareer){$("setup-error").textContent="Unable to save. Your current career is unchanged.";return false;}
+      message="Career started for this session. Browser storage unavailable.";
+    }
+    state=next;hasCareer=true;
+    if($("career-setup").open)$("career-setup").close();
+    setupMode=null;
+    moveToDate();notice=message;showTab("hub",true);render();return true;
+  }
+  function fillSetupClubs(){
+    const id=$("setup-league").value, select=$("career-club");
+    setupArchive=null;
+    if(setupMode==="first"){
+      try{setupArchive=readArchive(id);}catch{ /* no accessible archive */ }
+    }
+    select.replaceChildren();
+    if(setupArchive){
+      const c=M.club(setupArchive.club), opt=text("option",c.name);opt.value=c.id;select.append(opt);
+      select.disabled=true;$("start-career").textContent="Resume career";
+      $("setup-note").textContent="A saved season already exists for this league.";
+    }else{
+      const opt=text("option","Choose a club");opt.value="";opt.disabled=true;opt.selected=true;select.append(opt);
+      for(const c of M.clubsFor(id)){const item=text("option",c.name);item.value=c.id;select.append(item);}
+      select.disabled=false;$("start-career").textContent="Start career";
+      $("setup-note").textContent="Your club is locked for the season.";
+    }
+    $("setup-error").textContent="";
+  }
+  function openSetup(mode,id){
+    setupMode=mode;const l=$("setup-league");l.replaceChildren();
+    for(const c of M.competitions){const opt=text("option",c.name+" - "+c.country+" - "+c.season);opt.value=c.id;l.append(opt);}
+    l.value=id;l.disabled=mode!=="first";
+    $("setup-title").textContent=mode==="reset"?"Start a new season":"New career";
+    $("setup-description").textContent=mode==="reset"?"Choose a club to replace this season. Other leagues are unchanged.":"Choose a league and club before starting the season.";
+    $("cancel-setup").hidden=mode==="first";
+    fillSetupClubs();$("career-setup").showModal();
+  }
   function switchCompetition(id){
     if(id===state.competition)return;
     try{
-      localStorage.setItem(ARCHIVE+state.competition,JSON.stringify(state));
-      const stored=localStorage.getItem(ARCHIVE+id);
-      let next=stored?M.restore(JSON.parse(stored)):M.editProfile(M.fresh(undefined,id),state.player);
-      if(next.competition!==id)next=M.editProfile(M.fresh(undefined,id),state.player);
-      localStorage.setItem(KEY,JSON.stringify(next));
-      state=next;moveToDate();notice="Season loaded. Previous league progress saved.";render();
+      const saved=readArchive(id);
+      if(saved){
+        if(!commitCareer(saved,"Season loaded. Previous league progress saved.")){notice="Unable to save. Your current career is unchanged.";renderHero();}
+      }else openSetup("switch",id);
     }catch{notice="Unable to switch without saving the current season.";renderHero();}
   }
+  $("setup-league").onchange=fillSetupClubs;
+  $("career-setup-form").onsubmit=e=>{
+    e.preventDefault();
+    const id=$("setup-league").value, club=$("career-club").value;
+    if(setupArchive){commitCareer(setupArchive,"Saved season loaded.");return;}
+    if(!M.clubsFor(id).some(c=>c.id===club))return;
+    const next=M.editProfile(M.fresh(club,id),state.player);
+    commitCareer(next,setupMode==="reset"?"New season started.":"Career started.");
+  };
+  $("cancel-setup").onclick=()=>{$("career-setup").close();setupMode=null;};
+  $("career-setup").addEventListener("cancel",e=>{if(setupMode==="first")e.preventDefault();else setupMode=null;});
   function moveToDate(){selected=state.day;shown=new Date(state.day+"T00:00:00Z");}
   function changeState(next,message){
     state=next;save();moveToDate();notice=message||"";render();
@@ -165,6 +226,7 @@
     else if(match)list.append(message("Scouting report", "Next fixture on "+dateText(match.day,{day:"numeric",month:"short"})+". Fictional schedule."));
     if(state.trainingDays.length)list.append(message("Training report",state.trainingDays.length+" session"+(state.trainingDays.length===1?"":"s")+" recorded. Open penalty practice separately to improve your controls."));
     if(!M.nextRound(state))list.append(message("End-of-season review","All league rounds resolved. "));
+    renderOverview();
   }
   function renderCompetitions(){
     const list=$("competition-list");list.replaceChildren();
@@ -179,36 +241,98 @@
     $("table-league").textContent=l.name.toUpperCase();
     $("competition-source").href=l.source;$("competition-source").textContent=l.sourceLabel;
     $("career-path").hidden=l.id!==M.DEFAULT;
-    const select=$("career-club");
-    if(select.dataset.league!==l.id){
-      select.replaceChildren();for(const c of M.clubsFor(state)){const opt=text("option",c.name);opt.value=c.id;select.append(opt);}
-      select.dataset.league=l.id;
+    $("career-club-name").textContent=M.club(state.club).name;
+  }
+  function recordList(target,entries){
+    target.replaceChildren();
+    for(const [label,value] of entries){const item=text("div","");item.append(text("dt",label),text("dd",String(value)));target.append(item);}
+  }
+  function renderOverview(){
+    const rows=M.standings(state), mine=rows.find(c=>c.id===state.club), rank=rows.indexOf(mine)+1;
+    const player=M.playerStats(state), match=M.nextMatch(state);
+    const date=match?dateText(match.day,{day:"numeric",month:"short"}):"Season complete";
+    const table=rank+" / "+rows.length+" clubs · "+mine.pts+" pts";
+    const record=mine.w+"W "+mine.d+"D "+mine.l+"L";
+    $("hub-player").textContent=state.player.name+" · #"+state.player.number;
+    $("hub-training").textContent=state.trainingDays.length+" sessions recorded";
+    $("hub-calendar").textContent=date;
+    $("hub-table").textContent=table;
+    $("season-calendar").textContent=date;
+    $("season-leagues").textContent=M.competitions.length+" competitions";
+    $("season-team").textContent=record;
+    $("season-table").textContent=table;
+    $("season-fixtures").textContent=mine.p+" / "+M.matchesPerClub(state)+" played";
+    $("season-player").textContent=player.appearances+" appearances · "+player.goals+" goals";
+    $("team-stats-title").textContent=M.club(state.club).name;
+    recordList($("team-record"),[["Played",mine.p],["Wins",mine.w],["Draws",mine.d],["Losses",mine.l],["Goals for",mine.gf],["Goals against",mine.ga],["Goal difference",mine.gf-mine.ga],["Points",mine.pts]]);
+    recordList($("player-stats-record"),[["Appearances",player.appearances],["Goals",player.goals],["Assists",player.assists],["Average rating",player.rating===null?"-":player.rating.toFixed(1)],["Training sessions",state.trainingDays.length]]);
+    const fixtureRows=$("fixture-rows");fixtureRows.replaceChildren();
+    for(const round of M.roundsFor(state)){
+      const m=round.matches.find(x=>x.home===state.club||x.away===state.club);
+      if(!m)continue;
+      const home=m.home===state.club, result=state.results[m.id], tr=document.createElement("tr");
+      if(match?.id===m.id)tr.classList.add("next-row");
+      const score=result?(home?result.homeGoals+"-"+result.awayGoals:result.awayGoals+"-"+result.homeGoals):"Upcoming";
+      for(const value of [dateText(round.day,{day:"numeric",month:"short"}),M.club(home?m.away:m.home).name,home?"Home":"Away",score])tr.append(text("td",value));
+      fixtureRows.append(tr);
     }
+    $("fixture-count").textContent=mine.p+" / "+M.matchesPerClub(state);
   }
   function render(){
-    renderCompetitions();$("career-club").value=state.club;renderHero();renderCalendar();renderTable();renderClub();
+    $("career-shell").hidden=!hasCareer;
+    if(!hasCareer)return;
+    renderCompetitions();renderHero();renderCalendar();renderTable();renderClub();
   }
   const tabs=[...document.querySelectorAll("[data-tab]")];
+  const seasonSections=["career-calendar","competitions","team-statistics","career-table","fixture-list","player-statistics"];
+  let activeSeasonDetail="career-calendar";
   function showTab(id,write=false){
-    if(!tabs.some(t=>t.dataset.tab===id))id="player-profile";
-    for(const t of tabs){const on=t.dataset.tab===id;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1;$(t.dataset.tab).hidden=!on;}
+    let top="hub";
+    if(["my-player","player-profile","training-section"].includes(id))top="my-player";
+    else if(id==="season"||seasonSections.includes(id)){
+      top="season";
+      if(seasonSections.includes(id))activeSeasonDetail=id;
+    }else id="hub";
+    for(const t of tabs){
+      const on=t.dataset.tab===top;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1;$(t.dataset.tab).hidden=!on;
+    }
+    for(const detail of seasonSections)$(detail).hidden=detail!==activeSeasonDetail;
+    for(const tile of document.querySelectorAll(".season-tiles [data-target]"))tile.setAttribute("aria-pressed",String(tile.dataset.target===activeSeasonDetail));
     if(write)history.replaceState(null,"","#"+id);
   }
   for(const [i,t] of tabs.entries()){
-    t.onclick=()=>showTab(t.dataset.tab,true);
+    t.onclick=()=>{setSurroundings(false);showTab(t.dataset.tab,true);};
     t.onkeydown=e=>{
       let n;if(e.key==="ArrowRight")n=(i+1)%tabs.length;else if(e.key==="ArrowLeft")n=(i+tabs.length-1)%tabs.length;else if(e.key==="Home")n=0;else if(e.key==="End")n=tabs.length-1;else return;
-      e.preventDefault();showTab(tabs[n].dataset.tab,true);tabs[n].focus();
+      e.preventDefault();setSurroundings(false);showTab(tabs[n].dataset.tab,true);tabs[n].focus();
     };
   }
-  window.addEventListener("hashchange",()=>showTab(location.hash.slice(1)));
+  for(const tile of document.querySelectorAll("[data-target]")){
+    tile.onclick=()=>{
+      setSurroundings(false);showTab(tile.dataset.target,true);
+      if(window.innerWidth<=780&&$(tile.dataset.target))requestAnimationFrame(()=>$(tile.dataset.target).scrollIntoView({block:"start"}));
+    };
+  }
+  window.addEventListener("hashchange",()=>{setSurroundings(false);showTab(location.hash.slice(1));});
   showTab(location.hash.slice(1));
-  $("career-club").onchange=e=>{
-    if(e.target.value===state.club)return;
-    const id=e.target.value;
-    if((state.day!==league().start||Object.keys(state.results).length||state.trainingDays.length)&&!window.confirm("Start a new career with this club? Your current career save will be replaced.")){e.target.value=state.club;return;}
-    changeState(M.editProfile(M.fresh(id,state.competition),state.player),"New career started.");
-  };
+  let viewingSurroundings=false, savedScroll=0;
+  const sceneryToggle=$("surroundings-toggle");
+  function resizeScenery(){
+    document.body.style.setProperty("--scenery-top",document.querySelector(".topbar").offsetHeight+"px");
+  }
+  function setSurroundings(on){
+    if(on===viewingSurroundings)return;
+    if(on)savedScroll=window.scrollY;
+    viewingSurroundings=on;
+    document.body.classList.toggle("surroundings-mode",on);
+    sceneryToggle.setAttribute("aria-pressed",String(on));
+    sceneryToggle.textContent=on?"Return to career":"View surroundings";
+    sceneryToggle.title=on?"Show the career dashboard":"Show the full illustrated stadium surroundings";
+    if(on){resizeScenery();window.scrollTo(0,0);}else window.scrollTo(0,savedScroll);
+  }
+  sceneryToggle.onclick=()=>setSurroundings(!viewingSurroundings);
+  window.addEventListener("resize",()=>{if(viewingSurroundings)resizeScenery();});
+  window.addEventListener("keydown",e=>{if(e.key==="Escape"&&viewingSurroundings){e.preventDefault();setSurroundings(false);sceneryToggle.focus();}});
   $("prev-month").onclick=()=>{shown=new Date(Date.UTC(shown.getUTCFullYear(),shown.getUTCMonth()-1,1));renderCalendar();};
   $("next-month").onclick=()=>{shown=new Date(Date.UTC(shown.getUTCFullYear(),shown.getUTCMonth()+1,1));renderCalendar();};
   $("today").onclick=()=>{moveToDate();renderCalendar();renderTraining();};
@@ -232,6 +356,7 @@
     state=next;notice=save()?"Training recorded.":"Browser storage unavailable. Training only recorded for this session.";
     renderHero();renderCalendar();renderClub();
   };
-  $("reset-career").onclick=()=>{if(window.confirm("Reset this competition career?"))changeState(M.editProfile(M.fresh(state.club,state.competition),state.player),"Career reset.");};
+  $("reset-career").onclick=()=>{if(window.confirm("Start a new career in this league? Continuing will replace its current season when you choose Start."))openSetup("reset",state.competition);};
   render();
+  if(!hasCareer)openSetup("first",M.DEFAULT);
 })();

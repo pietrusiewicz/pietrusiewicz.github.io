@@ -99,6 +99,7 @@ function penaltyView(canvas) {
     ctx.setTransform(ratio,0,0,ratio,0,0);
     mid=w/2; base=h*.456; unit=Math.min(w*.103,h*.087);
     near=Math.min(h*.155,w*.29);
+    if(layout.kind==="open"){cameraX=0;near=Math.min(near,w*.080);unit=Math.min(unit,near*.57);}
     camera=(11-cameraZ)*unit/(near-unit);
     eye=(h*.685-base)/(near-unit);
     horizon=base-eye*unit;
@@ -120,88 +121,218 @@ function penaltyView(canvas) {
     poly("#04172a55",p(-1),p(-.36),q(.26),q(-1));
     poly("#fff4d329",p(.3),p(1),q(1));
   }
-  function head(x,y,z,front) {
-    const [a,b]=project([x,y,z]),r=.135*scale(z);
-    ring("#ba7751",a,b,r,8);
-    poly("#774436",[a-r,b],[a,b-r],[a-r*.35,b+r*.86]);
-    poly("#251e29",[a-r,b],[a-r*.75,b-r],[a+r*.4,b-r*1.15],[a+r,b-r*.55],
-      [a+r*.89,b+r*.27],[a+r*.55,b+(front?-.46:.6)*r],[a-r*.69,b+(front?-.57:.55)*r]);
+  // Geometry below is visual only. All joints use the same metre coordinates
+  // as the pitch; the kick, plant and keeper anchors come from PenaltyModel.
+  const skin="#c88359", dark="#252321", ivory="#fff2d6";
+  const mixPoint=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+  const joint=(p,r,color)=>ring(color,...project(p),r*scale(p[2]),7);
+
+  // Local coordinates in head radii. Tilt follows the keeper's dive.
+  function head(center,front,tilt,turn=0) {
+    const r=scale(center[2])*.119;
+    ctx.save();
+    ctx.translate(...project(center));
+    ctx.rotate(tilt);
+    ctx.scale(r,r);
+    poly("#955638",[-1.02,-.04],[1.02,-.04],[.92,.38],[-.92,.38]);
+    poly(skin,[-.84,-.63],[.59,-.84],[.86,-.42],[.79,.51],[.38,.99],
+      [-.32,1],[-.78,.57]);
+    poly("#9f5739",[-.84,-.63],[-.4,-.23],[-.47,.56],[-.32,1],[-.78,.57]);
+    poly("#e4a176",[.57,-.59],[.86,-.42],[.79,.51],[.56,.19]);
+    const hair="#251e29";
+    if(front){
+      for(const side of [-1,1]){
+        const x=side*.38;
+        poly(hair,[x-.22,-.14],[x+.22,-.14],[x+.15,.01],[x-.16,.01]);
+        rect(hair,x-.09,.06,.18,.14);
+      }
+      poly("#995339",[0,.04],[.19,.47],[-.09,.43]);
+      poly("#663932",[-.26,.62],[.25,.62],[.17,.73],[-.17,.73]);
+      poly(hair,[-.9,.13],[-.94,-.77],[-.4,-1.15],[.55,-1.07],[.94,-.61],
+        [.83,.12],[.57,-.57],[-.14,-.38],[-.57,-.53]);
+    } else {
+      poly(hair,[-.84,.23],[-.95,-.61],[-.58,-1.03],[.36,-1.17],[.91,-.76],
+        [.87,.22],[.65+turn,.34],[.51+turn,.82],[-.47+turn,.8],[-.61+turn,.41]);
+      poly("#151523",[-.84,.23],[-.14,.36],[.65+turn,.34],[.51+turn,.82],[-.47+turn,.8]);
+    }
+    poly("#493842",[-.9,-.6],[-.52,-1.01],[.36,-1.1],[.77,-.8],[-.22,-.68]);
+    ctx.restore();
   }
+
+  // Draw a shaped shirt around the projected spine. The number and collar
+  // turn with the shoulders rather than staying upright during a dive.
+  function shirt(hips,neck,kit,number,front,yaw=0) {
+    const [x,y]=project(hips), [a,b]=project(neck);
+    const length=Math.hypot(a-x,b-y), size=scale(neck[2]);
+    const tilt=Math.atan2(a-x,y-b);
+    const trim=kit.secondary;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(tilt);
+    ctx.scale(size*(1-.22*Math.abs(Math.sin(yaw))),length/.57);
+    // Close the gap at the collar, including foreshortened diving poses.
+    poly(skin,[-.061,-.56],[-.056,-.68],[.056,-.68],[.061,-.56]);
+    poly("#774436",[-.061,-.56],[-.056,-.68],[.056,-.68],[0,-.565]);
+    poly(kit.primary,[-.19,.02],[-.17,-.16],[-.235,-.48],[-.202,-.535],
+      [-.077,-.58],[.077,-.58],[.202,-.535],[.235,-.48],[.17,-.16],[.19,.02]);
+    poly("#06152650",[-.235,-.48],[-.14,-.39],[-.09,-.09],[.09,.02],[-.19,.02],[-.17,-.16]);
+    poly("#fff9d82e",[.20,-.52],[.228,-.46],[.17,-.16],[.19,.02],[.13,-.05]);
+    poly("#08162933",[-.18,-.045],[.07,-.077],[.19,.02],[-.19,.02]);
+    for(const s of [-1,1]){
+      poly(trim,[.086*s,-.57],[.21*s,-.53],[.226*s,-.49],[.09*s,-.54]);
+    }
+    poly(trim,[-.105,-.574],[.105,-.574],[.066,-.507],[0,front?-.465:-.49],[-.066,-.507]);
+    poly(skin,[-.073,-.58],[.073,-.58],[.046,-.537],[0,-.52],[-.046,-.537]);
+    if(number!=null){
+      const offset=-.055*Math.sin(yaw);
+      // Keep dark club colours legible without replacing the kit palette.
+      const light=parseInt(kit.primary.slice(1,3),16)*.3+
+        parseInt(kit.primary.slice(3,5),16)*.59+parseInt(kit.primary.slice(5,7),16)*.11;
+      ctx.fillStyle=light<130?ivory:dark;
+      ctx.textAlign="center";
+      ctx.font="900 30px Arial";
+      ctx.scale(.009,.01);
+      ctx.fillText(String(number),offset/.009,-15,33);
+    }
+    ctx.restore();
+    head([neck[0]+.163*Math.sin(tilt),neck[1]+.163*Math.cos(tilt),neck[2]],
+      front,tilt*.78,Math.sin(yaw)*.22);
+  }
+
+  function arm(shoulder,elbow,wrist,kit,keeper=false) {
+    const cuff=mixPoint(shoulder,elbow,.62);
+    joint(shoulder,.081,kit.primary);
+    limb(shoulder,cuff,.087,.072,kit.primary);
+    limb(mixPoint(shoulder,cuff,.82),cuff,.076,.073,kit.secondary);
+    limb(cuff,elbow,.061,.05,keeper?kit.primary:skin);
+    joint(elbow,.05,keeper?kit.primary:skin);
+    limb(elbow,wrist,.054,.034,keeper?kit.primary:skin);
+    if(keeper){
+      limb(mixPoint(elbow,wrist,.72),wrist,.054,.062,dark);
+      joint(wrist,.093,"#effada");
+      joint([wrist[0]-.058,wrist[1]-.03,wrist[2]],.043,ivory);
+    } else {
+      joint([wrist[0],wrist[1]-.025,wrist[2]],.048,skin);
+    }
+  }
+
+  function boot(ankle,toe,color) {
+    // The projected foot can point straight into the camera. Give both
+    // endpoints volume, even when they project to the same pixel.
+    const [x,y]=project(ankle), [u,v]=project(toe), s=scale(ankle[2]);
+    const sole=.029*s, radius=.059*s;
+    line(dark,radius*1.86,[x,y+sole],[u,v+sole*.52]);
+    ring(dark,x,y+sole,radius*.92,7);
+    ring(dark,u,v+sole*.52,radius*.91,7);
+    limb(ankle,toe,.059,.049,color);
+    joint(ankle,.059,color);
+    joint(toe,.049,color);
+    poly("#fff5d57a",[x-radius*.74,y],[x,y-radius*.7],[u+radius*.52,v-radius*.22]);
+  }
+
+  function leg(upper,knee,ankle,toe,kit,shoe) {
+    const hem=mixPoint(upper,knee,.62);
+    const sock=mixPoint(knee,ankle,.13), calf=mixPoint(knee,ankle,.42);
+    limb(upper,hem,.117,.096,kit.secondary);
+    limb(mixPoint(upper,knee,.56),hem,.098,.097,kit.primary);
+    limb(hem,knee,.08,.066,skin);
+    joint(knee,.066,skin);
+    limb(knee,sock,.064,.062,skin);
+    limb(sock,calf,.07,.073,kit.primary);
+    limb(calf,ankle,.073,.042,kit.primary);
+    limb(sock,mixPoint(knee,ankle,.21),.071,.072,kit.secondary);
+    boot(ankle,toe,shoe);
+  }
+
   function striker(club,progress,flight,approach,walk,walkBlend,origin,heading,dribbling) {
     const pose=M.kickPose(progress,flight,w<h,approach,walk,walkBlend,origin,heading,dribbling);
     const [x,hip,z]=pose.hip, [leanX,leanZ]=pose.lean;
     const cs=Math.cos(pose.yaw), sn=Math.sin(pose.yaw);
     const pos=(dx,y,dz=0)=>[x+dx*cs+dz*sn,y,z-dx*sn+dz*cs];
-    const shoulderY=hip+.52, headY=hip+.79;
+    const neck=pos(leanX,hip+.575,leanZ);
     shadow(x,z,.49);
-    for(const side of [-1,1]) {
+    for(const side of [-1,1]){
       const foot=side===-1?pose.left:pose.right;
-      const upper=pos(.11*side,hip);
-      // A forward knee bend, independent of the planted shoe.
+      const upper=pos(.099*side,hip);
       const bend=.10+.28*Math.max(0,foot[1]-.075);
-      const knee=[(upper[0]+foot[0])*.5+.025*side,
-        (upper[1]+foot[1])*.5+.025,(upper[2]+foot[2])*.5+bend];
-      limb(upper,knee,.123,.089,club.secondary);
-      limb(knee,foot,.079,.049,club.primary);
-      ring("#ff9536",...project(foot),scale(foot[2])*.067,6);
-      const toeX=.07*Math.cos(pose.heading)+.12*Math.sin(pose.heading),toeZ=-.07*Math.sin(pose.heading)+.12*Math.cos(pose.heading);
-      limb(foot,[foot[0]+toeX,foot[1]-.045,foot[2]+toeZ],.073,.07,"#ff9536");
-      const shoulder=pos(.20*side+leanX,shoulderY,leanZ);
-      const elbow=pos(side*(.31+.20*pose.balance)+leanX,hip+.25,
-        leanZ-.20*pose.arm*side);
-      const hand=pos(side*(.34+.31*pose.balance)+leanX,hip+.11+.15*pose.balance,
-        leanZ-.35*pose.arm*side);
-      limb(shoulder,elbow,.091,.068,club.primary);
-      limb(elbow,hand,.067,.044,"#bb7754");
+      const knee=mixPoint(upper,foot,.5);
+      knee[0]+=.021*side+bend*Math.sin(pose.heading);
+      knee[1]+=.025;
+      knee[2]+=bend*Math.cos(pose.heading);
+      // Keep the original shoe-to-ball contact point for every heading.
+      const toeX=.07*Math.cos(pose.heading)+.12*Math.sin(pose.heading);
+      const toeZ=-.07*Math.sin(pose.heading)+.12*Math.cos(pose.heading);
+      leg(upper,knee,foot,[foot[0]+toeX,foot[1]-.045,foot[2]+toeZ],club,"#ff9536");
+      const swing=pose.arm*side;
+      const shoulder=pos(.20*side+leanX,hip+.485,leanZ);
+      const elbow=pos(side*(.3+.16*pose.balance)+leanX,hip+.21+.1*pose.balance,leanZ-.18*swing);
+      const hand=pos(side*(.345+.30*pose.balance)+leanX,hip-.025+.23*pose.balance+.13*Math.abs(swing),
+        leanZ+.085-.32*swing);
+      arm(shoulder,elbow,hand,club);
     }
-    limb(pos(0,hip-.075),pos(0,hip+.11),.223,.19,club.secondary);
-    limb(pos(0,hip),pos(leanX,shoulderY+.06,leanZ),.19,.265,club.primary);
-    limb(pos(leanX,shoulderY+.04,leanZ),pos(leanX,headY-.08,leanZ),.087,.077,"#ac6344");
-    head(x+leanX,headY,z+leanZ,false);
-    const [a,b]=project(pos(leanX*.4,hip+.18,leanZ*.45));
-    ctx.fillStyle=club.secondary; ctx.font="900 "+scale(z)*.29+"px Arial"; ctx.textAlign="center";
-    ctx.fillText(String(club.number||9),a,b);
+    limb(pos(0,hip-.077),pos(0,hip+.03),.203,.18,club.secondary);
+    shirt(pose.hip,neck,club,club.number||9,false,pose.yaw);
   }
+
+  const keeperKit={primary:"#ffac25",secondary:"#202335"};
   function goalie(plan,time,idle) {
     const k=M.keeper(plan,time), d=k.dive, z=11;
     const x=k.x+idle, {y,land}=k;
     const point=(a,b)=>[a,b,z];
     const neck=point(x+d*.45,y+.55-(.24+.26*land)*Math.abs(d));
+    const tilt=Math.atan2(neck[0]-x,neck[1]-y);
     shadow(x,z,.68);
     for(const side of [-1,1]){
       const knee=point(x+.29*side-.39*d,Math.max(.09,y-.4+.16*Math.abs(d)));
       const foot=point(x+.42*side-.81*d,.065+Math.abs(d)*(.35+side*.13)*(1-land));
-      limb(point(x+side*.11,y),knee,.123,.083,"#202335");
-      limb(knee,foot,.08,.05,"#ffac29");
-      ring("#172039",...project(foot),unit*.085);
-      const arm=point(neck[0]+side*.34+.13*d,neck[1]-.26+.3*Math.abs(d));
+      leg(point(x+side*.11,y),knee,foot,[foot[0]+side*.082,foot[1]-.025,z-.09],keeperKit,"#172039");
+      const shoulder=point(neck[0]+side*.19*Math.cos(tilt)-.07*Math.sin(tilt),
+        neck[1]-side*.19*Math.sin(tilt)-.07*Math.cos(tilt));
       const glove=point(k.handsX+idle+side*(.66-.56*Math.abs(d)),
                         k.handsY-.53*(1-Math.abs(d))+side*.14*Math.abs(d)*(1-land));
-      limb(point(neck[0]+side*.16,neck[1]-.06),arm,.098,.067,"#ffab25");
-      limb(arm,glove,.073,.048,"#ffac27");
-      ring("#effada",...project(glove),unit*.09);
+      const elbow=mixPoint(shoulder,glove,.5);
+      elbow[0]+=.07*side*(1-Math.abs(d));
+      elbow[1]-=.065;
+      arm(shoulder,elbow,glove,keeperKit,true);
     }
-    limb(point(x,y-.05),neck,.19,.26,"#ffac25");
-    head(neck[0]+d*.14,neck[1]+.17,z,true);
+    shirt(point(x,y),neck,keeperKit,null,true);
   }
+
+  // Only measure distance for the animation. Do not write to the simulation.
+  let previousDefender=null, stridePhase=0, strideWeight=0;
+  function defenderStride(p,now){
+    const previous=previousDefender;
+    previousDefender={x:p.x,z:p.z,now};
+    const dt=previous ? now-previous.now : 0;
+    const distance=previous ? Math.hypot(p.x-previous.x,p.z-previous.z) : 0;
+    if(dt<=0 || dt>.25 || distance>.5){
+      stridePhase=strideWeight=0;
+    } else {
+      stridePhase+=distance*6;
+      strideWeight=M.clamp(strideWeight+(distance>.0001?1:-1)*dt*10,0,1);
+    }
+    return Math.sin(stridePhase)*strideWeight;
+  }
+
   function fieldPlayer(p,kit,number,now,role,follow=0){
-    const {x,z}=p,bob=.025*Math.sin(now*8);
+    const {x,z}=p, front=role==="defender";
+    const step=front ? defenderStride(p,now) : 0;
+    const hip=.89+.017*Math.sin(now*6)+.02*Math.abs(step);
     const pos=(dx,y,dz=0)=>[x+dx,y,z+dz];
+    const kick=Math.sin(Math.min(1,follow)*Math.PI);
     shadow(x,z,.43);
     for(const side of [-1,1]){
-      const knee=pos(side*.13,.48+bob,side*.1);
-      const kicking=side===1&&follow>0, lift=kicking?.32*Math.sin(Math.min(1,follow)*Math.PI):0;
-      const foot=pos(side*.19,.07+lift,kicking?.3:side*.19);
-      limb(pos(side*.10,.90+bob),knee,.115,.08,kit.secondary);
-      limb(knee,foot,.074,.047,kit.primary);
-      limb(foot,pos(side*.19,.04+lift,(kicking?.3:side*.19)+.13),.06,.06,"#e7d4be");
-      const elbow=pos(side*.30,1.08+bob,-.04),hand=pos(side*.38,.86+bob,.02);
-      limb(pos(side*.20,1.42+bob),elbow,.083,.061,kit.primary);limb(elbow,hand,.061,.042,"#bb7754");
+      const stride=side*step, striking=side===1?kick:0;
+      const knee=pos(side*(front ? .20 : .14),.48+.07*Math.max(0,stride)+.12*striking,front ? -.15 : .1);
+      const foot=pos(side*(front?.23:.19),.07+.10*Math.max(0,stride)+.32*striking,
+        front ? -.18*stride : side*.19+.11*striking);
+      leg(pos(side*.10,hip),knee,foot,[foot[0]+.06*side,foot[1]-.03,foot[2]+(front?-.13:.13)],kit,"#e7d4be");
+      const elbow=pos(side*(.31+.12*kick),hip+.2,-.07+.15*stride);
+      const hand=pos(side*(.385+.21*kick),hip+.02+.1*Math.abs(step)+.29*kick,-.13+.28*stride);
+      arm(pos(side*.20,hip+.48),elbow,hand,kit);
     }
-    limb(pos(0,.84+bob),pos(0,1.04+bob),.20,.18,kit.secondary);
-    limb(pos(0,.94+bob),pos(0,1.47+bob),.18,.24,kit.primary);
-    head(x,1.70+bob,z,role==="defender");
-    const [a,b]=project(pos(0,1.18+bob));ctx.fillStyle=kit.secondary;ctx.font="900 "+Math.max(9,scale(z)*.25)+"px Arial";ctx.textAlign="center";ctx.fillText(number,a,b);
+    limb(pos(0,hip-.075),pos(0,hip+.04),.204,.18,kit.secondary);
+    shirt(pos(0,hip),pos(.022*step,hip+.57,front?-.07:.05),kit,number,front);
   }
   function render(state) {
     const {club,target,run,shot,flight,now,plan,approach,walk,walkBlend,heading=0,defender,opponent,passMode=false,incomingBall,ballOrigin=layout.origin}=state;
@@ -234,9 +365,9 @@ function penaltyView(canvas) {
     ring("#fffdf0",x,y,r,12);
     ring("#14243a",x,y,r*.4,5);
     for(let i=0;i<5;i++){
-      const angle=i*2*Math.PI/5+flight*14;
+      const angle=i*2*Math.PI/5+flight*14+(layout.kind==="open"?ballOrigin.x*5+ballOrigin.z*5:0);
       ring("#14243a",x+r*.78*Math.cos(angle),y+r*.78*Math.sin(angle),r*.21,5);
     }
   }
-  return {resize,render,targetAt:(x,y)=>M.aim((x-mid)/unit+cameraX,(base-y)/unit)};
+  return {resize,render,groundAt:(x,y)=>{const rect=canvas.getBoundingClientRect();const s=Math.max(.5,(y-rect.top-horizon)/eye);return {x:cameraX+(x-rect.left-mid)/s,z:cameraZ+near*camera/s-camera};},targetAt:(x,y)=>M.aim((x-mid)/unit+cameraX,(base-y)/unit)};
 }

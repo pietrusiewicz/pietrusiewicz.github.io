@@ -104,7 +104,7 @@
     const base=resultFor(m), times=[17,44,80];
     const homeGoals=times.slice(0,base.homeGoals).filter(t=>t<=minute).length;
     const awayGoals=times.slice(0,base.awayGoals).filter(t=>t+3<=minute).length;
-    return {homeGoals:homeGoals+Number(minute>=65&&goalContribution(outcome)&&s.club===m.home),awayGoals:awayGoals+Number(minute>=65&&goalContribution(outcome)&&s.club===m.away)};
+    return {homeGoals:homeGoals+Number(minute>=(m.minute??65)&&goalContribution(outcome)&&s.club===m.home),awayGoals:awayGoals+Number(minute>=(m.minute??65)&&goalContribution(outcome)&&s.club===m.away)};
   }
   function highlightScore(s,m,outcome){
     const base=resultFor(m);
