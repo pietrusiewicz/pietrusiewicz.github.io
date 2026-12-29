@@ -56,6 +56,17 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.locator("#career-club option").count()==18
         page.get_by_role("tab",name="Table",exact=True).click()
         assert page.locator("#league-table tr").count()==18
+        page.evaluate("localStorage.setItem('virsliga-career-v1', JSON.stringify({version:1,competition:'pl-ekstraklasa-2026',highlights:{m1:'Goal'},results:{m1:{}},trainingDays:['2026-07-14']}))")
+        page.goto(f"http://127.0.0.1:{server.server_port}/arcade/")
+        assert page.title()=="Beginner3D Arcade"
+        page.wait_for_function("document.querySelector('#arcade-xp')?.textContent === '17 XP'")
+        assert page.locator(".topbar > a.back-b3d").get_attribute("href")=="https://beginner3d.duckdns.org/"
+        assert page.locator(".card").count()==1
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        page.evaluate("localStorage.removeItem('virsliga-career-v1')")
+        page.locator(".card").get_by_role("link",name="Zagraj",exact=True).click()
+        page.wait_for_url("**/atlasgoal/career.html")
+        assert page.title()=="Goal Atlas"
         assert not errors,errors
         assert not failed,failed
         page.close()
