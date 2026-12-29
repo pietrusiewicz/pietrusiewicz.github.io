@@ -32,7 +32,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         page.locator("#karta").press("Enter")
         assert page.locator(".front").evaluate("el=>el.inert")
         assert page.locator(".project-card").count()==4
-        assert page.locator(".project-card").filter(has_text="Goal Atlas").get_attribute("href")=="https://pietrusiewicz.github.io/atlasgoal/"
+        assert page.locator(".project-card").filter(has_text="Goal Atlas").get_attribute("href")=="https://pietrusiewicz.github.io/arcade/goal-atlas/"
         page.locator("#karta").press("Enter")
         if mobile: page.touchscreen.tap(22,25)
         else: page.mouse.click(22,25)
@@ -48,8 +48,11 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
             picker.select_option(lake)
             page.wait_for_function("name=>{const img=document.querySelector('.credits img');return img.src.endsWith('/assets/lakes/'+name+'.jpg')&&img.complete&&img.naturalWidth>0}",arg=lake)
         page.goto(f"http://127.0.0.1:{server.server_port}/atlasgoal/")
-        page.wait_for_url("**/atlasgoal/career.html")
+        page.wait_for_url("**/arcade/goal-atlas/career.html")
         assert page.title()=="Goal Atlas"
+        assert page.locator("[data-arcade-back]").get_attribute("href")=="../"
+        assert page.locator("#arcade-xp").count()==1
+        assert page.locator("body").evaluate("el=>getComputedStyle(el).backgroundColor")=="rgb(22, 34, 29)"
         page.get_by_role("tab",name="Competitions").click()
         assert page.locator("#competition-list button").count()==3
         page.locator("[data-league='pl-ekstraklasa-2026']").click()
@@ -65,8 +68,14 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.evaluate("localStorage.removeItem('virsliga-career-v1')")
         page.locator(".card").get_by_role("link",name="Zagraj",exact=True).click()
-        page.wait_for_url("**/atlasgoal/career.html")
+        page.wait_for_url("**/arcade/goal-atlas/career.html")
         assert page.title()=="Goal Atlas"
+        page.get_by_role("link",name="Return to Arcade").click()
+        page.wait_for_url("**/arcade/")
+        assert page.title()=="Beginner3D Arcade"
+        page.goto(f"http://127.0.0.1:{server.server_port}/atlasgoal/career.html#competitions")
+        page.wait_for_url("**/arcade/goal-atlas/career.html#competitions")
+        assert page.locator("#competition-list button").count()==3
         assert not errors,errors
         assert not failed,failed
         page.close()

@@ -1,0 +1,10 @@
+Goal Atlas - release of the football game developed from Virsliga Maze 3D.
+Original Erasmus+ BIP educational context: Akademia Nauk Stosowanych w Elblągu and RTU Liepāja Academy. Independent project, not an official product or endorsement.
+Source: https://github.com/pietrusiewicz/beginner3d-arcade
+Original project: https://github.com/pietrusiewicz/virsliga-maze-3d
+Map boundary: Natural Earth public domain, https://www.naturalearthdata.com/about/terms-of-use/
+City coordinates: GeoNames, CC BY 4.0, https://www.geonames.org/lv/largest-cities-in-latvia.html ; https://creativecommons.org/licenses/by/4.0/
+The map is a stylized schematic, not a road navigation service.
+EU emblem and ANS Elbląg logo identify the original Erasmus+ programme: https://european-union.europa.eu/principles-countries-history/symbols/european-flag_en and https://ans-elblag.pl/logo-i-godlo-uczelni/
+
+Competition participants: Latvian Football Federation (https://lff.lv/zinas/18920/apstiprinati-dali-dali-3-ligas-dalibnieki/ and https://lff.lv/zinas/18768/apstiprinats-virsligas-cempionata-dalibnieku-saraksts/) and Ekstraklasa (https://ekstraklasa.org/tabela/2026-2027/). Fixtures and scores are fictional game simulations, not official results.

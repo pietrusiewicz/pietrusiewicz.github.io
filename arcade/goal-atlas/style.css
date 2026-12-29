@@ -1,0 +1,561 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: Arial, Helvetica, sans-serif;
+  user-select: none;
+  background: #16221d;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.screen.active {
+  display: flex;
+}
+
+#main-menu,
+#instructions-menu,
+#rules-menu {
+  background:#16221d;
+}
+
+.panel {
+  width: min(92vw, 520px);
+  padding: 34px 36px;
+  border: 2px solid #435749;
+  border-radius: 8px;
+  background: #24342b; color:#f4ecda;
+  box-shadow:none;
+  text-align: center;
+}
+
+.kicker {
+  margin-bottom: 10px;
+  color: #d9bd87;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.title {
+  color: #f4ecda;
+  margin-bottom: 12px;
+  font-size: 2.15rem;
+  line-height: 1.05;
+}
+
+.subtitle {
+  color: #aab8a7;
+  margin-bottom: 28px;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.info-list {
+  text-align: left;
+  margin: 0 auto 28px;
+  line-height: 1.65;
+  color: #aab8a7;
+  font-size: 1rem;
+  list-style: square;
+  padding-left: 22px;
+}
+
+.info-list li {
+  margin: 8px 0;
+}
+
+.difficulty-picker {
+  margin: 0 0 22px;
+  text-align: left;
+}
+
+.club-picker {
+  display: block;
+  margin: 0 0 22px;
+  text-align: left;
+}
+
+.club-picker span {
+  display: block;
+  margin-bottom: 8px;
+  color: #d9bd87;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.club-select {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1px solid #435749;
+  border-radius: 6px;
+  background: #1c2a22;
+  color: #f4ecda;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.club-select:focus {
+  outline: 2px solid #d9bd87;
+  border-color: #d9bd87;
+}
+
+.difficulty-btn {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #d9bd87;
+  border-radius: 6px;
+  background: #d9bd87;
+  color: #16221d;
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 850;
+  cursor: pointer;
+  box-shadow:none;
+}
+
+.difficulty-btn:hover {
+  background: #e6cc98;
+}
+
+.btn {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  margin: 10px 0;
+  padding: 13px 18px;
+  border: 1px solid #435749;
+  border-radius: 6px;
+  background: #1c2a22;
+  color: #f4ecda;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.16s ease, border-color 0.16s ease;
+}
+
+.btn:hover {
+  background: #314538;
+  border-color: #d9bd87;
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(1px);
+}
+
+.btn-primary {
+  background: #d9bd87;
+  border-color: #d9bd87;
+  color: #16221d;
+}
+
+.btn-primary:hover {
+  background: #e6cc98;
+}
+
+.btn-small {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 8px 13px;
+  background: #d9bd87;
+  border-color: #435749;
+  color: #16221d;
+  font-size: 0.9rem;
+}
+
+#game-screen {
+  background: #000;
+}
+
+#game-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  cursor: crosshair;
+}
+
+#crosshair {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: rgba(16, 120, 68, 0.62);
+  box-shadow:none;
+  pointer-events: none;
+}
+
+#lock-hint {
+  position: absolute;
+  bottom: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(90vw, 520px);
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.68);
+  color: #ffffff;
+  font-size: 1rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+#hud {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  color: #fff;
+  font-size: 1rem;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+#hud-quit {
+  pointer-events: auto;
+  margin-left: auto;
+}
+
+.hud-item {
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 6px;
+  background: #24342b;
+  white-space: nowrap;
+}
+
+.hud-button {
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hud-button:hover {
+  background: #314538;
+}
+
+.hud-item span {
+  margin-left: 4px;
+}
+
+#league-table {
+  position: absolute;
+  top: 64px;
+  left: 14px;
+  width: 210px;
+  padding: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
+  background: #24342b;
+  color: #ffffff;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.table-title {
+  margin-bottom: 8px;
+  color: #d9bd87;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.table-row {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 8px;
+  align-items: center;
+  min-height: 28px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 0.88rem;
+}
+
+.table-row span {
+  color: #d6e5d7;
+  font-weight: 900;
+}
+
+.table-row b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table-row em {
+  color: #d8c36a;
+  font-size: 0.76rem;
+  font-style: normal;
+}
+
+.table-row.leader b {
+  color: #ffffff;
+}
+
+.table-row.player-club {
+  background: rgba(143, 209, 79, 0.18);
+}
+
+.table-row.player-club b {
+  color: #d9bd87;
+}
+
+.table-row.player-club span {
+  color: #ffffff;
+}
+
+#game-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.58);
+}
+
+.hidden {
+  display: none !important;
+}
+
+.message-box {
+  width: min(88vw, 500px);
+  padding: 30px 34px;
+  border: 2px solid #e3c664;
+  border-radius: 8px;
+  background: #24342b;
+  box-shadow:none;
+  text-align: center;
+}
+
+#message-text {
+  font-size: 1.6rem;
+  line-height: 1.25;
+  color: #f4ecda;
+  font-weight: 900;
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 26px 22px;
+  }
+
+  .title {
+    font-size: 1.75rem;
+  }
+
+  #hud {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    font-size: 0.88rem;
+  }
+
+  #hud-quit {
+    margin-left: 0;
+  }
+
+  #league-table {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    width: min(55vw, 210px);
+    font-size: 0.82rem;
+  }
+}
+
+/* Touch controls are only visible for a touchscreen session. */
+#about-menu {
+  background:#16221d;
+}
+.panel { max-height: 96dvh; overflow-y: auto; }
+.project-partners { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; align-items:center; }
+.project-partners a { color:#d9bd87; text-decoration:none; padding:8px; border:1px solid #435749; border-radius:6px; font-size:.85rem; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:6px; }
+.project-partners img { height:32px; width:auto; max-width:110px; object-fit:contain; }
+.project-disclaimer { margin: 18px 0; color:#aab8a7; font-size:.78rem; line-height:1.45; }
+#game-canvas { touch-action:none; }
+#mobile-controls { display:none; position:absolute; inset:0; pointer-events:none; z-index:2; }
+#game-screen.touch-mode #mobile-controls { display:block; }
+#touch-joystick, #touch-sprint { pointer-events:auto; touch-action:none; position:absolute; }
+#touch-joystick {
+  left:max(16px,env(safe-area-inset-left)); bottom:max(22px,env(safe-area-inset-bottom));
+  width:clamp(94px,26vw,128px); aspect-ratio:1; border-radius:50%;
+  border:2px solid rgba(255,255,255,.55); background:rgba(5,25,17,.5);
+  display:grid; place-items:center;
+}
+#touch-knob { width:42%; aspect-ratio:1; border-radius:50%; border:2px solid #c5eeae; background:rgba(143,209,79,.75); pointer-events:none; }
+#touch-sprint {
+  right:max(22px,env(safe-area-inset-right)); bottom:max(124px,calc(env(safe-area-inset-bottom) + 108px));
+  border:2px solid rgba(255,255,255,.6); border-radius:50%;
+  width:76px; height:76px; background:rgba(4,22,15,.72); color:#fff; font:inherit; font-weight:800;
+}
+#touch-sprint[aria-pressed="true"] { background:#80bd45; color:#132a16; }
+.touch-tip { position:absolute; right:22px; bottom:210px; font-size:.72rem; color:white; text-shadow:0 1px 3px #000; }
+#game-message { pointer-events:none; z-index:3; }
+#game-screen.touch-mode #lock-hint { display:none; }
+#game-screen.touch-mode #hud { gap:4px; padding:6px; flex-wrap:wrap; max-width:100%; }
+#game-screen.touch-mode .hud-item { font-size:.75rem; min-height:28px; padding:4px 6px; }
+#game-screen.touch-mode #hud-quit { min-height:35px; margin-left:0; }
+#game-screen.touch-mode #league-table { top:auto; bottom:164px; left:12px; width:min(50vw,175px); padding:6px; }
+#game-screen.touch-mode .table-row { font-size:.73rem; gap:3px; grid-template-columns:16px 1fr auto; min-height:24px; }
+#game-screen.touch-mode .table-row em { font-size:.63rem; }
+@media (max-height:480px) {
+  #game-screen.touch-mode #league-table { display:none; }
+  #touch-sprint { bottom:100px; width:64px; height:64px; }
+  .touch-tip { display:none; }
+  .panel { padding:18px; }
+}
+
+.institution-name { font-size:1.55rem; line-height:32px; font-weight:900; letter-spacing:.1em; color:#d9bd87; }
+
+/* Away Days is a navigation map, while the actual 3D scene stays in Canvas. */
+#season-map-screen { background:#16221d; padding:12px; }
+.season-panel { width:min(940px,100%); max-height:96dvh; overflow:auto; background:#24342b; border:1px solid #435749; border-radius:14px; padding:24px; color:#f4ecda; }
+.season-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+.season-header .kicker { margin-bottom:5px; }
+.season-header h2 { font-size:clamp(1.7rem,5vw,2.7rem); line-height:1; margin:4px 0 8px; }
+.season-header p:not(.kicker) { font-size:.86rem;color:#aab8a7; }
+#season-summary { background:#24342b;color:#f4ecda;border-radius:8px;padding:12px;font-weight:800;font-size:.86rem; }
+.season-layout { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(230px,1fr); gap:18px; }
+.map-surface { border-radius:12px; background:#1c2a22; color:#f4ecda; padding:10px; align-self:start; }
+#latvia-map { display:block; width:100%; height:auto; overflow:visible; }
+.latvia-outline { fill:#d8c9a7; stroke:#f9e3b2; stroke-width:1.6; stroke-linejoin:round; }
+.journey-segment { fill:none; stroke:#745e4c; stroke-width:3; stroke-dasharray:6 5; stroke-linecap:round; opacity:.5; }
+.journey-segment.next { stroke:#bc543d; stroke-width:4; opacity:1; }
+.journey-segment.traveled { stroke:#337850; stroke-width:4; stroke-dasharray:none; opacity:1; }
+.stadium-marker { cursor:pointer; outline:none; }
+.stadium-marker .marker-ring { fill:transparent; stroke:transparent; stroke-width:2; }
+.stadium-marker.available .marker-ring,.stadium-marker.selected .marker-ring,.stadium-marker:focus-visible .marker-ring { stroke:#d9bd87; }
+.stadium-marker .marker-core { fill:#c8b692; stroke:#7b6952; stroke-width:2; }
+.stadium-marker.available .marker-core { fill:#d9bd87; stroke:#f9d797; }
+.stadium-marker.completed .marker-core { fill:#337850; stroke:#f8edc8; }
+.marker-number { fill:#372f23; font: bold 17px Arial,sans-serif;pointer-events:none; }
+.available .marker-number,.completed .marker-number { fill:white; }
+.city-label { font: bold 21px Arial,sans-serif; fill:#fff4db; paint-order:stroke; stroke:#213a3d; stroke-width:5px; stroke-linejoin:round; }
+.coach-marker { pointer-events:none; }
+.coach-marker rect { fill:#f9f0d7;stroke:#43342a;stroke-width:1.3; }
+.coach-marker circle { fill:#1b2926; }
+.coach-window { fill:#568191; }
+.map-key { display:flex;justify-content:center;flex-wrap:wrap;gap:12px;font-size:.75rem; }
+.map-attribution { font-size:.65rem; opacity:.75;text-align:center;margin:8px 0 0; }
+.season-details { display:flex; flex-direction:column; gap:12px; }
+#season-stops { display:grid; gap:8px; }
+.route-stop { -webkit-tap-highlight-color:transparent; display:grid; grid-template-columns:24px minmax(0,1fr) auto; gap:8px; align-items:center; text-align:left; border:1px solid #435749; background:#1c2a22; color:#f4ecda; padding:10px; border-radius:6px; cursor:pointer; font:inherit; }
+.route-stop span { display:grid; place-items:center; border-radius:50%; width:24px; height:24px; background:#435749; }
+.route-stop b { font-size:.78rem; }
+.route-stop small { font-size:.75rem; }
+.route-stop.selected { border-color:#d9bd87; box-shadow:0 0 0 1px #d9bd87; }
+.route-stop.available span { background:#d9bd87;color:#16221d; }
+.route-stop.completed span { background:#337850;color:white; }
+.route-stop.locked { color:#aab8a7; background:#1c2a22; }
+#route-info { min-height:32px; font-size:.83rem;color:#aab8a7;line-height:1.35; }
+#travel-button { margin:0; }
+#travel-button:disabled { opacity:.45;cursor:default;transform:none; }
+.season-bottom { display:flex;gap:8px; }
+.season-bottom button { margin:0; font-size:.8rem; }
+#svg-minimap { position:absolute; bottom:14px; right:14px; width:clamp(92px,10vw,140px); height:auto; max-height:140px; background:#071713b3; border:2px solid #f6f1dc66; border-radius:6px; pointer-events:none; overflow:hidden; }
+#game-screen.touch-mode #svg-minimap { width:clamp(78px,23vw,106px); bottom:12px;right:12px; }
+@media(max-width:680px){
+  .season-panel { padding:14px; }
+  .season-layout { grid-template-columns:1fr;gap:10px; }
+  .season-header { margin-bottom:10px; }
+  .season-header h2 {font-size:1.55rem;}
+  .route-stop {padding:7px;}
+  #season-stops {gap:5px;}
+  .map-surface {padding:6px;}
+}
+
+.map-key span:first-child { color:#d9bd87; }
+.map-key span:last-child { color:#99e6b9; }
+.route-stop.available small { color:#d9bd87; font-weight:bold; }
+.route-stop.completed small { color:#99e6b9; font-weight:bold; }
+.route-stop:hover, .route-stop:focus-visible { background:#314538; border-color:#d9bd87; }
+.season-panel { max-height:calc(100dvh - 24px); }
+@media (max-width:1100px) {
+  #hud { flex-wrap:wrap; gap:5px; padding:6px; font-size:.8rem; }
+  .hud-item { padding:5px; }
+  #league-table { top:auto; bottom:14px; }
+}
+@media (max-width:680px) {
+  #season-map-screen { padding:6px; }
+  .season-panel { max-height:calc(100dvh - 12px); padding:12px; }
+  .season-header { gap:8px; }
+  .season-header p:not(.kicker) { display:none; }
+  .season-header h2 { margin:0; }
+  .season-header .kicker { display:none; }
+  #season-summary { font-size:.78rem; padding:8px; }
+  .season-details { gap:8px; }
+  .route-stop { min-height:44px; }
+  .season-bottom button { padding:8px 4px; min-height:44px; }
+  .city-label { font-size:23px; }
+  .marker-number { font-size:20px; }
+}
+@media (max-height:480px) and (min-width:681px) {
+  .season-panel { padding:10px; }
+  .season-header { margin-bottom:6px; }
+  .season-header p { display:none; }
+  .season-header h2 { font-size:1.35rem; margin:0; }
+  .season-layout { grid-template-columns:1.25fr 1fr; gap:12px; }
+  .season-details, #season-stops { gap:4px; }
+  .route-stop { padding:4px; }
+  .season-details .btn { padding:6px; min-height:38px; }
+  #game-screen.touch-mode #svg-minimap { width:80px; }
+
+}
+
+/* Independent career dashboard entry; existing mode controls are unchanged. */
+.career-entry { text-align: center; text-decoration: none; background: #d9bd87; border-color: #d9bd87; color: #16221d; }
+.career-entry:hover { background: #d9bd87; border-color: #d9bd87; }
+
+/* Compact original main menu; game panels and HUD retain legacy styles. */
+#main-menu .panel{background:#24342b;color:#f4ecda;border-color:#435749;max-height:92dvh;overflow:auto}
+#main-menu .title,#main-menu .subtitle{color:#f4ecda}
+#main-menu .kicker{color:#d9bd87}
+#main-menu .btn{background:#1c2a22;color:#f4ecda;border:1px solid #435749;text-decoration:none}
+#main-menu .career-entry{display:block;background:#d9bd87;color:#16221d;border-color:#d9bd87}
+#main-menu .menu-extra{margin-top:8px;border:1px solid #435749;border-radius:6px;padding:3px 8px;text-align:left}
+#main-menu summary{cursor:pointer;padding:12px;color:#f4ecda;font-weight:700}
+#main-menu .club-picker{color:#f4ecda}
+#main-menu .menu-extra .btn{margin-top:5px}
+
+#main-menu .panel{position:relative}
+#main-menu #game-settings{position:absolute;right:9px;top:5px;border:0;margin:0;padding:0;z-index:2}
+#main-menu #game-settings summary{font-size:1.15rem;list-style:none;padding:9px 11px;text-align:right}#main-menu #game-settings summary::-webkit-details-marker{display:none}
+#main-menu #game-settings[open]{background:#24342b;border:1px solid #435749;border-radius:6px;padding:8px;width:min(290px,calc(100% - 18px));box-shadow:none}
+#main-menu #game-settings[open] summary{color:#d9bd87}
+
+#main-menu .online-soon{opacity:.55;cursor:not-allowed;margin-top:8px}#main-menu .online-soon small{font-weight:500;font-size:.75em;margin-left:.5em}
+
+/* Matte Arcade palette and a quiet geographic outline. */
+#main-menu{background:#16221d url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20624%20390'%3E%3Cpath%20d%3D'M460.26%2C350.0%20L456.68%2C349.37%20L446.66%2C345.31%20L438.19%2C339.27%20L433.13%2C331.29%20L424.37%2C320.33%20L418.62%2C314.73%20L409.59%2C307.72%20L394.52%2C293.42%20L389.05%2C290.14%20L362.28%2C283.9%20L352.6%2C281.05%20L343.7%2C264.86%20L340.81%2C255.46%20L336.43%2C253.78%20L331.64%2C255.76%20L326.43%2C257.65%20L314.38%2C268.65%20L310.47%2C270.23%20L303.0%2C270.36%20L285.53%2C272.79%20L277.58%2C268.78%20L263.77%2C264.38%20L256.28%2C263.69%20L249.64%2C263.79%20L220.19%2C259.48%20L214.81%2C264.2%20L209.38%2C265.05%20L204.1%2C257.76%20L197.55%2C255.69%20L190.32%2C258.16%20L177.16%2C258.45%20L161.54%2C256.15%20L141.66%2C254.36%20L138.72%2C255.13%20L116.65%2C264.8%20L111.2%2C266.28%20L87.26%2C282.64%20L68.28%2C297.92%20L66.08%2C273.48%20L67.25%2C224.62%20L70.06%2C200.4%20L83.22%2C186.29%20L89.81%2C175.31%20L93.65%2C160.64%20L94.81%2C147.08%20L97.47%2C135.87%20L116.52%2C103.71%20L131.62%2C100.24%20L152.04%2C91.32%20L174.87%2C83.88%20L179.28%2C93.34%20L181.52%2C100.56%20L209.02%2C126.86%20L216.01%2C135.7%20L226.65%2C165.98%20L252.12%2C181.34%20L272.14%2C176.5%20L280.84%2C169.04%20L296.88%2C155.3%20L304.04%2C145.24%20L305.5%2C135.54%20L302.65%2C94.1%20L298.31%2C76.14%20L299.8%2C64.95%20L302.62%2C65.52%20L309.43%2C60.13%20L331.82%2C50.11%20L336.29%2C49.67%20L341.4%2C47.61%20L355.51%2C40.0%20L360.04%2C44.05%20L363.82%2C48.65%20L365.91%2C48.71%20L366.93%2C46.99%20L366.65%2C44.04%20L367.63%2C41.93%20L371.69%2C43.1%20L388.03%2C55.61%20L394.31%2C58.54%20L398.6%2C59.36%20L403.75%2C65.21%20L417.69%2C69.14%20L419.4%2C72.18%20L420.47%2C75.95%20L433.52%2C91.84%20L439.38%2C99.82%20L450.97%2C107.15%20L455.96%2C108.89%20L476.24%2C101.42%20L481.9%2C98.82%20L486.58%2C98.78%20L491.34%2C102.71%20L502.2%2C107.94%20L512.06%2C109.6%20L513.85%2C109.26%20L522.17%2C109.79%20L525.1%2C111.85%20L527.04%2C121.99%20L536.52%2C129.96%20L545.29%2C136.59%20L547.53%2C139.64%20L548.21%2C145.54%20L547.65%2C152.43%20L546.54%2C156.0%20L542.88%2C160.11%20L539.67%2C170.52%20L539.23%2C180.43%20L534.16%2C197.57%20L535.31%2C197.88%20L545.94%2C194.79%20L548.94%2C196.56%20L551.27%2C200.34%20L552.02%2C211.1%20L555.5%2C215.93%20L559.05%2C223.49%20L560.17%2C229.37%20L566.93%2C236.38%20L567.47%2C240.9%20L571.6%2C256.93%20L573.19%2C266.15%20L573.92%2C273.29%20L571.89%2C282.36%20L570.09%2C288.49%20L567.97%2C288.12%20L561.9%2C289.73%20L552.31%2C297.13%20L538.04%2C314.54%20L534.36%2C318.4%20L530.63%2C331.67%20L529.73%2C333.02%20L521.43%2C332.4%20L519.16%2C332.09%20L510.83%2C332.35%20L492.69%2C328.91%20L485.66%2C331.19%20L476.44%2C344.6%20L472.86%2C346.58%20L462.15%2C348.43%20L460.26%2C350.0%20Z'%20fill%3D'none'%20stroke%3D'%23435749'%20stroke-width%3D'2'%20opacity%3D'.55'%2F%3E%3C%2Fsvg%3E") center / min(94vw,1100px) auto no-repeat}
+#main-menu .panel,#main-menu #game-settings[open]{box-shadow:none;backdrop-filter:none;background:#24342b}

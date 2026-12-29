@@ -12,7 +12,7 @@ Select a card to open each project.
 
 | 3D platform | Virtual lab | Erasmus+ game |
 | --- | --- | --- |
-| [![Beginner3D](docs/nav/beginner3d.svg)](https://beginner3d.duckdns.org/) | [![Cloud Simulator](docs/nav/cloud.svg)](https://pietrusiewicz.github.io/cloud-simulator/) | [![Goal Atlas](docs/nav/virsliga.svg)](https://pietrusiewicz.github.io/atlasgoal/) |
+| [![Beginner3D](docs/nav/beginner3d.svg)](https://beginner3d.duckdns.org/) | [![Cloud Simulator](docs/nav/cloud.svg)](https://pietrusiewicz.github.io/cloud-simulator/) | [![Goal Atlas](docs/nav/virsliga.svg)](https://pietrusiewicz.github.io/arcade/goal-atlas/) |
 
 ### Android applications
 
@@ -40,7 +40,7 @@ A selection from the [app catalogue](https://pietrusiewicz.github.io/aplikacje/)
 | [Home](https://pietrusiewicz.github.io/) | Interactive business card, technologies, certificates and project links |
 | [Beginner3D](https://beginner3d.duckdns.org/) | Platform for discovering, editing and preparing 3D models |
 | [Cloud Simulator](https://pietrusiewicz.github.io/cloud-simulator/) · [Repository](https://github.com/pietrusiewicz/cloud-simulator) | Local infrastructure and virtual-machine lab |
-| [Goal Atlas](https://pietrusiewicz.github.io/atlasgoal/) · [Arcade](https://github.com/pietrusiewicz/beginner3d-arcade) | Football career game developed from an Erasmus+ BIP project in Liepāja |
+| [Goal Atlas](https://pietrusiewicz.github.io/arcade/goal-atlas/) · [Arcade](https://github.com/pietrusiewicz/beginner3d-arcade) | Football career game developed from an Erasmus+ BIP project in Liepāja |
 | [App catalogue](https://pietrusiewicz.github.io/aplikacje/) | Android applications, screenshots and downloads |
 | [Project write-ups](https://pietrusiewicz.github.io/projekty.html) | Longer technical notes and projects |
 | [Knowledge base](https://pietrusiewicz.github.io/wiedza/) | Linux, monitoring and backup reference |
