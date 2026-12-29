@@ -127,8 +127,8 @@ function penaltyView(canvas) {
     poly("#251e29",[a-r,b],[a-r*.75,b-r],[a+r*.4,b-r*1.15],[a+r,b-r*.55],
       [a+r*.89,b+r*.27],[a+r*.55,b+(front?-.46:.6)*r],[a-r*.69,b+(front?-.57:.55)*r]);
   }
-  function striker(club,progress,flight,approach,walk,walkBlend,origin,heading) {
-    const pose=M.kickPose(progress,flight,w<h,approach,walk,walkBlend,origin,heading);
+  function striker(club,progress,flight,approach,walk,walkBlend,origin,heading,dribbling) {
+    const pose=M.kickPose(progress,flight,w<h,approach,walk,walkBlend,origin,heading,dribbling);
     const [x,hip,z]=pose.hip, [leanX,leanZ]=pose.lean;
     const cs=Math.cos(pose.yaw), sn=Math.sin(pose.yaw);
     const pos=(dx,y,dz=0)=>[x+dx*cs+dz*sn,y,z-dx*sn+dz*cs];
@@ -204,11 +204,11 @@ function penaltyView(canvas) {
     const [a,b]=project(pos(0,1.18+bob));ctx.fillStyle=kit.secondary;ctx.font="900 "+Math.max(9,scale(z)*.25)+"px Arial";ctx.textAlign="center";ctx.fillText(number,a,b);
   }
   function render(state) {
-    const {club,target,run,shot,flight,now,plan,approach,walk,walkBlend,heading=0,defender,opponent,passMode=false,incomingBall}=state;
+    const {club,target,run,shot,flight,now,plan,approach,walk,walkBlend,heading=0,defender,opponent,passMode=false,incomingBall,ballOrigin=layout.origin}=state;
     ctx.drawImage(scenery,0,0,w,h);
     const keeperTime=shot?(shot.kind==="pass"?(shot.follow?flight-shot.passDuration-shot.settle:-.2):flight):run*M.runTime-M.runTime;
     goalie(plan,keeperTime,run===0?.12*Math.sin(now*3):0);
-    const ball=shot?M.ball(shot,flight):incomingBall||{x:layout.origin.x,y:.11,z:layout.origin.z};
+    const ball=shot?M.ball(shot,flight):incomingBall||{x:ballOrigin.x,y:.11,z:ballOrigin.z};
     shadow(ball.x,ball.z,.145);
     if(layout.kind==="open"){
       if(defender)fieldPlayer(defender,opponent||{primary:"#a6afb7",secondary:"#252321"},"4",now,"defender");
@@ -220,7 +220,7 @@ function penaltyView(canvas) {
         const [tx,ty]=project([layout.receiver.x,1.95,layout.receiver.z]);ctx.fillStyle="#ffefd7";ctx.font="700 12px Arial";ctx.textAlign="center";ctx.fillText("PASS",tx,ty);
       }
     }
-    striker(club,run,flight,approach,walk,walkBlend,layout.origin,heading);
+    striker(club,run,flight,approach,walk,walkBlend,ballOrigin,heading,layout.kind==="open");
     if(!shot&&!passMode&&!incomingBall){
       const [x,y]=project([target.x,target.y,11]);
       const r=Math.max(10,unit*.21);

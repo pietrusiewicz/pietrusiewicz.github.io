@@ -99,7 +99,7 @@
     return games.findIndex(x=>x.id===m.id)%8===4?"penalty":"shot";
   }
   const goalContribution=outcome=>outcome==="Goal"||outcome==="Assist";
-  function validOutcome(s,m,outcome){return ["Goal","Miss","Saved"].includes(outcome)||(highlightKind(s,m)!=="penalty"&&["Assist","Pass completed","Intercepted","Missed pass","Blocked"].includes(outcome));}
+  function validOutcome(s,m,outcome){return ["Goal","Miss","Saved"].includes(outcome)||(highlightKind(s,m)!=="penalty"&&["Assist","Pass completed","Intercepted","Missed pass","Blocked","Tackled"].includes(outcome));}
   function scoreAt(s,m,minute,outcome){
     const base=resultFor(m), times=[17,44,80];
     const homeGoals=times.slice(0,base.homeGoals).filter(t=>t<=minute).length;
@@ -131,7 +131,7 @@
     const played=roundsFor(s).flatMap(r=>r.matches).filter(m=>s.results[m.id]&&(m.home===s.club||m.away===s.club));
     const goals=played.filter(m=>s.highlights[m.id]==="Goal").length;
     const assists=played.filter(m=>s.highlights[m.id]==="Assist").length;
-    const ratings=played.map(m=>({Goal:8,Assist:7.7,"Pass completed":6.8,Blocked:5.8,Intercepted:5.5,"Missed pass":5.5,Miss:5.5,Saved:5.5})[s.highlights[m.id]]??6);
+    const ratings=played.map(m=>({Goal:8,Assist:7.7,"Pass completed":6.8,Blocked:5.8,Intercepted:5.5,Tackled:5.5,"Missed pass":5.5,Miss:5.5,Saved:5.5})[s.highlights[m.id]]??6);
     return {appearances:played.length,goals,assists,rating:ratings.length?ratings.reduce((a,b)=>a+b,0)/ratings.length:null};
   }
   function complete(s,r){return r.matches.every(m=>Object.prototype.hasOwnProperty.call(s.results,m.id));}

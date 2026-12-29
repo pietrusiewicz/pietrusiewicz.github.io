@@ -113,3 +113,5 @@
 
 #penalties #pk-pass{display:block;width:100%;margin:0 0 7px;padding:4px 8px;font-size:12px;background:#1c2a22;color:#f4ecda;border-color:#435749;text-align:left}#penalties #pk-pass[aria-pressed="true"]{background:#d9bd87;color:#16221d;border-color:#d9bd87}#pk-pass[hidden]{display:none!important}
 #penalties[data-match-phase="receive"] #pk-feedback{font-size:clamp(16px,3vw,30px);top:17%;color:#d9bd87}
+
+#pk-movement:not([hidden]){position:absolute;left:12px;bottom:168px;z-index:5;display:grid;grid-template-columns:repeat(3,44px);gap:4px;touch-action:none}#pk-movement button{min-height:44px;background:#24342b;color:#f4ecda;border:1px solid #435749;font-size:20px}#pk-movement button:first-child{grid-column:2}#pk-movement button:nth-child(2){grid-column:1;grid-row:2}#pk-movement button:nth-child(3){grid-column:2;grid-row:2}#pk-movement button:nth-child(4){grid-column:3;grid-row:2}.overview #pk-movement{display:none}

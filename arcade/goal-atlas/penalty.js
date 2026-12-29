@@ -10,7 +10,7 @@
   let mouseMode=!touch.matches;
   const C=window.CareerModel, careerToken=new URLSearchParams(location.search).get("highlight"), KEY="virsliga-career-v1";
   let activeCareer=null, careerMinute=0, careerOutcome=null, visualTimeline=null;
-  let layout=M.layoutFor(null),passMode=false,heading=0,opponent=null;
+  let layout=M.layoutFor(null),passMode=false,heading=0,opponent=null,ballOrigin=layout.origin,defenderPosition=null;
   const introSeconds=10,outroSeconds=5;
   function readCareer(){try{return C.restore(JSON.parse(localStorage.getItem(KEY)));}catch{return C.fresh();}}
   function persistCareer(state){try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch{return false;}}
@@ -86,14 +86,14 @@
       dots.append(dot);
     }
   }
-  function ready() {
+  function ready(preserve=false) {
     phase="ready";
     if(activeCareer){careerControls(true);get("match-label").textContent=activeCareer.match.kind==="penalty"?"Penalty opportunity":"Open-play chance";}
     shot=null;
     plan={side:0};
     target=M.aim(0,1.25);
-    passMode=false;heading=Math.atan2(-layout.origin.x,11-layout.origin.z);
-    get("pass").hidden=layout.kind!=="open";get("pass").disabled=false;get("pass").textContent="Shoot / Pass";get("pass").setAttribute("aria-pressed","false");
+    if(!preserve){ballOrigin={...layout.origin};defenderPosition=M.defenderAt(layout,seconds());} passMode=false;heading=Math.atan2(-ballOrigin.x,11-ballOrigin.z);
+    get("movement").hidden=layout.kind!=="open"||!touch.matches;get("pass").hidden=layout.kind!=="open";get("pass").disabled=false;get("pass").textContent="Shoot / Pass";get("pass").setAttribute("aria-pressed","false");
     approach={x:0,z:0};walk=walkBlend=0;
     input=aimPointer=null;
     accuracy=strength=0;
@@ -112,7 +112,7 @@
                        : "WASD: move. Aim at goal, hold left click and release. Wheel ↑ Panenka; ↓ normal.")
       : (touch.matches ? "Drag on goal to aim. Hold Shoot in green, release to kick."
                        : "WASD: move. Arrows or mouse: aim. Hold click, Space or Shoot. P toggles Panenka.");
-    if(layout.kind==="open")get("guide").textContent=touch.matches?"Aim or select Pass, then hold Shoot.":"Mouse: aim. WASD: move. Hold and release to shoot. E: pass.";
+    if(layout.kind==="open")get("guide").textContent=touch.matches?"Move with arrows. Aim or select Pass, then hold Shoot.":"WASD: dribble. Mouse: aim, hold and release. E: pass.";
     score();
   }
   function restart(){
@@ -147,7 +147,7 @@
     if(phase!=="charge" || input!==id) return;
     strength=M.power(seconds()-start);
     plan=M.guess();
-    const aimPoint=passMode?layout.receiver:{x:target.x,z:11};heading=Math.atan2(aimPoint.x-layout.origin.x,aimPoint.z-layout.origin.z);
+    const aimPoint=passMode?layout.receiver:{x:target.x,z:11};heading=Math.atan2(aimPoint.x-ballOrigin.x,aimPoint.z-ballOrigin.z);
     phase="run";
     get("style").disabled=true;
     start=seconds();
@@ -184,18 +184,24 @@
     }
     if(phase==="ready"){
       const move=M.moveDirection(keys), previous=approach;
-      approach=M.approachOffset(approach.x+move.x*delta*1.4,approach.z+move.z*delta*1.4,pitch.clientWidth<pitch.clientHeight);
-      const moving=Math.hypot(approach.x-previous.x,approach.z-previous.z)>1e-5;
+      if(layout.kind==="open"){
+        const next=M.dribbleStep(layout,ballOrigin,defenderPosition,move,delta);
+        ballOrigin=next.ball;defenderPosition=next.defender;
+        if(next.tackled){shot={result:"Tackled",duration:0,defender:defenderPosition,from:ballOrigin,x:ballOrigin.x,y:.11,toZ:ballOrigin.z};careerOutcome="Tackled";phase="result";start=now;elapsed=0;get("feedback").textContent="Tackled";get("guide").textContent="Possession lost";}
+        approach={x:0,z:0};
+        screen.dataset.ballX=ballOrigin.x.toFixed(3);screen.dataset.ballZ=ballOrigin.z.toFixed(3);
+      }else approach=M.approachOffset(approach.x+move.x*delta*1.4,approach.z+move.z*delta*1.4,pitch.clientWidth<pitch.clientHeight);
+      const moving=layout.kind==="open"?Math.hypot(move.x,move.z)>0:Math.hypot(approach.x-previous.x,approach.z-previous.z)>1e-5;
       if(moving)walk+=delta*12;
       walkBlend=M.clamp(walkBlend+(moving?1:-1)*delta*9,0,1);
     }else walkBlend=0;
     if(phase==="ready"){
-      accuracy=M.timing(elapsed);const a=passMode?layout.receiver:{x:target.x,z:11};heading=Math.atan2(a.x-layout.origin.x,a.z-layout.origin.z);
+      accuracy=M.timing(elapsed);const a=passMode?layout.receiver:{x:target.x,z:11};heading=Math.atan2(a.x-ballOrigin.x,a.z-ballOrigin.z);
     }
     if(phase==="charge") strength=M.power(elapsed);
     if(phase==="run" && elapsed>=M.runTime){
-      const defender=M.defenderAt(layout,now);
-      shot=passMode?M.pass(layout,strength,accuracy,plan,defender):M.shoot(target,strength,accuracy,plan,Math.random,shotStyle,layout.origin,defender);
+      const defender=defenderPosition;
+      shot=passMode?M.pass({...layout,origin:ballOrigin},strength,accuracy,plan,defender):M.shoot(target,strength,accuracy,plan,Math.random,shotStyle,ballOrigin,defender);
       phase="flight";
       start+=M.runTime;
       elapsed=now-start;
@@ -232,8 +238,8 @@
       screen.classList.remove("overview");screen.dataset.matchPhase=phase;
       const receiving=phase==="receive", t=receiving?M.clamp(elapsed/.85,0,1):0;
       const incomingBall=receiving?{x:layout.incoming.x+(layout.origin.x-layout.incoming.x)*t,z:layout.incoming.z+(layout.origin.z-layout.incoming.z)*t,y:.11}:null;
-      view.render({club,target,plan,shot,now,approach,walk,walkBlend,heading,defender:shot?.defender||M.defenderAt(layout,now),opponent,passMode,incomingBall,
-        run:shot?1:phase==="run"?elapsed/M.runTime:0,flight:shot?elapsed:0});
+      view.render({club,target,plan,shot,now,approach,walk,walkBlend,heading,ballOrigin,defender:shot?.defender||defenderPosition,opponent,passMode,incomingBall,
+        run:shot&&shot.result!=="Tackled"?1:phase==="run"?elapsed/M.runTime:0,flight:shot?elapsed:0});
     }
     frame=requestAnimationFrame(tick);
   }
@@ -274,7 +280,12 @@
   function cancelInput(){
     keys.clear();
     aimPointer=null;
-    if(phase==="charge") ready();
+    if(phase==="charge") ready(true);
+  }
+  for(const button of get("movement").querySelectorAll("button")){
+    const key=button.dataset.move;
+    button.onpointerdown=e=>{e.preventDefault();button.setPointerCapture(e.pointerId);keys.add(key);};
+    for(const event of ["pointerup","pointercancel","lostpointercapture"])button.addEventListener(event,()=>keys.delete(key));
   }
   window.addEventListener("blur",cancelInput);
   window.addEventListener("resize",()=>{ if(phase!=="off") view.resize(layout); });

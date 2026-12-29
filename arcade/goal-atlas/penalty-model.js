@@ -60,6 +60,15 @@
     const pathX=origin.x+(receiver.x-origin.x)*.46;
     return {x:pathX+1.6*Math.sin(time*1.9+layout.round),z};
   }
+  // Open-play control in world metres. Keep the ball within kicking distance,
+  // and let a closing defender win possession on contact.
+  function dribbleStep(layout,ball,defender,move,dt){
+    const t=clamp(dt,0,.06), x=clamp(ball.x+move.x*t*3.1,-4.8,4.8), z=clamp(ball.z+move.z*t*3.1,layout.origin.z-1.6,6);
+    const dx=x-defender.x,dz=z-defender.z, distance=Math.hypot(dx,dz);
+    const step=Math.min(distance,t*1.35);
+    const next={x:defender.x+dx/(distance||1)*step,z:defender.z+dz/(distance||1)*step};
+    return {ball:{x,z},defender:next,tackled:Math.hypot(x-next.x,z-next.z)<.65};
+  }
   function collisionFraction(from,to,defender){
     if(!defender||Math.abs(to.z-from.z)<1e-8)return null;
     const t=(defender.z-from.z)/(to.z-from.z);
@@ -109,6 +118,7 @@
     return {kind:"pass",from,to,receiver:to,passDuration:full,duration:full+settle+follow.duration,settle,follow,result:follow.result==="Goal"?"Assist":"Pass completed",plan,defender};
   }
   function ball(shot, seconds) {
+    if(shot.result==="Tackled")return {x:shot.defender.x,z:shot.defender.z,y:.11};
     if(shot.kind==="pass"){
       if(shot.follow&&seconds>=shot.passDuration+shot.settle)return ball(shot.follow,seconds-shot.passDuration-shot.settle);
       const t=clamp(seconds/shot.passDuration,0,1);
@@ -135,11 +145,11 @@
     }
     return keys[keys.length-1].slice(1);
   }
-  function kickPose(progress, flight=0, narrow=false, approach={x:0,z:0}, walk=0, blend=0, origin=SPOT, heading=0) {
+  function kickPose(progress, flight=0, narrow=false, approach={x:0,z:0}, walk=0, blend=0, origin=SPOT, heading=0,dribbling=false) {
     const t=clamp(progress,0,1), f=clamp(flight/.42,0,1);
     // Shorten the approach on portrait screens without moving the ball or plant.
     const offset=approachOffset(approach.x,approach.z,narrow);
-    const startX=(narrow?-.94:-1.38)+offset.x, startZ=(narrow?-.95:-1.65)+offset.z;
+    const startX=dribbling?-.34:(narrow?-.94:-1.38)+offset.x, startZ=dribbling?-.48:(narrow?-.95:-1.65)+offset.z;
     const at=(x,z)=>[mix(startX,-.34,x),mix(startZ,-.25,z)];
     const mark=(dx,y,dz,x,z)=>{const a=at(x,z);return [a[0]+dx,y,a[1]+dz];};
     const leftStart=mark(-.14,.075,.09,0,0);
@@ -195,7 +205,7 @@
       get finished() { return results.length===5; }
     };
   }
-  const api = {clamp,runTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,shoot,pass,ball,kickPose,series};
+  const api = {clamp,runTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,dribbleStep,shoot,pass,ball,kickPose,series};
   if (typeof module==="object") module.exports=api;
   else root.PenaltyModel=api;
 })(globalThis);
