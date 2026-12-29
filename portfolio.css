@@ -276,3 +276,7 @@ select { background: var(--panel); }
 .sky-brightness-hint { color:#bfb5ae; font-size:10px; }
 html[data-sky-hover="true"] body:not(.dragging) { cursor:pointer; }
 @media(max-width:670px) { .sky-brightness { width:145px; top:8px; right:8px; font-size:11px; } }
+
+/* Reed stems gently flex at their own roots, out of phase. */
+.ridges .reed-wind { transform-box: fill-box; transform-origin: center bottom; animation: reed-breeze var(--reed-period,5s) ease-in-out var(--reed-delay,0s) infinite alternate; }
+@keyframes reed-breeze { from { transform: rotate(calc(-0.65 * var(--reed-bend,1.8deg))); } to { transform: rotate(var(--reed-bend,1.8deg)); } }

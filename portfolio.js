@@ -103,7 +103,21 @@ function animateLake(svg, lakeName) {
       node.classList.add("lake-vegetation");node.setAttribute("pointer-events","visiblePainted");
     }
   }
-  for(const node of svg.querySelectorAll('.shore use[href="#reed"]'))node.classList.add("lake-vegetation");
+  // Animate selected stems at their own base. Keep the original SVG placement
+  // on a separate group so CSS rotation never replaces the reed's position.
+  const reeds=[...svg.querySelectorAll('.shore use[href^="#reed"],.shore use[href="#grass"]')];
+  reeds.forEach((plant,i)=>{
+    plant.classList.add("lake-vegetation");
+    if(reeds.length>100&&i%5!==0)return;
+    const placement=make("g",{class:"lake-vegetation",transform:plant.getAttribute("transform")||""});
+    const sway=make("g",{class:"reed-wind","pointer-events":"none"});
+    sway.style.setProperty("--reed-period",(3.9+rand()*3.6).toFixed(2)+"s");
+    sway.style.setProperty("--reed-delay",(-rand()*6.2).toFixed(2)+"s");
+    sway.style.setProperty("--reed-bend",(1.0+rand()*1.7).toFixed(2)+"deg");
+    plant.before(placement);
+    plant.removeAttribute("transform");
+    placement.append(sway);sway.append(plant);
+  });
 
 }
 
