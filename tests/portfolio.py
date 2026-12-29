@@ -44,6 +44,16 @@ def check_views(page):
         assert page.locator(".credits img").get_attribute("src") == name + ".jpg"
         assert page.locator(".credits p[data-lake]:visible").get_attribute("data-lake") == name
         page.keyboard.press("Escape")
+    for name in ["goldap", "niegocin", "kisajno", "talty", "mikolajskie", "beldany", "ros", "nidzkie"]:
+        page.select_option("select", name)
+        page.wait_for_function("key => document.querySelector('.ridges svg')?.dataset.lake === key", arg=name)
+        assert page.locator(".physical-water canvas").count() == 1
+        page.locator("summary").click()
+        assert page.locator(".credits img").evaluate("el => el.hidden")
+        assert page.locator(".credits p[data-lake]:visible").get_attribute("data-lake") == name
+        page.keyboard.press("Escape")
+    page.select_option("select", "dobskie")
+    page.wait_for_function("document.querySelector('.ridges svg')?.dataset.lake === 'dobskie'")
 
 
 def check_mouse(page):
@@ -56,21 +66,21 @@ def check_mouse(page):
     page.locator(".view-toggle").click()
     assert page.locator(".scene").evaluate("s => s.inert")
     assert page.locator(".flying-cormorant").count() == 0
+    field = page.locator(".physical-water")
+    before = int(field.get_attribute("data-impulses") or 0)
     page.mouse.click(840, 740, button="right")
-    assert page.locator(".cursor-wave").count() == 0
+    assert int(field.get_attribute("data-impulses") or 0) == before
     page.emulate_media(reduced_motion="no-preference")
     page.wait_for_timeout(100)
     page.mouse.down(button="right")
     page.mouse.up(button="right")
-    assert page.locator(".cursor-wave").count() == 0
+    assert int(field.get_attribute("data-impulses") or 0) == before
     page.mouse.move(840, 740)
     page.mouse.move(850, 740)
-    assert page.locator(".cursor-live-wake .wake-dip").count() == 1
-    assert page.locator(".cursor-wave").count() == 0
+    assert int(field.get_attribute("data-impulses") or 0) > before
     page.mouse.down()
     page.mouse.up()
-    assert page.locator(".cursor-wave").count() == 2
-    assert page.locator(".cursor-wave path").count() == 4
+    assert float(field.get_attribute("data-last-power")) == 1.35
     island = page.locator('.shore path[d^="M116 283Q"]')
     island.click(force=True)
     assert page.locator(".flying-cormorant").count() == 0
@@ -107,7 +117,8 @@ def check_touch(page):
                      ("touchMove", 300), ("touchEnd", 0)]:
         points = [dict(x=170, y=y)] if y else []
         client.send("Input.dispatchTouchEvent", dict(type=event, touchPoints=points))
-    assert page.locator(".flying-cormorant,.cursor-wave").count() == 0
+    assert page.locator(".flying-cormorant").count() == 0
+    assert int(page.locator(".physical-water").get_attribute("data-impulses") or 0) == 0
     assert page.locator(".landscape").bounding_box()["width"] > 390
     page.locator(".view-toggle").tap()
     page.wait_for_function("!document.querySelector('.scene').inert")
@@ -157,6 +168,7 @@ def check_ambient(page):
         assert page.locator(".lake-reflection").count() == 1
         assert page.locator(".lake-boat,.lake-sailboat,.lake-moored").count() == 0
         assert page.locator(".lake-texture path").count() == 3
+        assert page.locator(".physical-water canvas").count() == 1
         assert page.locator(".reed-wind").count() <= 12
         if name == "sniardwy":
             assert page.locator(".reed-wind").count() > 0

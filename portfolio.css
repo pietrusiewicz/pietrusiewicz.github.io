@@ -235,8 +235,6 @@ select { background: var(--panel); }
 .project-preview { flex: 0 0 auto; }
 .project-icon.project-preview img { width: clamp(68px, 8vw, 112px); height: auto; aspect-ratio: 14/9; border-radius: 7px; object-fit: cover; }
 @media (max-width: 670px) { .project-icon.project-preview img { width: 69px; } }
-.ridges .cursor-live-wake { pointer-events: none; transition: opacity .16s ease-out; }
-@media (prefers-reduced-motion: reduce) { .ridges .cursor-live-wake { display: none; } }
 
 /* Only water and the actual perched cormorants react, not their trees. */
 .ridges .perched-cormorant { cursor: pointer; }
@@ -282,3 +280,6 @@ html[data-sky-hover="true"] body:not(.dragging) { cursor:pointer; }
 @keyframes reed-breeze { from { transform: rotate(calc(-0.65 * var(--reed-bend,1.8deg))); } to { transform: rotate(var(--reed-bend,1.8deg)); } }
 
 .ridges .reed-hit { pointer-events: visiblePainted; transform-origin: 0 0; transform-box: view-box; }
+
+.ridges .physical-water { pointer-events:none; }
+.ridges .physical-water canvas { width:100%;height:100%;display:block;pointer-events:none; }

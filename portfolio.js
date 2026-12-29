@@ -96,6 +96,8 @@ function animateLake(svg, lakeName) {
   }
   reflection.append(make("path",{d:glow,fill:"#f1a06e",opacity:".14"}),make("path",{d:shimmer,fill:"#ffd2a1",opacity:".48"}));
   water.append(reflection);
+  // One canvas-backed physical surface belongs to this lake and its zoom.
+  try { waterSurface=new LakeWater.Surface(water); } catch { waterSurface=null; }
 
   // Vegetation is inert; the cormorants stay perched in the Dobskie artwork.
   if(lakeName==="sniardwy"){
@@ -128,10 +130,13 @@ function animateLake(svg, lakeName) {
 }
 
 function loadPhoto() {
-  const img = credits.querySelector("img");
-  img.alt = "Jezioro " + picker.selectedOptions[0].text + " na zdjęciu źródłowym";
-  img.src = picker.value + ".jpg";
-  img.hidden = false;
+  const img=credits.querySelector("img"),selected=views.find(view=>view.dataset.lake===picker.value);
+  const original=selected?.dataset.illustration==="original";
+  const note=credits.querySelector("[data-photo-note]");
+  if(note)note.hidden=original;
+  if(original){img.hidden=true;img.removeAttribute("src");img.alt="";return;}
+  img.alt="Jezioro "+picker.selectedOptions[0].text+" na zdjęciu źródłowym";
+  img.src=picker.value+".jpg";img.hidden=false;
 }
 credits.ontoggle = () => { if (credits.open) loadPhoto(); };
 async function chooseLake(lake) {
@@ -140,9 +145,10 @@ async function chooseLake(lake) {
   for (const view of views) view.hidden = view.dataset.lake !== lake;
   if (credits.open) loadPhoto();
   clearReedReactions();
+  waterSurface?.dispose();waterSurface=null;hoverSample=null;
   ridges.replaceChildren();
   resetZoom();
-  const url = lake + ".svg?v=quiet-water-1";
+  const url = lake + ".svg?v=physical-water-1";
   try {
     const response = await fetch(url);
     if (!response.ok) throw Error(response.status);
@@ -234,115 +240,32 @@ document.addEventListener("keydown", e => {
   render();
 });
 
-// Ripples live inside the SVG behind the actual shoreline.
-let hoverSample = null, wake = null, wakeTimer;
-function hideWake() {
-  if (wake) wake.style.opacity = "0";
-  hoverSample = null;
+// Every pointer gesture injects energy into a continuous simulated surface.
+let waterSurface=null,hoverSample=null,lastWaterImpulse=-Infinity;
+function hideWake(){hoverSample=null;}
+function wave(e,tap){
+  const lake=e.target instanceof Element?e.target.closest(".water"):null;
+  if(!lake||reduced.matches||!waterSurface||waterSurface.water!==lake){if(!tap)hideWake();return;}
+  const matrix=lake.getScreenCTM();if(!matrix)return;
+  const point=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
+  if(tap){waterSurface.disturb(point.x,point.y,1.35,4.2);return;}
+  const prior=hoverSample;
+  hoverSample={lake,point,x:e.clientX,y:e.clientY,time:e.timeStamp};
+  if(!prior||prior.lake!==lake||e.timeStamp-prior.time>250)return;
+  const d=Math.hypot(e.clientX-prior.x,e.clientY-prior.y);
+  if(d<1.6||e.timeStamp-lastWaterImpulse<30)return;
+  const speed=d/Math.max(1,e.timeStamp-prior.time);
+  const amplitude=clamp(.19+speed*.28,.20,.82);
+  waterSurface.disturb(point.x,point.y,amplitude,2.1);
+  lastWaterImpulse=e.timeStamp;
 }
-// A broken, tapered crest drawn in the lake plane rather than a hard ellipse.
-function rippleBand(rx,ry,phase=0,thickness=1){
-  const n=28, start=Math.PI*.10+phase, stop=Math.PI*1.03+phase;
-  const outer=[],inner=[];
-  for(let i=0;i<=n;i++){
-    const q=i/n,a=start+(stop-start)*q,taper=Math.sin(Math.PI*q);
-    const wobble=1+Math.sin(a*3+phase)*.034+Math.cos(a*5)*.021;
-    const x=Math.cos(a)*rx*wobble,y=Math.sin(a)*ry*wobble;
-    const width=thickness*taper*(.76+.24*Math.cos(a*2));
-    outer.push([x,y-width]);inner.push([x,y+width]);
-  }
-  return "M"+outer.concat(inner.reverse()).map(([x,y])=>`${x.toFixed(2)} ${y.toFixed(2)}`).join(" L")+"Z";
-}
-// Three soft, reusable patches simulate light and depth changes in the water.
-// No filter on the full lake, no trails of disposable strokes during pointer motion.
-// Use a literal, non-black paint rather than a var() presentation attribute.
-// Older SVG renderers can otherwise fall back to black on invalid stop-color.
-function waterLight(){
-  const paint=getComputedStyle(document.documentElement).getPropertyValue("--lake-wave-light").trim();
-  return /^(#[0-9a-f]{6}|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\))$/i.test(paint)
-    && !/^#000000$|^rgb\(\s*0\s*,\s*0\s*,\s*0\s*\)$/i.test(paint)?paint:"#e7f2ef";
-}
-function liveWake(lake, point, dx, dy, strength) {
-  if (!wake || wake.parentNode !== lake) {
-    const make=(tag,attrs={})=>{const el=document.createElementNS(lake.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
-    const defs=make("defs");
-    const gradient=(id,stops)=>{
-      const g=make("radialGradient",{id,cx:".48",cy:".5",r:".5"});
-      for(const [offset,color,opacity] of stops)g.append(make("stop",{offset,"stop-color":color,"stop-opacity":opacity}));
-      defs.append(g);
-    };
-    const reflected=waterLight();
-    gradient("water-dip",[["0%",reflected,".14"],["32%",reflected,".16"],["58%",reflected,".24"],["74%",reflected,".22"],["89%",reflected,".07"],["100%",reflected,"0"]]);
-    gradient("water-trail",[["0%",reflected,".22"],["35%",reflected,".15"],["74%",reflected,".07"],["100%",reflected,"0"]]);
-    gradient("water-glint",[["0%",reflected,".25"],["42%",reflected,".19"],["100%",reflected,"0"]]);
-    wake=make("g",{class:"cursor-live-wake","pointer-events":"none"});
-    wake.style.opacity="0";
-    wake.append(defs,
-      make("ellipse",{class:"wake-trail",cx:"0",cy:"0",rx:"1",ry:"1",fill:"url(#water-trail)"}),
-      make("ellipse",{class:"wake-dip",cx:"0",cy:"0",rx:"1",ry:"1",fill:"url(#water-dip)"}),
-      make("ellipse",{class:"wake-glint",cx:"0",cy:"0",rx:"1",ry:"1",fill:"url(#water-glint)"}));
-    lake.append(wake);
-  }
-  const len=Math.hypot(dx,dy),ux=len>.01?dx/len:1,uy=len>.01?dy/len:0;
-  const depth=clamp((point.y-252)/348,.08,1),p=.38+depth*.84;
-  const drift=(14+strength*14)*p,tilt=clamp(Math.atan2(uy,Math.max(.15,Math.abs(ux)))*180/Math.PI,-24,24);
-  const x=point.x,y=point.y;
-  wake.setAttribute("transform",`translate(${x} ${y})`);
-  wake.children[1].setAttribute("transform",`translate(${-ux*drift} ${-uy*drift}) rotate(${tilt}) scale(${(39+strength*21)*p} ${(8+strength*4)*p})`);
-  wake.children[2].setAttribute("transform",`rotate(${tilt*.3}) scale(${(30+strength*10)*p} ${(10+strength*3.5)*p})`);
-  wake.children[3].setAttribute("transform",`translate(${ux*10*p} ${(-6+uy*5)*p}) rotate(${tilt*.4}) scale(${(19+strength*7)*p} ${(3+strength*2)*p})`);
-  wake.style.opacity=String(Math.min(.97,.64+strength*.14));
-  clearTimeout(wakeTimer);wakeTimer=setTimeout(hideWake,280);
-}
-function wave(e, tap) {
-  const lake = e.target.closest(".water");
-  if (!lake || reduced.matches || e.target.closest(".lake-vegetation")) {
-    if (!tap) hideWake();
-    return;
-  }
-  const matrix = lake.getScreenCTM();
-  if (!matrix) return;
-  const point = new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());
-  let strength = .66, angle = 0, dx = 0, dy = 0;
-  if (!tap) {
-    if (hoverSample && hoverSample.lake === lake && e.timeStamp-hoverSample.time < 350) {
-      const px = e.clientX-hoverSample.x, py = e.clientY-hoverSample.y;
-      dx = point.x-hoverSample.point.x;
-      dy = point.y-hoverSample.point.y;
-      strength = clamp(Math.hypot(px,py)/Math.max(1,e.timeStamp-hoverSample.time), .22, 3.2);
-      angle = clamp(Math.atan2(dy,Math.max(1,Math.abs(dx)))*180/Math.PI,-17,17);
-    }
-    hoverSample = {x:e.clientX,y:e.clientY,time:e.timeStamp,lake,point};
-    liveWake(lake, point, dx, dy, strength);
-    // The live disturbance is reused. Only an intentional tap creates expanding ripples.
-    return;
-  }
-  const previous = lake.querySelectorAll(".cursor-wave");
-  if (previous.length >= 10) previous[0].closest(".wave-at")?.remove();
-  const depth=clamp((point.y-252)/348,.07,1),perspective=.40+depth*.80;
-  for(let i=0;i<(tap?2:1);i++){
-    const ring=document.createElementNS(lake.namespaceURI,"g");
-    ring.classList.add("cursor-wave");
-    ring.style.cssText="transform-origin:0 0;pointer-events:none";
-    ring.setAttribute("fill",waterLight());
-    const rx=(tap?86:25+strength*20)*perspective,ry=(tap?17:5+strength*3.8)*perspective;
-    const thickness=.55+depth*1.05;
-    for(const phase of [.05,Math.PI+.24]){
-      const arc=document.createElementNS(lake.namespaceURI,"path");
-      arc.setAttribute("d",rippleBand(rx,ry,phase,thickness));
-      arc.setAttribute("opacity",phase>.1?".48":".85");
-      ring.append(arc);
-    }
-    const at=document.createElementNS(lake.namespaceURI,"g");
-    at.setAttribute("transform",`translate(${point.x} ${point.y})`);
-    at.setAttribute("class","wave-at");
-    at.setAttribute("pointer-events","none");
-    at.append(ring);lake.append(at);
-    const effect=ring.animate([
-      {transform:`rotate(${angle}deg) scale(.24)`,opacity:tap?.76:Math.min(.63,.24+strength*.12)},
-      {transform:`rotate(${angle}deg) scale(1)`,opacity:0}
-    ],{duration:tap?1500:560+strength*185,delay:i*190,easing:"ease-out",fill:"both"});
-    effect.onfinish=()=>at.remove();
+function reedWave(plant){
+  if(reduced.matches||!waterSurface)return;
+  const base=reedPositions.get(plant);
+  if(base){
+    // Put the stronger wave beside the plant's waterline rather than in the air.
+    const delta=base.x<800?22:-22;
+    waterSurface.disturb(clamp(base.x+delta,5,1595),clamp(base.y+8,258,594),2.65,7.3);
   }
 }
 // Only an actual perched cormorant can take off. The flight is SVG world-space:
@@ -383,7 +306,10 @@ function cormorantFlight(perch){
   requestAnimationFrame(frame);
 }
 function interactionTarget(target) {
-  if (!(target instanceof Element)||target.closest(".lake-vegetation")) return null;
+  if (!(target instanceof Element)) return null;
+  const reed=target.closest(".reed-hit");
+  if(reed)return {kind:"reed",element:reed};
+  if(target.closest(".lake-vegetation"))return null;
   const perch=target.closest(".perched-cormorant");
   if(perch&&!perch.dataset.departed)return {kind:"cormorant",element:perch};
   const lake=target.closest(".water");
@@ -511,12 +437,14 @@ window.addEventListener("pointerup",e => {
   if (!action || !origin || action.element !== origin.element) return;
   if (action.kind==="water") wave({target,clientX:e.clientX,clientY:e.clientY,timeStamp:e.timeStamp},true);
   else if(action.kind==="cormorant")cormorantFlight(action.element);
+  else if(action.kind==="reed")reedWave(action.element);
 });
 reduced.onchange = () => {
   ridges.style.transform = "";
   hideWake();
+  waterSurface?.reset();
   clearReedReactions();
-  document.querySelectorAll(".wave-at,.cormorant-flights").forEach(r => r.remove());
+  document.querySelectorAll(".cormorant-flights").forEach(r => r.remove());
   document.querySelectorAll(".perched-cormorant[data-departed]").forEach(r=>{r.style.visibility="";delete r.dataset.departed;});
 };
 let last;
