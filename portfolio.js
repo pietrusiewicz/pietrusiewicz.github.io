@@ -111,7 +111,7 @@ function animateLake(svg, lakeName) {
   const windBudget=matchMedia("(max-width: 670px)").matches?5:12;
   const stride=Math.max(1,Math.ceil(reeds.length/windBudget));
   reeds.forEach((plant,i)=>{
-    plant.classList.add("lake-vegetation");
+    plant.classList.add("lake-vegetation","reed-hit");
     if(i%stride!==0)return;
     const placement=make("g",{class:"lake-vegetation",transform:plant.getAttribute("transform")||""});
     const sway=make("g",{class:"reed-wind","pointer-events":"none"});
@@ -137,6 +137,7 @@ async function chooseLake(lake) {
   try { sessionStorage.setItem("kp-lake",lake); } catch {}
   for (const view of views) view.hidden = view.dataset.lake !== lake;
   if (credits.open) loadPhoto();
+  clearReedReactions();
   ridges.replaceChildren();
   resetZoom();
   const url = lake + ".svg?v=quiet-water-1";
@@ -262,8 +263,8 @@ function liveWake(lake, point, dx, dy, strength) {
       defs.append(g);
     };
     const reflected="var(--lake-wave-light, #ffd7b4)";
-    gradient("water-dip",[["0%","#131b21",".37"],["32%","#25343c",".25"],["58%",reflected,".18"],["74%",reflected,".35"],["89%",reflected,".10"],["100%",reflected,"0"]]);
-    gradient("water-trail",[["0%",reflected,".26"],["35%",reflected,".19"],["74%","#15232b",".12"],["100%","#15232b","0"]]);
+    gradient("water-dip",[["0%",reflected,".14"],["32%",reflected,".16"],["58%",reflected,".24"],["74%",reflected,".22"],["89%",reflected,".07"],["100%",reflected,"0"]]);
+    gradient("water-trail",[["0%",reflected,".22"],["35%",reflected,".15"],["74%",reflected,".07"],["100%",reflected,"0"]]);
     gradient("water-glint",[["0%",reflected,".25"],["42%",reflected,".19"],["100%",reflected,"0"]]);
     wake=make("g",{class:"cursor-live-wake","pointer-events":"none"});
     wake.style.opacity="0";
@@ -380,6 +381,45 @@ function interactionTarget(target) {
   return lake ? {kind:"water",element:lake} : null;
 }
 
+// A touched stem bends from its root and springs back. At most three active
+// reactions coexist with the small ambient wind budget; no DOM cloning.
+const reedReactions=new Map();
+let lastReed=null,lastReedX=null;
+function clearReedReactions(){
+  for(const [plant,motion] of reedReactions){
+    motion.cancel();plant.classList.remove("reed-reacting");
+  }
+  reedReactions.clear();lastReed=null;lastReedX=null;
+}
+function brushReeds(e){
+  const plant=e.target instanceof Element?e.target.closest(".reed-hit"):null;
+  const dx=lastReedX===null?0:e.clientX-lastReedX;
+  lastReedX=e.clientX;
+  if(!plant){lastReed=null;return;}
+  if(plant===lastReed||reedReactions.has(plant)||reduced.matches)return;
+  lastReed=plant;
+  if(reedReactions.size>=3){
+    const [old,motion]=reedReactions.entries().next().value;
+    motion.cancel();old.classList.remove("reed-reacting");reedReactions.delete(old);
+  }
+  // CSS transforms replace the SVG transform attribute, so incorporate the
+  // original placement matrix. Wrapped wind stems have an identity matrix.
+  let matrix=new DOMMatrix();
+  const list=plant.transform?.baseVal;
+  if(list)for(let i=0;i<list.numberOfItems;i++)matrix=matrix.multiply(list.getItem(i).matrix);
+  const base=`matrix(${matrix.a},${matrix.b},${matrix.c},${matrix.d},${matrix.e},${matrix.f})`;
+  const bend=(dx<0?-1:1)*clamp(7+Math.abs(dx)*.08,7,15);
+  plant.classList.add("reed-reacting");
+  const motion=plant.animate([
+    {transform:`${base} rotate(0deg)`},
+    {transform:`${base} rotate(${bend}deg)`,offset:.22},
+    {transform:`${base} rotate(${-bend*.30}deg)`,offset:.61},
+    {transform:`${base} rotate(${bend*.10}deg)`,offset:.81},
+    {transform:`${base} rotate(0deg)`}
+  ],{duration:880,easing:"ease-out"});
+  reedReactions.set(plant,motion);
+  motion.onfinish=()=>{plant.classList.remove("reed-reacting");reedReactions.delete(plant);};
+}
 function backgroundTarget(target){
   if(!(target instanceof Element)||target.closest(".scene,.dock"))return false;
   return target===document.body||target===document.documentElement||Boolean(target.closest(".bg"));
@@ -419,6 +459,7 @@ window.addEventListener("pointermove",e => {
     return;
   }
   if (e.pointerType !== "mouse" || e.buttons || reduced.matches) return;
+  brushReeds(e);
   wave(e,false);
 });
 window.addEventListener("pointerup",e => {
@@ -438,6 +479,7 @@ window.addEventListener("pointerup",e => {
 reduced.onchange = () => {
   ridges.style.transform = "";
   hideWake();
+  clearReedReactions();
   document.querySelectorAll(".wave-at,.cormorant-flights").forEach(r => r.remove());
   document.querySelectorAll(".perched-cormorant[data-departed]").forEach(r=>{r.style.visibility="";delete r.dataset.departed;});
 };

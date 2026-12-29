@@ -280,3 +280,5 @@ html[data-sky-hover="true"] body:not(.dragging) { cursor:pointer; }
 /* Reed stems gently flex at their own roots, out of phase. */
 .ridges .reed-wind { transform-box: fill-box; transform-origin: center bottom; animation: reed-breeze var(--reed-period,5s) ease-in-out var(--reed-delay,0s) infinite alternate; }
 @keyframes reed-breeze { from { transform: rotate(calc(-0.65 * var(--reed-bend,1.8deg))); } to { transform: rotate(var(--reed-bend,1.8deg)); } }
+
+.ridges .reed-hit { pointer-events: visiblePainted; transform-origin: 0 0; transform-box: view-box; }
