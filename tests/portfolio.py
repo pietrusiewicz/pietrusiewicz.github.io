@@ -153,6 +153,9 @@ def check_ambient(page):
         assert page.locator(".lake-reflection").count() == 1
         assert page.locator(".lake-boat,.lake-sailboat,.lake-moored").count() == 0
         assert page.locator(".lake-texture path").count() == 3
+        assert page.locator(".reed-wind").count() <= 12
+        if name == "sniardwy":
+            assert page.locator(".reed-wind").count() > 0
         assert page.locator(".lake-texture").evaluate("el => getComputedStyle(el).animationName") == "lake-ripple-drift"
     page.mouse.move(50, 180)
     page.mouse.move(1100, 620)

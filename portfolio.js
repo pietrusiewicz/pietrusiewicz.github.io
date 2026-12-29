@@ -106,9 +106,13 @@ function animateLake(svg, lakeName) {
   // Animate selected stems at their own base. Keep the original SVG placement
   // on a separate group so CSS rotation never replaces the reed's position.
   const reeds=[...svg.querySelectorAll('.shore use[href^="#reed"],.shore use[href="#grass"]')];
+  // Keep the dense artwork but cap independently animated SVG nodes. Large
+  // numbers of animated use-elements force costly repaints on modest GPUs.
+  const windBudget=matchMedia("(max-width: 670px)").matches?5:12;
+  const stride=Math.max(1,Math.ceil(reeds.length/windBudget));
   reeds.forEach((plant,i)=>{
     plant.classList.add("lake-vegetation");
-    if(reeds.length>100&&i%5!==0)return;
+    if(i%stride!==0)return;
     const placement=make("g",{class:"lake-vegetation",transform:plant.getAttribute("transform")||""});
     const sway=make("g",{class:"reed-wind","pointer-events":"none"});
     sway.style.setProperty("--reed-period",(3.9+rand()*3.6).toFixed(2)+"s");
