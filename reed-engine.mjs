@@ -116,7 +116,10 @@ export function createReedEngine(reduced){
     clearReedReactions();
     // Animate selected stems at their own base. Keep the original SVG placement
     // on a separate group so CSS rotation never replaces the reed's position.
-    const reeds=[...svg.querySelectorAll('.shore use[href^="#reed"],.shore use[href="#grass"]')];
+    // The semantic SVG contract is the primary selector. The legacy selector only
+    // preserves behaviour for an older cached illustration during deployment.
+    const selector=svg.hasAttribute("data-scene-layout")?'[data-terrain-role="reed"],[data-terrain-role="grass"]':'.shore use[href^="#reed"],.shore use[href="#grass"]';
+    const reeds=[...svg.querySelectorAll(selector)];
     // Keep the dense artwork but cap independently animated SVG nodes. Large
     // numbers of animated use-elements force costly repaints on modest GPUs.
     reedBins.clear();

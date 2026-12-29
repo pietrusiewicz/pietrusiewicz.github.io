@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" preserveAspectRatio="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" preserveAspectRatio="none" data-scene-layout="island">
  <title>Jezioro Dobskie · Wyspa Kormoranów</title>
  <desc>Na podstawie POL Wysoki Ostrow 01.jpg, Tadeusz Rudzki, https://commons.wikimedia.org/wiki/File:POL_Wysoki_Ostrow_01.jpg. Zmieniono kadr, kolory i kompozycję. Zdjęcie i ilustracja SVG na licencji CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/</desc>
  <defs>
@@ -20,12 +20,12 @@
 
  </defs>
  <ellipse cx="1490" cy="248" rx="480" ry="244" fill="url(#dusk)"/>
- <path fill="#783a2d" d="M0 218Q105 193 270 226T850 218T1600 232V254H0Z"/>
- <path fill="#41231f" d="M0 229L350 247L1100 235L1600 228V255H0Z"/>
+ <path fill="#783a2d" d="M0 218Q105 193 270 226T850 218T1600 232V254H0Z" data-reflection-role="distant-bank"/>
+ <path fill="#41231f" d="M0 229L350 247L1100 235L1600 228V255H0Z" data-reflection-role="distant-bank"/>
  <g class="water" clip-path="url(#surface)">
  <rect y="252" width="1600" height="348" fill="url(#water)"/>
- <rect y="252" width="1600" height="348" fill="url(#ripples)"/>
- <path stroke="#ffd19e" stroke-width="2" stroke-linecap="round" opacity=".8" d="M1460 254h89m-80 5h57m-44 7h30m-55 8h45m-26 10h52m-60 12h38m-19 18h25m-56 12h38m-19 21h23m-40 31h17"/>
+ <rect y="252" width="1600" height="348" fill="url(#ripples)" data-water-role="legacy-decoration"/>
+ <path stroke="#ffd19e" stroke-width="2" stroke-linecap="round" opacity=".8" d="M1460 254h89m-80 5h57m-44 7h30m-55 8h45m-26 10h52m-60 12h38m-19 18h25m-56 12h38m-19 21h23m-40 31h17" data-water-role="legacy-decoration"/>
  </g>
  <g class="shore">
  <defs>
@@ -38,41 +38,41 @@
   </g>
  </defs>
  <path fill="#603326" d="M0 235Q182 197 310 242L520 263H0Z"/>
- <g color="#43261d">
+ <g color="#43261d" data-reflection-role="island" data-reflection-sampling="thinnable">
   <use href="#woods" transform="translate(220 143) scale(2.6 1.8)"/>
   <use href="#woods" transform="translate(620 117) scale(2.8 2.2)"/>
   <use href="#woods" transform="translate(1060 131) scale(2.1 2.1)"/>
  </g>
- <g color="#281c18">
+ <g color="#281c18" data-reflection-role="island" data-reflection-sampling="thinnable">
   <use href="#woods" transform="translate(335 153) scale(2.4 1.8)"/>
   <use href="#woods" transform="translate(768 140) scale(2.1 2.1)"/>
   <use href="#woods" transform="translate(1150 158) scale(1.7 1.8)"/>
  </g>
  <g transform="translate(405 258) scale(.83)">
   <use href="#snag"/>
-  <g class="perched-cormorant" transform="translate(-43 -221)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
-  <g class="perched-cormorant" transform="translate(36 -223)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
-  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(-43 -221)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(36 -223)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
  </g>
  <g transform="translate(576 262) scale(-.74 .74)">
   <use href="#snag"/>
-  <g class="perched-cormorant" transform="translate(-43 -221)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
-  <g class="perched-cormorant" transform="translate(36 -223)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
-  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(-43 -221)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(36 -223)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
  </g>
  <g transform="translate(966 267) scale(1.09)">
   <use href="#snag"/>
-  <g class="perched-cormorant" transform="translate(-43 -221)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
-  <g class="perched-cormorant" transform="translate(36 -223)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
-  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(-43 -221)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(36 -223)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
  </g>
  <g transform="translate(1265 263) scale(-.87 .87)">
   <use href="#snag"/>
-  <g class="perched-cormorant" transform="translate(-43 -221)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
-  <g class="perched-cormorant" transform="translate(36 -223)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
-  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(-43 -221)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(36 -223)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)" data-terrain-role="cormorant-perch"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
  </g>
- <path fill="#39211a" d="M116 283Q345 229 740 257T1470 248L1555 288Z"/>
- <path pointer-events="none" fill="#301814" opacity=".46" d="M162 295L1490 299 1350 311 1415 322 915 331 1058 348 493 341 604 322 284 314Z"/>
+ <path fill="#39211a" d="M116 283Q345 229 740 257T1470 248L1555 288Z" data-reflection-role="island"/>
+ <path pointer-events="none" fill="#301814" opacity=".46" d="M162 295L1490 299 1350 311 1415 322 915 331 1058 348 493 341 604 322 284 314Z" data-reflection-role="legacy-reflection"/>
  </g>
 </svg>
