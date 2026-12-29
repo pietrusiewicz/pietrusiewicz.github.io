@@ -42,7 +42,7 @@
   const nightSky=["#080f1c","#17263e","#2b3c58","#101e2b"];
   const palette={
     day:{
-      water:["#a8c0bd","#799ca5","#46737f","#274c5b"],
+      water:["#718d92","#5a7883","#365b66","#25434d"],
       reflection:["#dbebde","#f5f1d8"],
       glow:"#f7e7b6",wave:"#e7f2ef",
       terrain:["#1a3b31","#668052","#b7aa6e"],
@@ -50,7 +50,7 @@
       cloud:"#f2f4e9"
     },
     night:{
-      water:["#293b53","#20374b","#112b3d","#081a2b"],
+      water:["#233548","#192e3d","#102737","#081a27"],
       reflection:["#6d87aa","#b3c9de"],
       glow:"#819ec0",wave:"#bed8ed",
       terrain:["#09151e","#1d3035","#4c5c58"],
@@ -95,29 +95,15 @@
   indicator.setAttribute("aria-hidden","true");
   indicator.innerHTML='<div class="sky-brightness-top"><span data-light-label></span><strong data-light-value></strong></div><div class="sky-brightness-track"><i></i></div><span class="sky-brightness-hint">Pora dnia na Mazurach</span>';
   document.body.append(indicator);
-  function showIndicator(){
-    indicator.classList.add("is-visible");
-    if(!scene?.hasAttribute("inert")) root.dataset.skyHover="true";
-    else delete root.dataset.skyHover;
-    indicator.querySelector(".sky-brightness-hint").textContent=selected==="auto"?"Pora dnia na Mazurach":(!override?"Zachód przy wizytówce":"Podgląd pory dnia");
+  function updateIndicator(){
+    const visible=Boolean(scene?.hasAttribute("inert"));
+    indicator.classList.toggle("is-visible",visible);
+    indicator.setAttribute("aria-hidden",String(!visible));
+    indicator.querySelector(".sky-brightness-hint").textContent=selected==="auto"?"Pora dnia na Mazurach":"Podgląd pory dnia";
   }
-  function hideIndicator(){
-    indicator.classList.remove("is-visible");
-    delete root.dataset.skyHover;
-  }
-  function lightingBackgroundTarget(target){
-    if(!(target instanceof Element)||target.closest(".scene,.dock"))return false;
-    return target===document.body||target===root||Boolean(target.closest(".bg"));
-  }
-  window.addEventListener("pointermove",e=>{
-    if(e.pointerType!=="mouse"||e.buttons||!lightingBackgroundTarget(e.target)){hideIndicator();return;}
-    showIndicator();
-  });
-  document.documentElement.addEventListener("pointerleave",hideIndicator);
-  window.addEventListener("blur",hideIndicator);
-  window.addEventListener("pointerdown",hideIndicator);
   function renderLighting(){
     selected=resolveMode(override,scene?.hasAttribute("inert"));
+    updateIndicator();
     const svg=ridges.querySelector("svg");
     const lake=svg?.dataset.lake||"mamry";
     const [lat,lon]=coords[lake]||coords.mamry;
@@ -137,7 +123,12 @@
     root.style.setProperty("--lake-wave-light",mix("#ffdfb6",target.wave,weight));
     if(!svg)return;
     const waterStops=[...svg.querySelectorAll('linearGradient[id="water"] stop')];
-    waterStops.forEach((element,i)=>recolor(element,"stop-color",at(target.water,i/Math.max(1,waterStops.length-1)),weight));
+    waterStops.forEach((element,i)=>{
+      const from=original(element,"stop-color"),t=i/Math.max(1,waterStops.length-1);
+      if(!parse(from))return;
+      const muted=mix(from,"#354451",.22-t*.1);
+      element.setAttribute("stop-color",mix(muted,at(target.water,t),weight));
+    });
     const glowStops=svg.querySelectorAll('radialGradient[id="dusk"] stop');
     glowStops.forEach(element=>{
       recolor(element,"stop-color",target.glow,weight);

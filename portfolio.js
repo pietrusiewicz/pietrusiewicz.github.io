@@ -63,7 +63,7 @@ function animateLake(svg, lakeName) {
   // Soft sunset reflection without lines or sharp edges. Its tint follows daylight.
   const reflection=make("g",{class:"lake-reflection","pointer-events":"none"});
   const gradient=make("radialGradient",{id:"water-soft-reflection",cx:"50%",cy:"4%",r:"58%"});
-  for(const [offset,color,opacity] of [["0%","#ffd2a1",".57"],["23%","#ffd2a1",".24"],["57%","#f1a06e",".05"],["100%","#f1a06e","0"]]){
+  for(const [offset,color,opacity] of [["0%","#d6b69b",".25"],["23%","#d0aa89",".11"],["57%","#b17c5e",".025"],["100%","#b17c5e","0"]]){
     gradient.append(make("stop",{offset,"stop-color":color,"stop-opacity":opacity}));
   }
   reflection.append(gradient,make("rect",{x:"1290",y:"252",width:"340",height:"348",fill:"url(#water-soft-reflection)"}));
@@ -120,7 +120,7 @@ async function chooseLake(lake) {
   waterSurface?.dispose();waterSurface=null;hoverSample=null;
   ridges.replaceChildren();
   resetZoom();
-  const url = lake + ".svg?v=physical-water-1";
+  const url = lake + ".svg?v=shore-2";
   try {
     const response = await fetch(url);
     if (!response.ok) throw Error(response.status);
@@ -168,6 +168,11 @@ $(".zoom").onclick = e => {
   if (step === "0") resetZoom();
   else if (step) zoom(1.25 ** Number(step));
 };
+function setDockVisible(visible) {
+  dock.dataset.visible=String(visible);
+  if(!visible){credits.open=false;if(dock.contains(document.activeElement))document.activeElement.blur();}
+}
+dock.addEventListener("focusin",()=>setDockVisible(true));
 function explore(active) {
   scene.inert = active;
   document.body.classList.toggle("exploring",active);
@@ -194,7 +199,8 @@ window.addEventListener("wheel", e => {
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") {
     if (credits.open) { credits.open = false; $("summary").focus(); }
-    else if (scene.inert) { explore(false); toggle.focus(); }
+    else if (scene.inert) { explore(false); setDockVisible(false); card.focus(); }
+    else if (dock.dataset.visible==="true") { setDockVisible(false); card.focus(); }
     return;
   }
   if (!scene.inert || e.ctrlKey || e.metaKey || e.altKey || e.target === picker) return;
@@ -355,7 +361,7 @@ function brushReeds(e){
   });
 }
 function backgroundTarget(target){
-  if(!(target instanceof Element)||target.closest(".scene,.dock"))return false;
+  if(!(target instanceof Element)||target.closest(".scene,.dock,.sky-brightness"))return false;
   return target===document.body||target===document.documentElement||Boolean(target.closest(".bg"));
 }
 
@@ -368,7 +374,7 @@ function stopDrag() {
 window.addEventListener("pointercancel",stopDrag);
 window.addEventListener("blur",stopDrag);
 window.addEventListener("pointerdown",e => {
-  if (!e.isPrimary || e.button !== 0 || e.target.closest(".scene,.dock,.tech-game")) return stopDrag();
+  if (!e.isPrimary || e.button !== 0 || e.target.closest(".scene,.dock,.tech-game,.sky-brightness")) return stopDrag();
   drag = {x:e.clientX, y:e.clientY, moved:false, id:e.pointerId, action:interactionTarget(e.target), background:backgroundTarget(e.target)};
   if (scene.inert && e.target instanceof Element) e.target.setPointerCapture(e.pointerId);
 });
@@ -403,9 +409,14 @@ window.addEventListener("pointerup",e => {
   const target = document.elementFromPoint(e.clientX,e.clientY);
   const action = interactionTarget(target);
   stopDrag();
-  if (!tap || credits.open || target?.closest(".dock,.scene")) return;
-  // Clicking anywhere on the landscape hides the card. Landscape interactions remain active.
-  if (!scene.inert && wasBackground && backgroundTarget(target)) explore(true);
+  if (!tap || credits.open || target?.closest(".dock,.scene,.sky-brightness")) return;
+  // A background tap reveals the controls and keeps all lake interactions active.
+  // Repeated taps on water, birds and reeds do not hide the controls.
+  if (wasBackground && backgroundTarget(target)) {
+    if (!scene.inert) { explore(true); setDockVisible(true); }
+    else if (dock.dataset.visible!=="true") setDockVisible(true);
+    else if (!action) setDockVisible(false);
+  }
   if (!action || !origin || action.element !== origin.element) return;
   if (action.kind==="water") wave({target,clientX:e.clientX,clientY:e.clientY,timeStamp:e.timeStamp},true);
   else if(action.kind==="cormorant")cormorantFlight(action.element);
@@ -423,4 +434,5 @@ let last;
 try { last = sessionStorage.getItem("kp-lake"); } catch {}
 const other = views.filter(view => view.dataset.lake !== last);
 chooseLake(other[Math.floor(Math.random()*other.length)].dataset.lake);
+setDockVisible(false);
 dock.hidden = false;

@@ -14,6 +14,7 @@ class QuietHandler(SimpleHTTPRequestHandler):
 
 
 def check_layout(page):
+    page.locator(".view-toggle").focus()  # Keyboard access reveals the pilot.
     heights = {}
     for w, h in [(320, 568), (390, 844), (760, 800), (761, 800),
                  (844, 390), (1366, 768), (1440, 900)]:
@@ -36,6 +37,7 @@ def check_views(page):
     first = page.locator("select").input_value()
     page.reload()
     assert page.locator("select").input_value() != first
+    page.locator(".view-toggle").focus()
     for name in ["mamry", "sniardwy", "swiecajty", "dobskie"]:
         page.select_option("select", name)
         page.wait_for_function("key => document.querySelector('.ridges svg')?.dataset.lake === key", arg=name)
@@ -56,12 +58,31 @@ def check_views(page):
     page.wait_for_function("document.querySelector('.ridges svg')?.dataset.lake === 'dobskie'")
 
 
+def check_dock(page):
+    page.reload()
+    dock = page.locator(".dock")
+    assert dock.get_attribute("data-visible") == "false"
+    page.mouse.click(100, 40)
+    assert dock.get_attribute("data-visible") == "true"
+    assert page.locator(".scene").evaluate("el => el.inert")
+    page.mouse.click(120, 45)
+    assert dock.get_attribute("data-visible") == "false"
+    page.mouse.click(900, 750)
+    assert dock.get_attribute("data-visible") == "true"
+    page.keyboard.press("Escape")
+    assert dock.get_attribute("data-visible") == "false"
+    assert not page.locator(".scene").evaluate("el => el.inert")
+    page.locator(".view-toggle").focus()
+    assert dock.get_attribute("data-visible") == "true"
+
+
 def check_mouse(page):
     initial = page.locator("html").get_attribute("data-tryb-pory")
     page.mouse.move(100, 40)
-    assert page.locator(".sky-brightness").evaluate("el => el.classList.contains(\'is-visible\')")
+    assert not page.locator(".sky-brightness").evaluate("el => el.classList.contains(\'is-visible\')")
     page.mouse.click(100, 40)
     assert page.locator("html").get_attribute("data-tryb-pory") != initial
+    assert page.locator(".sky-brightness").evaluate("el => el.classList.contains(\'is-visible\')")
     assert not page.locator(".scene").evaluate("s => s.inert")
     page.locator(".view-toggle").click()
     assert page.locator(".scene").evaluate("s => s.inert")
@@ -110,8 +131,9 @@ def check_touch(page):
     page.locator(".tech button").first.tap()
     assert page.locator("output").inner_text() == "Linux"
     assert not page.locator(".front").evaluate("s => s.inert")
-    page.locator(".view-toggle").tap()
+    page.touchscreen.tap(20, 25)
     page.wait_for_function("document.querySelector('.scene').inert")
+    assert page.locator(".dock").get_attribute("data-visible") == "true"
     client = page.context.new_cdp_session(page)
     for event, y in [("touchStart", 430), ("touchMove", 380),
                      ("touchMove", 300), ("touchEnd", 0)]:
@@ -212,6 +234,7 @@ if __name__ == "__main__":
             else:
                 check_layout(page)
                 check_views(page)
+                check_dock(page)
                 check_ambient(page)
                 check_mouse(page)
                 check_game(page, False)
