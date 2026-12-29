@@ -1,7 +1,7 @@
 name: Portfolio checks
 on:
   push:
-    branches: [main, 'refactor/asset-folders']
+    branches: [main, 'refactor/asset-folders', 'feature/goal-atlas-pages']
   pull_request:
   workflow_dispatch:
 permissions:

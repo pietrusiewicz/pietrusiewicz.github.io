@@ -1,0 +1,93 @@
+// Schematic accelerated match presentation. It depicts the existing score model;
+// it does not invent a separate match result or simulate eleven independent players.
+(function(root,factory){
+  const api=factory();
+  if(typeof module==="object"&&module.exports)module.exports=api;
+  else root.MatchOverview=api;
+})(globalThis,function(){
+  "use strict";
+  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n)), mix=(a,b,t)=>a+(b-a)*t;
+  const smooth=t=>t*t*(3-2*t);
+  const point=(x,y)=>({x,y});
+  function timeline(scoreAt){
+    const goals=[];
+    let prior=scoreAt(0);
+    for(let minute=1;minute<=90;minute++){
+      const now=scoreAt(minute);
+      if(now.homeGoals>prior.homeGoals)goals.push({minute,team:"home"});
+      if(now.awayGoals>prior.awayGoals)goals.push({minute,team:"away"});
+      prior=now;
+    }
+    const ends=[...new Set([0,90,65,...Array.from({length:17},(_,i)=>(i+1)*5),...goals.map(g=>g.minute)])].sort((a,b)=>a-b);
+    const segments=[];
+    let previous=point(50,32);
+    for(let i=1;i<ends.length;i++){
+      const start=ends[i-1],end=ends[i],goal=goals.find(g=>g.minute===end);
+      const team=goal?.team||(i%2?"home":"away"), direction=team==="home"?1:-1;
+      const afterGoal=goals.some(g=>g.minute===start);
+      if(afterGoal)previous=point(50,32);
+      const nextX=goal?(direction===1?98:2):clamp(previous.x+direction*(13+5*(i%3)),17,83);
+      const nextY=goal?32:clamp(32+Math.sin(i*1.72)*19,9,55);
+      const target=point(nextX,nextY);
+      const mid=point(mix(previous.x,target.x,.48),clamp(mix(previous.y,target.y,.5)+(i%2?7:-7),7,57));
+      segments.push({start,end,team,goal:!!goal,from:previous,via:mid,to:target});
+      previous=target;
+    }
+    return {goals,segments};
+  }
+  const BASE=[[5,32],[17,9],[17,24],[17,40],[17,55],[39,13],[37,32],[39,51],[61,12],[64,32],[61,52]];
+  function sample(tl,minute){
+    const m=clamp(minute,0,90), seg=tl.segments.find(s=>m<s.end)||tl.segments[tl.segments.length-1];
+    const t=clamp((m-seg.start)/(seg.end-seg.start),0,1), first=t<.52;
+    const a=first?seg.from:seg.via,b=first?seg.via:seg.to,u=first?t/.52:(t-.52)/.48;
+    const p=smooth(u),ball=point(mix(a.x,b.x,p),mix(a.y,b.y,p));
+    const build=(team)=>BASE.map(([x,y],i)=>{
+      const home=team==="home", givenX=home?x:100-x;
+      const sway=team===seg.team?8:5;
+      const shift=(ball.x-50)*.24;
+      return {x:clamp(givenX+(i?shift:shift*.08)+Math.sin(m*.19+i*1.14)*sway*.25,3,97),
+        y:clamp(y+(ball.y-32)*.14+Math.cos(m*.22+i*1.1)*1.8,4,60)};
+    });
+    const home=build("home"),away=build("away"),attack=seg.team==="home"?home:away;
+    // The three pass markers stay in place for this possession, avoiding jumps between passes.
+    for(const [index,p] of [[6,seg.from],[9,seg.via],[10,seg.to]])attack[index]=point(clamp(p.x,3,97),clamp(p.y,4,60));
+    const scored=tl.goals.find(g=>m>=g.minute&&m<g.minute+1.6);
+    return {minute:m,home,away,ball,team:seg.team,event:scored?"Goal":seg.goal&&t>.65?"Shot on goal":t<.12?"Possession":"Pass",goal:scored?.team||null};
+  }
+  function create(canvas){
+    const ctx=canvas.getContext("2d");
+    function render(data,clubs){
+      const w=canvas.clientWidth,h=canvas.clientHeight,ratio=canvas.width/w;
+      ctx.save();ctx.setTransform(ratio,0,0,ratio,0,0);
+      const fill=(c,x,y,a,b)=>{ctx.fillStyle=c;ctx.fillRect(x,y,a,b);};
+      const circle=(c,x,y,r,stroke,width=1)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}};
+      fill("#161513",0,0,w,h);
+      const width=Math.min(w*.90,h*1.19,1100),height=width*.64,left=(w-width)/2,top=(h-height)/2+12;
+      const X=x=>left+x/100*width,Y=y=>top+y/64*height;
+      const rectLine=(x,y,a,b)=>ctx.strokeRect(X(x),Y(y),a*width/100,b*height/64);
+      const border=Math.max(2,width*.003);
+      fill("#202c27",left-8,top-8,width+16,height+16);
+      for(let i=0;i<10;i++)fill(i%2?"#2d6744":"#285e3c",X(i*10),top,width/10+1,height);
+      ctx.strokeStyle="#ddedcf";ctx.lineWidth=border;rectLine(0,0,100,64);
+      ctx.beginPath();ctx.moveTo(X(50),Y(0));ctx.lineTo(X(50),Y(64));ctx.stroke();
+      ctx.beginPath();ctx.arc(X(50),Y(32),width*.093,0,Math.PI*2);ctx.stroke();circle("#ddedcf",X(50),Y(32),2);
+      rectLine(0,13,16,38);rectLine(84,13,16,38);rectLine(0,23,6,18);rectLine(94,23,6,18);
+      ctx.strokeStyle="#fcf5e3";rectLine(-2,27,2,10);rectLine(100,27,2,10);
+      const radius=Math.max(3,Math.min(10,width*.010));
+      const draw=(team,club)=>team.forEach((p,i)=>{
+        circle(club.color,X(p.x)+1,Y(p.y)+2,radius+1,"#161513",1);
+        circle(club.color,X(p.x),Y(p.y),radius,i===0?"#fff0c4":"#161513",2);
+        if(width>480){ctx.fillStyle="#161513";ctx.font="bold "+Math.max(7,radius*.95)+"px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(i+1),X(p.x),Y(p.y));}
+      });
+      draw(data.home,clubs.home);draw(data.away,clubs.away);
+      circle("#fff7e6",X(data.ball.x),Y(data.ball.y),Math.max(3,radius*.5),"#161513",1.3);
+      ctx.font="700 "+Math.max(11,Math.min(16,w*.032))+"px Arial";ctx.textBaseline="middle";
+      const labelY=top+height+Math.min(24,(h-top-height)*.4);
+      ctx.textAlign="left";ctx.fillStyle="#f7e6d3";circle(clubs.home.color,left+7,labelY,5,"#f7e6d3");ctx.fillText(clubs.home.short,left+17,labelY);
+      ctx.textAlign="right";circle(clubs.away.color,left+width-7,labelY,5,"#f7e6d3");ctx.fillStyle="#f7e6d3";ctx.fillText(clubs.away.short,left+width-17,labelY);
+      ctx.textAlign="center";ctx.fillStyle="#ffb4a5";ctx.font="600 "+Math.max(10,Math.min(14,w*.025))+"px Arial";ctx.fillText("Accelerated match",w/2,labelY);ctx.restore();
+    }
+    return {render};
+  }
+  return {timeline,sample,create};
+});

@@ -1,0 +1,115 @@
+#open-penalties { background:#173d30; color:white; }
+#open-penalties:hover { background:#20563e; }
+#penalties {
+  color:#fff; font-family:Arial,sans-serif; background:#142036;
+  touch-action:none; overflow:hidden; --lime:#c0f464;
+}
+#pk-pitch { position:absolute; inset:0; width:100%; height:100%; touch-action:none; cursor:crosshair; }
+.pk-top,.pk-bottom { position:absolute; display:flex; align-items:center; pointer-events:none; }
+.pk-top { top:max(12px,env(safe-area-inset-top)); width:94%; justify-content:space-between; }
+#penalties button {
+  pointer-events:auto; touch-action:none; cursor:pointer; padding:12px 19px;
+  font:700 15px Arial; background:#102436ee; color:white;
+  border:1px solid #ffffff59; border-radius:9px;
+}
+#penalties button:focus-visible { outline:3px solid white; }
+.pk-badge,.pk-score,.pk-console,#pk-final {
+  background:#0b202def; border:1px solid #ffffff38; border-radius:10px; box-shadow:0 6px 16px #0c19332b;
+}
+.pk-badge { border-left:6px solid var(--team); padding:10px 15px; }
+.pk-badge strong { display:block; font-size:clamp(14px,1.5vw,20px); }
+.pk-badge small,#pk-final small,.pk-label { font-weight:800; letter-spacing:.09em; text-transform:uppercase; font-size:11px; }
+.pk-badge small,#pk-final small { color:var(--lime); }
+.pk-score { position:absolute; left:50%; transform:translateX(-50%); text-align:center; padding:8px 18px; }
+#pk-score { font-size:22px; }
+#pk-dots { display:flex; gap:6px; margin-top:5px; }
+#pk-dots i { width:11px; height:11px; border-radius:50%; background:#4d6269; }
+#pk-dots .Goal { background:var(--lime); }
+#pk-dots .Miss,#pk-dots .Saved { background:#ff8069; }
+#pk-dots .current { border:2px solid white; }
+#pk-feedback { position:absolute; top:48%; font-size:clamp(28px,6vw,74px); font-weight:900; color:var(--lime); text-shadow:0 3px 6px #062e24; }
+.pk-bottom { bottom:max(12px,env(safe-area-inset-bottom)); width:min(94%,510px); flex-wrap:wrap; gap:10px; }
+.pk-console { flex:1; padding:12px 16px; }
+.pk-label { display:flex; justify-content:space-between; }
+.pk-label span+span { color:var(--lime); }
+.pk-meter,.pk-track { position:relative; margin-top:6px; height:11px; border-radius:3px; }
+.pk-meter { background:linear-gradient(90deg,#eb6255,#ffba50 41%,#72ea6a 41% 59%,#ffba50 59%,#eb6255); margin-bottom:11px; }
+#pk-needle { position:absolute; width:4px; background:white; box-shadow:0 0 0 1px #132630; height:19px; top:-4px; transform:translateX(-50%); }
+.pk-track { background:#445668; overflow:hidden; }
+#pk-fill { display:block; height:100%; background:#a1ee6a; }
+#penalties #pk-shoot,#penalties #pk-again { background:var(--lime); color:#122e2b; }
+#penalties #pk-shoot { width:92px; height:92px; padding:0; border-radius:50%; text-transform:uppercase; border:4px solid #e0ffab; box-shadow:0 4px #375636; }
+#penalties #pk-shoot:active { transform:translateY(3px); }
+#penalties #pk-shoot:disabled { opacity:.62; }
+#pk-guide { width:100%; min-height:2.4em; text-align:center; font-size:14px; font-weight:bold; text-shadow:0 1px 3px #001c16; }
+#pk-final { position:absolute; padding:26px; text-align:center; }
+#pk-total { font-size:34px; margin:9px 0 20px; }
+@media (max-width:620px) {
+  .pk-badge { max-width:32%; padding:8px 6px; }
+  .pk-badge small { display:none; }
+  .pk-score { padding:6px 10px; }
+  #penalties #pk-leave { padding:11px; }
+  .pk-console { padding:11px; }
+  .pk-label { font-size:10px; letter-spacing:.03em; }
+  #penalties #pk-shoot { width:80px; height:80px; }
+  #pk-guide { font-size:13px; }
+}
+@media (max-height:580px) and (orientation:landscape) {
+  .pk-top { top:4px; }
+  .pk-score,.pk-badge { padding:4px 10px; }
+  .pk-badge small { display:none; }
+  #pk-score { font-size:15px; }
+  #pk-dots { margin-top:2px; }
+  .pk-bottom { bottom:4px; gap:5px; width:96%; justify-content:space-between; }
+  .pk-console { max-width:36%; padding:7px; }
+  .pk-meter,.pk-track { margin-top:3px; height:7px; }
+  .pk-meter { margin-bottom:6px; }
+  #pk-needle { height:14px; }
+  #penalties #pk-shoot { width:68px; height:68px; font-size:13px; }
+  #pk-guide { font-size:12px; min-height:1.2em; }
+}
+
+@media (max-height:680px) and (orientation:portrait) {
+  .pk-console { padding:8px; }
+  .pk-bottom { bottom:5px; gap:5px; }
+  #pk-guide { font-size:12px; }
+  #penalties #pk-shoot { width:68px; height:68px; font-size:13px; }
+}
+
+#pk-controls {
+  position:absolute; top:max(82px,calc(env(safe-area-inset-top) + 70px));
+  display:flex; padding:3px; gap:3px; background:#0b202df5;
+  border:1px solid #ffffff50; border-radius:11px;
+}
+#penalties #pk-controls button {
+  background:transparent; border:none; font-size:14px; padding:11px 15px;
+}
+#penalties #pk-controls [aria-pressed="true"] { background:var(--lime); color:#102436; }
+#pk-controls button:disabled { cursor:default; }
+#pk-controls button[aria-pressed="false"]:disabled { opacity:.62; }
+#pk-pitch:focus { outline:none; }
+@media (min-width:1000px) {
+  #pk-controls { right:calc(3% + 100px); top:max(19px,env(safe-area-inset-top)); }
+}
+@media (max-height:610px) {
+  #pk-controls { top:54px; }
+  #penalties #pk-controls button { font-size:12px; padding:7px 11px; }
+}
+@media (max-height:420px) and (orientation:landscape) {
+  #pk-controls { top:51px; left:2%; }
+  #penalties #pk-controls button { font-size:11px; padding:8px 6px; }
+}
+
+#penalties #pk-style{display:block;width:100%;margin:0 0 7px;padding:4px 8px;font-size:12px;background:#1f3647;color:#e8f4dc;border-color:#637987;text-align:left}#penalties #pk-style[aria-pressed="true"]{background:#ffb4a5;color:#161513;border-color:#ff8d79}#pk-style:disabled{opacity:.7}
+
+#penalties.overview{cursor:default}#penalties.overview #pk-pitch{cursor:default}#penalties.overview #pk-feedback{top:12%;font-size:clamp(13px,3vw,26px);color:#ffb4a5;background:#252321e8;border:1px solid #ff8d7955;border-radius:20px;padding:8px 18px;font-weight:700;text-shadow:none}
+@media (max-width:620px){#penalties.overview #pk-feedback{top:17%;font-size:15px}}
+
+/* Solid readable HUD surfaces, no glass or blur. */
+.pk-badge,.pk-score,.pk-console,#pk-final,#pk-controls{background:#252321;border-color:#594235;box-shadow:none;backdrop-filter:none}
+#penalties button{background:#352c27;border-color:#594235;color:#f7e6d3}
+#penalties.overview #pk-feedback{background:#252321;border-color:#594235}
+#pk-guide,#pk-feedback{text-shadow:none}
+
+#penalties #pk-pass{display:block;width:100%;margin:0 0 7px;padding:4px 8px;font-size:12px;background:#352c27;color:#f7e6d3;border-color:#594235;text-align:left}#penalties #pk-pass[aria-pressed="true"]{background:#ffb4a5;color:#161513;border-color:#ff8d79}#pk-pass[hidden]{display:none!important}
+#penalties[data-match-phase="receive"] #pk-feedback{font-size:clamp(16px,3vw,30px);top:17%;color:#ffb4a5}
