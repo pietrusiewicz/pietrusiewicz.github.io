@@ -55,7 +55,7 @@
     if(!scenario)return {kind:"open",origin:{x,z},receiver:{x:-side*2.7,z:3.1},incoming:{x:-side*3.1,z:z-1.6},round};
     if(scenario==="through")return {kind:"open",scenario,origin:{x:side*.8,z:-2.2},receiver:{x:-side*3.3,z:2.6},incoming:{x:-side*2.8,z:-7.1},defenderStart:{x:side*2.8,z:-3.7},round};
     if(scenario==="cross")return {kind:"open",scenario,origin:{x:side*.95,z:4.3},receiver:{x:-side*3.2,z:5.8},incoming:{x:side*7.5,z:7.6},defenderStart:{x:side*2.7,z:5.8},round};
-    return {kind:"open",scenario,origin:{x:side*4.1,z:0.1},receiver:{x:-side*1.6,z:5.2},incoming:{x:side*6.2,z:-3.6},defenderStart:{x:side*2.3,z:4.1},round};
+    return {kind:"open",scenario,origin:{x:side*4.1,z:0.1},receiver:{x:-side*1.6,z:5.2},incoming:{x:side*4.4,z:-1.9},defenderStart:{x:side*2.3,z:4.1},round};
   }
   function defenderAt(layout,time){
     if(layout.kind!=="open")return null;

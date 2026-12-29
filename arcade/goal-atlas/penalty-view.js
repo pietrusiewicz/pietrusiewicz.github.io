@@ -19,7 +19,19 @@ function penaltyView(canvas) {
     for (const [x,y] of points) ctx.lineTo(x,y);
     ctx.strokeStyle=color; ctx.lineWidth=width; ctx.stroke();
   }
-  function bar(color,width,...points) { line(color,width,...points.map(project)); }
+  function bar(color,width,...points) {
+    // Clip each world-space segment at the near plane before projection.
+    // In a close-range chance some penalty-box corners are behind the camera.
+    const limit=cameraZ-camera+.25, clip=(a,b)=>{const t=(limit-a[2])/(b[2]-a[2]);return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,limit];};
+    if(points.every(p=>p[2]>=limit)){line(color,width,...points.map(project));return;}
+    for(let i=1;i<points.length;i++){
+      let a=points[i-1],b=points[i];
+      if(a[2]<limit&&b[2]<limit)continue;
+      if(a[2]<limit)a=clip(a,b);
+      else if(b[2]<limit)b=clip(b,a);
+      line(color,width,project(a),project(b));
+    }
+  }
   function ring(color,x,y,r,n=10) {
     poly(color,...Array.from({length:n},(_,i)=>[x+r*Math.sin(2*Math.PI*i/n),y-r*Math.cos(2*Math.PI*i/n)]));
   }
