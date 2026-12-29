@@ -97,6 +97,9 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.locator("#arcade-header").is_hidden()
         assert page.locator("#mini-track").get_attribute("d").startswith("M")
         assert page.locator("#gear").inner_text()=="1"
+        assert page.locator("#tachometer").is_visible()
+        assert page.locator("#tachometer").get_attribute("aria-valuemax")=="8000"
+        assert page.locator("#rpm-redline").count()==1
         page.locator("#pause").click()
         page.locator("#arcade-header").wait_for(state="visible")
         page.locator("[data-arcade-back]").click()

@@ -1,36 +1,90 @@
+// Original low-poly road coupe. Forward is -Z; +Z is the rear.
 const car=new T.Group()
 scene.add(car)
-const red=0xef341c, black=0x141928, white=0xfff4dd
-function part(x,y,z,w,h,d,color,geo=shapes.box){
-  const m=mesh(geo,{color},car)
+const bodyColor=0x9c4332,black=0x222522,glass=0x263e46,trim=0x343936
+function part(x,y,z,w,h,d,color,geo=shapes.box,parent=car){
+  const m=mesh(geo,{color},parent)
   m.position.set(x,y,z);m.scale.set(w,h,d)
   return m
 }
-const shade=part(.12,.038,-.05,2.54,.01,4.43,0x111524)
-shade.material.transparent=true
-shade.material.opacity=.55
-part(0,.39,0,2,.29,4.2,black)
-part(0,.73,0,2.04,.55,4.15,red)
-part(0,1.23,.15,1.74,.61,2.18,black)
-part(0,1.27,1.26,1.66,.68,.09,0x294965).rotation.x=-.58
-part(0,1.56,.14,1.85,.115,1.94,red)
-part(0,.48,2.1,1.95,.11,.08,0x404552)
-part(0,.79,2.095,1.94,.26,.08,black)
-part(0,.78,2.15,.54,.15,.035,white)
-part(0,1.28,1.94,2.18,.09,.38,black)
+// Convex cross-sections with chamfered shoulders; individual faces keep
+// the low-poly body readable without glossy textures or licensed designs.
+function loft(rings,color){
+  const pos=[]
+  const tri=(a,b,c)=>pos.push(...a,...c,...b)
+  const quad=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)}
+  const n=rings[0].length
+  for(let i=1;i<rings.length;i++)for(let j=0;j<n;j++){
+    const k=(j+1)%n;quad(rings[i-1][j],rings[i][j],rings[i][k],rings[i-1][k])
+  }
+  for(let j=1;j<n-1;j++){
+    tri(rings[0][0],rings[0][j],rings[0][j+1])
+    tri(rings.at(-1)[0],rings.at(-1)[j+1],rings.at(-1)[j])
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.computeVertexNormals()
+  return mesh(geo,{color},car)
+}
+function bodyRing(z,width,top,bottom,bevel=.13){
+  return [[-width+bevel,bottom,z],[width-bevel,bottom,z],[width,bottom+.13,z],[width,top-.12,z],[width-bevel,top,z],[-width+bevel,top,z],[-width,top-.12,z],[-width,bottom+.13,z]]
+}
+const shade=part(0,.034,0,2.44,.01,4.35,0x151b18)
+shade.material.transparent=true;shade.material.opacity=.45
+loft([
+ bodyRing(-2.10,.83,.76,.32),bodyRing(-1.75,.96,.91,.29),
+ bodyRing(-.88,.96,1.00,.28),bodyRing(.86,.96,1.02,.28),
+ bodyRing(1.67,.96,.98,.30),bodyRing(2.12,.87,.91,.35)
+],bodyColor)
+// Side sills and bumpers are distinct pieces rather than a cuboid stack.
+loft([bodyRing(-2.13,.81,.55,.31,.09),bodyRing(-1.94,.92,.59,.30,.09)],trim)
+loft([bodyRing(1.92,.94,.55,.28,.09),bodyRing(2.15,.85,.58,.32,.09)],trim)
+for(const side of [-1,1])part(side*.93,.36,0,.10,.12,2.02,trim)
+// Glass cabin with the roof and pillars defined independently.
+const cabin=(z,width,bottom,top)=>[[-width,bottom,z],[width,bottom,z],[width*.91,top,z],[-width*.91,top,z]]
+loft([cabin(-1.13,.74,.98,1.01),cabin(-.49,.72,1.00,1.52),
+ cabin(.62,.70,1.00,1.50),cabin(1.41,.76,1.00,1.04)],glass)
+loft([cabin(-.53,.66,1.48,1.56),cabin(.64,.65,1.47,1.54)],bodyColor)
+for(const side of [-1,1]){
+  const pillar=part(side*.69,1.25,-.79,.075,.68,.095,bodyColor)
+  pillar.rotation.x=.85
+  part(side*.70,1.26,.39,.07,.50,.08,bodyColor)
+  const back=part(side*.71,1.25,1.01,.07,.59,.11,bodyColor);back.rotation.x=-.96
+  part(side*.99,1.05,-.86,.24,.14,.23,bodyColor)
+  part(side*.948,.79,.05,.024,.065,.24,trim)
+}
+// Modest trunk lip, recessed plate and bumper grille.
+part(0,.98,1.89,1.64,.075,.26,bodyColor)
+part(0,.755,2.132,1.67,.22,.025,trim)
+part(0,.748,2.149,.49,.155,.018,0xd4d0b8)
+part(0,.414,2.161,.94,.10,.018,black)
+for(let i=-3;i<=3;i++)part(i*.115,.415,2.173,.021,.082,.011,0x56594f)
 const tires=[],lamps=[]
 for(const side of [-1,1]){
-  const x=side*.79
-  part(x,1.11,1.94,.09,.26,.2,black)
-  part(side*.145,1.624,.14,.19,.014,1.94,white)
-  part(side*.145,1.012,1.8,.19,.012,.55,white)
-  part(side*1.1,1.14,-.74,.29,.15,.21,red)
-  part(x,.33,2.1,.24,.14,.15,0x696b75)
-  for(let i=0;i<3;i++)lamps.push(part(side*(.48+i*.16),.8,2.15,.11,.18,.04,0xff2211))
+  // Rear lamp housing with a warm red running light and brighter brake.
+  part(side*.64,.759,2.151,.41,.186,.035,0x431d19)
+  lamps.push(part(side*.68,.786,2.175,.32,.10,.026,0xd12e21))
+  part(side*.51,.715,2.175,.071,.061,.026,0xd4a374)
+  part(side*.62,.70,-2.131,.39,.125,.029,0xd3c7a6)
+  const exhaust=part(side*.61,.37,2.16,1,1,1,0x666a63,new T.CylinderGeometry(.075,.075,.18,12))
+  exhaust.rotation.x=Math.PI/2
+  const bore=part(side*.61,.37,2.257,1,1,1,0x202522,new T.CylinderGeometry(.052,.052,.018,12))
+  bore.rotation.x=Math.PI/2
   for(const z of [-1.34,1.37]){
-    const tire=part(side*.95,.385,z,1,1,1,0x11151c,new T.CylinderGeometry(.375,.375,.34,16))
-    tire.rotation.z=Math.PI/2;tires.push(tire)
-    part(side*1.13,.385,z,1,1,1,0xdedacc,new T.CylinderGeometry(.22,.22,.025,8)).rotation.z=Math.PI/2
+    const wheel=new T.Group();wheel.position.set(side*.96,.36,z);car.add(wheel)
+    tires.push(wheel)
+    const tire=part(0,0,0,1,1,1,0x1d201e,new T.CylinderGeometry(.36,.36,.28,20),wheel)
+    tire.rotation.z=Math.PI/2
+    const rim=part(side*.145,0,0,1,1,1,0x727870,new T.CylinderGeometry(.235,.235,.018,12),wheel)
+    rim.rotation.z=Math.PI/2
+    const recess=part(side*.158,0,0,1,1,1,0x2d332f,new T.CylinderGeometry(.197,.197,.016,12),wheel)
+    recess.rotation.z=Math.PI/2
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*2/5
+      const spoke=part(side*.17,Math.cos(a)*.10,Math.sin(a)*.10,.018,.20,.042,0xaaa99b,shapes.box,wheel)
+      spoke.rotation.x=a
+    }
+    const hub=part(side*.183,0,0,1,1,1,0x777d74,new T.CylinderGeometry(.065,.065,.028,10),wheel)
+    hub.rotation.z=Math.PI/2
   }
 }
 const $=s=>document.querySelector(s), keys=new Set()
@@ -205,8 +259,8 @@ function draw(){
   const {at,f,yaw}=frame(s)
   car.position.copy(at(x))
   car.rotation.set(0,yaw-angle,-steer*v*.001,'YXZ')
-  for(const wheel of tires)wheel.rotation.x=-s/.375
-  for(const lamp of lamps)lamp.material.emissive.setHex(braking()?0xff4924:0x9a0800)
+  for(const wheel of tires)wheel.rotation.x=-s/.36
+  for(const lamp of lamps)lamp.material.emissive.setHex(braking()?0xff4924:0x460d08)
   if(drivingMouse())$('#meter i').style.left=(50+steer*48)+'%'
   const intro=state==='menu'
   if(intro){
@@ -226,8 +280,8 @@ function draw(){
   drawMap(car.position)
   $('#gear').textContent=gear
   $('#rpm').textContent=Math.round(rpm/50)*50
-  $('#rpm-fill').style.width=(rpm/7400*100).toFixed(1)+'%'
-  $('#rpm-fill').classList.toggle('redline',rpm>6500)
+  $('#rpm-needle').setAttribute('transform','rotate('+(-135+270*T.MathUtils.clamp(rpm,0,8000)/8000).toFixed(2)+' 60 54)')
+  $('#tachometer').setAttribute('aria-valuenow',Math.round(rpm))
   $('#speed').textContent=Math.round(v*3.6)
   $('#time').textContent=clock(t)
   $('progress').value=s/lengthM
