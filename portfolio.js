@@ -253,6 +253,13 @@ function rippleBand(rx,ry,phase=0,thickness=1){
 }
 // Three soft, reusable patches simulate light and depth changes in the water.
 // No filter on the full lake, no trails of disposable strokes during pointer motion.
+// Use a literal, non-black paint rather than a var() presentation attribute.
+// Older SVG renderers can otherwise fall back to black on invalid stop-color.
+function waterLight(){
+  const paint=getComputedStyle(document.documentElement).getPropertyValue("--lake-wave-light").trim();
+  return /^(#[0-9a-f]{6}|rgb\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*\))$/i.test(paint)
+    && !/^#000000$|^rgb\(\s*0\s*,\s*0\s*,\s*0\s*\)$/i.test(paint)?paint:"#e7f2ef";
+}
 function liveWake(lake, point, dx, dy, strength) {
   if (!wake || wake.parentNode !== lake) {
     const make=(tag,attrs={})=>{const el=document.createElementNS(lake.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
@@ -262,7 +269,7 @@ function liveWake(lake, point, dx, dy, strength) {
       for(const [offset,color,opacity] of stops)g.append(make("stop",{offset,"stop-color":color,"stop-opacity":opacity}));
       defs.append(g);
     };
-    const reflected="var(--lake-wave-light, #ffd7b4)";
+    const reflected=waterLight();
     gradient("water-dip",[["0%",reflected,".14"],["32%",reflected,".16"],["58%",reflected,".24"],["74%",reflected,".22"],["89%",reflected,".07"],["100%",reflected,"0"]]);
     gradient("water-trail",[["0%",reflected,".22"],["35%",reflected,".15"],["74%",reflected,".07"],["100%",reflected,"0"]]);
     gradient("water-glint",[["0%",reflected,".25"],["42%",reflected,".19"],["100%",reflected,"0"]]);
@@ -315,7 +322,7 @@ function wave(e, tap) {
     const ring=document.createElementNS(lake.namespaceURI,"g");
     ring.classList.add("cursor-wave");
     ring.style.cssText="transform-origin:0 0;pointer-events:none";
-    ring.setAttribute("fill","var(--lake-wave-light, #ffdfb6)");
+    ring.setAttribute("fill",waterLight());
     const rx=(tap?86:25+strength*20)*perspective,ry=(tap?17:5+strength*3.8)*perspective;
     const thickness=.55+depth*1.05;
     for(const phase of [.05,Math.PI+.24]){
