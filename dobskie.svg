@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" preserveAspectRatio="none" data-scene-layout="island">
- <title>Jezioro Dobskie · Wyspa Kormoranów</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" preserveAspectRatio="none" data-scene-layout="island" aria-label="Jezioro Dobskie · Wyspa Kormoranów">
+ 
  <desc>Na podstawie POL Wysoki Ostrow 01.jpg, Tadeusz Rudzki, https://commons.wikimedia.org/wiki/File:POL_Wysoki_Ostrow_01.jpg. Zmieniono kadr, kolory i kompozycję. Zdjęcie i ilustracja SVG na licencji CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/</desc>
  <defs>
   <clipPath id="surface"><rect y="252" width="1600" height="348"/></clipPath>

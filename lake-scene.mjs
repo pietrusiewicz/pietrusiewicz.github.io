@@ -59,7 +59,7 @@ export function createLakeScene({picker,credits,ridges,reedEngine,birdEngine,res
     waterSurface?.dispose();waterSurface=null;onChange();
     ridges.replaceChildren();
     resetCamera();
-    const url = lake + ".svg?v=semantic-1";
+    const url = lake + ".svg?v=semantic-2";
     try {
       const response = await fetch(url);
       if (!response.ok) throw Error(response.status);

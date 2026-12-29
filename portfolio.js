@@ -16,7 +16,7 @@ const enginesReady=Promise.allSettled([
   import("./reed-engine.mjs?v=2").then(({createReedEngine})=>{reedEngine=createReedEngine(reduced);}),
   import("./bird-engine.mjs?v=1").then(({createBirdEngine})=>{birdEngine=createBirdEngine(reduced);}),
   import("./camera-controller.mjs?v=1").then(({createCamera})=>{camera=createCamera({landscape,body:document.body,zoomOut:$('[data-zoom="-1"]'),zoomIn:$('[data-zoom="1"]'),zoomReset:$('[data-zoom="0"]')});}),
-  import("./lake-scene.mjs?v=2").then(({createLakeScene})=>{sceneFactory=createLakeScene;})
+  import("./lake-scene.mjs?v=3").then(({createLakeScene})=>{sceneFactory=createLakeScene;})
 ]);
 
 function flipCard() {
