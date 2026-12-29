@@ -232,7 +232,7 @@ document.addEventListener("keydown", e => {
 });
 
 // Ripples live inside the SVG behind the actual shoreline.
-let lastWave = -Infinity, hoverSample = null, wake = null, wakeTimer;
+let hoverSample = null, wake = null, wakeTimer;
 function hideWake() {
   if (wake) wake.style.opacity = "0";
   hoverSample = null;
@@ -250,31 +250,39 @@ function rippleBand(rx,ry,phase=0,thickness=1){
   }
   return "M"+outer.concat(inner.reverse()).map(([x,y])=>`${x.toFixed(2)} ${y.toFixed(2)}`).join(" L")+"Z";
 }
+// Three soft, reusable patches simulate light and depth changes in the water.
+// No filter on the full lake, no trails of disposable strokes during pointer motion.
 function liveWake(lake, point, dx, dy, strength) {
   if (!wake || wake.parentNode !== lake) {
-    wake = document.createElementNS(lake.namespaceURI,"g");
-    wake.setAttribute("class","cursor-live-wake");
-    wake.setAttribute("pointer-events","none");
-    wake.setAttribute("fill","var(--lake-wave-light, #ffd7b4)");
-    wake.style.opacity = "0";
-    for (let i=0;i<3;i++) {
-      const curve = document.createElementNS(lake.namespaceURI,"path");
-      curve.setAttribute("opacity",String(1-i*.25));
-      wake.append(curve);
-    }
+    const make=(tag,attrs={})=>{const el=document.createElementNS(lake.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
+    const defs=make("defs");
+    const gradient=(id,stops)=>{
+      const g=make("radialGradient",{id,cx:".48",cy:".5",r:".5"});
+      for(const [offset,color,opacity] of stops)g.append(make("stop",{offset,"stop-color":color,"stop-opacity":opacity}));
+      defs.append(g);
+    };
+    const reflected="var(--lake-wave-light, #ffd7b4)";
+    gradient("water-dip",[["0%","#131b21",".37"],["32%","#25343c",".25"],["58%",reflected,".18"],["74%",reflected,".35"],["89%",reflected,".10"],["100%",reflected,"0"]]);
+    gradient("water-trail",[["0%",reflected,".26"],["35%",reflected,".19"],["74%","#15232b",".12"],["100%","#15232b","0"]]);
+    gradient("water-glint",[["0%",reflected,".25"],["42%",reflected,".19"],["100%",reflected,"0"]]);
+    wake=make("g",{class:"cursor-live-wake","pointer-events":"none"});
+    wake.style.opacity="0";
+    wake.append(defs,
+      make("ellipse",{class:"wake-trail",cx:"0",cy:"0",rx:"1",ry:"1",fill:"url(#water-trail)"}),
+      make("ellipse",{class:"wake-dip",cx:"0",cy:"0",rx:"1",ry:"1",fill:"url(#water-dip)"}),
+      make("ellipse",{class:"wake-glint",cx:"0",cy:"0",rx:"1",ry:"1",fill:"url(#water-glint)"}));
     lake.append(wake);
   }
   const len=Math.hypot(dx,dy),ux=len>.01?dx/len:1,uy=len>.01?dy/len:0;
-  const depth=clamp((point.y-252)/348,.08,1), perspective=.42+depth*.78;
-  wake.setAttribute("transform",`translate(${point.x} ${point.y})`);
-  for(let i=0;i<3;i++){
-    const trail=i*(8+strength*4)*perspective;
-    const rx=(15+i*9+strength*7)*perspective,ry=(3+i*2+strength*1.2)*perspective;
-    wake.children[i].setAttribute("transform",`translate(${-ux*trail} ${-uy*trail})`);
-    wake.children[i].setAttribute("d",rippleBand(rx,ry,uy*.4+i*.06,(.68+depth*.80)));
-  }
-  wake.style.opacity=String(Math.min(.64,.27+strength*.13));
-  clearTimeout(wakeTimer);wakeTimer=setTimeout(hideWake,240);
+  const depth=clamp((point.y-252)/348,.08,1),p=.38+depth*.84;
+  const drift=(14+strength*14)*p,tilt=clamp(Math.atan2(uy,Math.max(.15,Math.abs(ux)))*180/Math.PI,-24,24);
+  const x=point.x,y=point.y;
+  wake.setAttribute("transform",`translate(${x} ${y})`);
+  wake.children[1].setAttribute("transform",`translate(${-ux*drift} ${-uy*drift}) rotate(${tilt}) scale(${(39+strength*21)*p} ${(8+strength*4)*p})`);
+  wake.children[2].setAttribute("transform",`rotate(${tilt*.3}) scale(${(30+strength*10)*p} ${(10+strength*3.5)*p})`);
+  wake.children[3].setAttribute("transform",`translate(${ux*10*p} ${(-6+uy*5)*p}) rotate(${tilt*.4}) scale(${(19+strength*7)*p} ${(3+strength*2)*p})`);
+  wake.style.opacity=String(Math.min(.97,.64+strength*.14));
+  clearTimeout(wakeTimer);wakeTimer=setTimeout(hideWake,280);
 }
 function wave(e, tap) {
   const lake = e.target.closest(".water");
@@ -296,12 +304,11 @@ function wave(e, tap) {
     }
     hoverSample = {x:e.clientX,y:e.clientY,time:e.timeStamp,lake,point};
     liveWake(lake, point, dx, dy, strength);
-    // The marker follows every pointer event; persistent rings form a short moving wake.
-    if (e.timeStamp-lastWave < 42) return;
+    // The live disturbance is reused. Only an intentional tap creates expanding ripples.
+    return;
   }
-  lastWave = e.timeStamp;
   const previous = lake.querySelectorAll(".cursor-wave");
-  if (previous.length >= 24) previous[0].closest(".wave-at")?.remove();
+  if (previous.length >= 10) previous[0].closest(".wave-at")?.remove();
   const depth=clamp((point.y-252)/348,.07,1),perspective=.40+depth*.80;
   for(let i=0;i<(tap?2:1);i++){
     const ring=document.createElementNS(lake.namespaceURI,"g");

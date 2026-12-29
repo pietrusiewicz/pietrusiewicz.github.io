@@ -63,6 +63,10 @@ def check_mouse(page):
     page.mouse.down(button="right")
     page.mouse.up(button="right")
     assert page.locator(".cursor-wave").count() == 0
+    page.mouse.move(840, 740)
+    page.mouse.move(850, 740)
+    assert page.locator(".cursor-live-wake .wake-dip").count() == 1
+    assert page.locator(".cursor-wave").count() == 0
     page.mouse.down()
     page.mouse.up()
     assert page.locator(".cursor-wave").count() == 2
