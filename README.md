@@ -13,6 +13,7 @@ A static portfolio for infrastructure, systems administration and personal proje
 | [Home](https://pietrusiewicz.github.io/) | Interactive business card, technologies, certificates and project links |
 | [Beginner3D](https://beginner3d.duckdns.org/) | Platform for discovering, editing and preparing 3D models |
 | [Cloud Simulator](https://pietrusiewicz.github.io/cloud-simulator/) | Local infrastructure and virtual-machine lab |
+| [Virsliga Maze 3D](https://github.com/pietrusiewicz/virsliga-maze-3d) | Browser game developed from an Erasmus+ BIP project in Liepāja |
 | [App catalogue](https://pietrusiewicz.github.io/aplikacje/) | Android applications, screenshots and downloads |
 | [Project write-ups](https://pietrusiewicz.github.io/projekty.html) | Longer technical notes and projects |
 | [Knowledge base](https://pietrusiewicz.github.io/wiedza/) | Linux, monitoring and backup reference |
