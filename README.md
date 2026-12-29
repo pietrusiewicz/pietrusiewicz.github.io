@@ -1,126 +1,91 @@
-# pietrusiewicz.github.io
+# Personal portfolio
 
-Personal site of Kacper Pietrusiewicz — portfolio, project write-ups, a Linux
-knowledge base, and a catalogue of small Android apps. It is plain static HTML
-served by GitHub Pages: no framework, no bundler, no server-side code.
+**Kacper Pietrusiewicz · Cloud & Linux**
 
-Live site: <https://pietrusiewicz.github.io/>
+[Live portfolio](https://pietrusiewicz.github.io/) · [GitHub](https://github.com/pietrusiewicz)
 
-## App catalogue at a glance
+A static portfolio for infrastructure, systems administration and personal projects. The illustrated landscapes are inspired by the Masurian lakes.
 
-[![Seven Android apps — mind map of the catalogue](mapa-aplikacji/mapa-aplikacji.png)](https://pietrusiewicz.github.io/mapa-aplikacji/)
+## Projects and pages
 
-The map gathers the seven Android apps with their category, version, size and a
-one-line description. The [SVG](mapa-aplikacji/mapa-aplikacji.svg) is the
-editable master — text stays text, groups are named — and the rendered page
-lives at [/mapa-aplikacji/](https://pietrusiewicz.github.io/mapa-aplikacji/).
-
-## Pages
-
-| Path | Content |
+| Page | Purpose |
 | --- | --- |
-| `/` (`index.html`) | Landing page: flip card with technologies, certificates and contact details; the back showcases Beginner3D, the app catalogue and Cloud Simulator |
-| `/aplikacje/` | App catalogue (`index.html` plus one page per app; screenshots in `aplikacje/media/`) — **generated**, see below |
-| `/pobierz/` | Direct APK download for Ascend, with install steps and a SHA-256 checksum |
-| `/mapa-aplikacji/` | Mind-map poster of the app catalogue (static SVG, text stays editable) |
-| `/projekty.html` | Longer write-ups: Linux server and Android apps |
-| `/wiedza/` | Searchable encyclopedia of Linux, monitoring and backup terms |
-| `/dsh-session-cost/` | DeepSeek Harness plugin and desktop installer — documented in its [own README](dsh-session-cost/README.md) |
+| [Home](https://pietrusiewicz.github.io/) | Interactive business card, technologies, certificates and project links |
+| [Beginner3D](https://beginner3d.duckdns.org/) | Platform for discovering, editing and preparing 3D models |
+| [Cloud Simulator](https://pietrusiewicz.github.io/cloud-simulator/) | Local infrastructure and virtual-machine lab |
+| [App catalogue](https://pietrusiewicz.github.io/aplikacje/) | Android applications, screenshots and downloads |
+| [Project write-ups](https://pietrusiewicz.github.io/projekty.html) | Longer technical notes and projects |
+| [Knowledge base](https://pietrusiewicz.github.io/wiedza/) | Linux, monitoring and backup reference |
+| [DSH Session Cost](https://pietrusiewicz.github.io/dsh-session-cost/) | Session-cost estimation tool |
 
-## Stack
+The catalogue's application releases are maintained in [pietrusiewicz/apps](https://github.com/pietrusiewicz/apps/releases).
 
-- Hand-written HTML, CSS and vanilla JavaScript; every page carries its own
-  styles in a `<style>` block. There is nothing to compile or bundle.
-- `.nojekyll` turns off Jekyll processing so GitHub Pages serves the files
-  byte for byte.
-- Shared visual language: near-black background (`#0b0f14`), Lato, green accent
-  (`#6ee7a0`), and PL/EN variants where it matters.
-- Fonts come from Google Fonts. No trackers, cookies or analytics scripts.
+## Interactive landscape
 
-## Local preview
+The home page includes twelve illustrated lakes: Mamry, Śniardwy, Święcajty, Dobskie, Gołdap, Niegocin, Kisajno, Tałty, Mikołajskie, Bełdany, Roś and Nidzkie.
 
-```bash
-cd pages-repo
+- Click the card to reveal projects; click the landscape to hide the card and reveal the lake controls.
+- Explore the geographic map, select a lake and zoom or pan the landscape.
+- The card opens at sunset. Exploration uses approximate solar elevation for the selected lake; no device location permission is required.
+- Water responds to pointer motion and taps. Reeds react to nearby gestures; birds take flight when their perches are clicked.
+- The technologies panel also contains Tech 2048. Reduced-motion preferences are respected.
+
+Lighting can be previewed with `?pora=dzien`, `?pora=zachod`, `?pora=noc` or `?pora=auto`.
+
+## Architecture
+
+```text
+index.html             Page markup, card, lake catalogue and photo credits
+portfolio.css          Layout and visual styles
+portfolio.js           Event routing and coordination
+lake-scene.mjs         Lake loading and scene lifecycle
+water-engine.js        Canvas-backed water simulation
+reflection-engine.mjs  Shore reflections
+reed-engine.mjs        Reed movement
+bird-engine.mjs        Bird interactions
+camera-controller.mjs  Zoom and pan
+daylight.js            Solar lighting
+lake-map.mjs           Geographic lake selector
+tech2048.js            Optional 2048 game
+*.svg                  Lake illustrations and graphic assets
+tests/                 Regression tests
+```
+
+SVG scene elements use semantic data attributes to describe water, shorelines, vegetation and reflection roles, rather than relying on their colours or path shapes.
+
+The home page is static and needs no server-side application. Source Sans 3 is loaded from Google Fonts; the geographic map loads OpenStreetMap tiles when opened, with attribution displayed in the panel. Illustration and reference-photo credits are available through the source panel.
+
+## Local development
+
+Serve the repository root over HTTP so that the landscape SVGs and modules load correctly:
+
+```sh
 python3 -m http.server 8000
-# then open http://localhost:8000/
 ```
 
-Run the interaction checks below and verify affected pages at narrow and wide
-viewports.
+Open `http://localhost:8000/`.
 
-## Generated pages — do not edit by hand
+Run the Node.js regression tests:
 
-Everything under `aplikacje/` is written by the Django management command
-`eksportuj_aplikacje_pages` from the Beginner3D project. The directory carries a
-`.wygenerowane` marker; the command refuses to clean a directory without it, and
-any manual change will be overwritten on the next export.
+```sh
+node --test tests/*.test.js tests/*.test.mjs
+```
 
-When a new app version is released, the order is:
-
-1. publish the release assets to GitHub Releases (repo `pietrusiewicz/apps`),
-2. regenerate the catalogue:
-
-   ```bash
-   cd /opt/beginner3d
-   .venv/bin/python manage.py eksportuj_aplikacje_pages \
-     --katalog /opt/strony/cv/pages-repo/aplikacje
-   ```
-
-3. review `git diff` in this repository, commit, push.
-
-Download links on the generated pages point at GitHub Releases, so a release
-that was not published first renders as a 404.
-
-## Deployment
-
-The site is a GitHub Pages **user site**: Pages builds `main` at the repository
-root and publishes it to <https://pietrusiewicz.github.io/>. There is no CI
-workflow and no build step — a push is the deployment, and Pages needs roughly
-one to three minutes to pick it up.
-
-### Pushing from the build host
-
-Pushing over HTTPS would need a token, so the build host holds a write-enabled
-**deploy key** scoped to this repository and pushes over SSH. The key is
-configured on the host, not in the repository; nothing about it belongs in the
-committed files.
-
-## Conventions
-
-- Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
-  (`feat:`, `fix:`, `docs:`), in the imperative mood, one topic per commit.
-- Keep pages self-contained: no dependency goes in unless it buys something the
-  page cannot do in plain HTML/CSS/JS.
-- Never commit secrets or generated build output that contains them.
-
-### Portfolio interactions
-
-The home page uses `portfolio.css`, `portfolio.js` and the KP mark in `kp.svg`.
-Serve the directory over HTTP so that the lake SVGs can be loaded inline.
-Each illustration has a water group for ripples and a foreground group for the shoreline.
-The lake selector and photo credits use the same entries in `index.html`.
-
-Run the browser checks from the repository root in an environment with Playwright and its Chromium browser installed.
+With Playwright and Chromium installed, run the browser checks:
 
 ```sh
 python3 tests/portfolio.py
+python3 tests/lake_map.py
 ```
 
-Tech 2048 is optional: switch the technologies panel into game mode in place. It uses the
-existing icons, supports keyboard and touch, and stores the best score locally.
-The lake animation affects water, reflections and boats only; manual pan and
-zoom are unchanged. Motion is disabled for reduced-motion preferences.
+Check affected interactions at both desktop and mobile viewport sizes. Automated checks complement, rather than replace, a visual review and a performance check on actual hardware.
 
-```sh
-node tests/tech2048.test.js
-python3 tests/portfolio.py
-```
+## Publishing and generated content
 
-The landscape follows approximate solar elevation for the selected lake in
-Masuria, without asking for location access. It changes gradually from day to
-warm twilight and night. Preview overrides: `?pora=dzien`, `?pora=zachod`,
-`?pora=noc`, or `?pora=auto` for automatic solar time. The unmodified URL shows sunset while the card is visible and follows local solar time in landscape exploration mode. Click the background outside the card to hide the card and reveal the current local lighting; use the view toggle to restore the card at sunset. Hover displays current brightness. Water still ripples, and boats and bird habitats retain their own actions.
+The production portfolio is currently served from `main` by GitHub Pages. The `.nojekyll` file keeps static assets available without Jekyll processing.
 
-```sh
-node tests/daylight.test.js
-```
+A minified production build and automated CI checks are available on the separate [build/minified-portfolio](https://github.com/pietrusiewicz/pietrusiewicz.github.io/tree/build/minified-portfolio) branch; they are not yet the production publishing method.
+
+The `aplikacje/` directory is generated by the Beginner3D app-catalogue export. Publish app releases before regenerating the catalogue, then review the changes before committing. Do not edit generated pages manually.
+
+Keep credentials, tokens and host-specific configuration outside the repository. Review changes in a branch before deploying them.
