@@ -34,8 +34,7 @@
   </g>
   <g id="snag">
    <path stroke="#301d18" fill="none" stroke-width="4" d="M0 0L-8-126L-36-172L-43-216M-8-126L23-158L36-219M-4-76L40-113L63-151M-30-161L-76-195M23-158L8-206"/>
-   <use href="#bird" x="-43" y="-221"/><use href="#bird" x="36" y="-223"/><path d="M-5-100L-64-133L-70-155M39-112L39-147M-37-172L-17-209" stroke="#38231b" stroke-width="2" fill="none"/>
-   <use href="#bird" transform="translate(63 -155) scale(-.74 .84)"/>
+   <path d="M-5-100L-64-133L-70-155M39-112L39-147M-37-172L-17-209" stroke="#38231b" stroke-width="2" fill="none"/>
   </g>
  </defs>
  <path fill="#603326" d="M0 235Q182 197 310 242L520 263H0Z"/>
@@ -49,14 +48,31 @@
   <use href="#woods" transform="translate(768 140) scale(2.1 2.1)"/>
   <use href="#woods" transform="translate(1150 158) scale(1.7 1.8)"/>
  </g>
- <use href="#snag" transform="translate(405 258) scale(.83)"/>
- <use href="#snag" transform="translate(576 262) scale(-.74 .74)"/>
- <use href="#snag" transform="translate(966 267) scale(1.09)"/>
- <use href="#snag" transform="translate(1265 263) scale(-.87 .87)"/>
+ <g transform="translate(405 258) scale(.83)">
+  <use href="#snag"/>
+  <g class="perched-cormorant" transform="translate(-43 -221)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(36 -223)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+ </g>
+ <g transform="translate(576 262) scale(-.74 .74)">
+  <use href="#snag"/>
+  <g class="perched-cormorant" transform="translate(-43 -221)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(36 -223)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+ </g>
+ <g transform="translate(966 267) scale(1.09)">
+  <use href="#snag"/>
+  <g class="perched-cormorant" transform="translate(-43 -221)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(36 -223)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+ </g>
+ <g transform="translate(1265 263) scale(-.87 .87)">
+  <use href="#snag"/>
+  <g class="perched-cormorant" transform="translate(-43 -221)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(36 -223)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+  <g class="perched-cormorant" transform="translate(63 -155) scale(-.74 .84)"><ellipse cx="0" cy="-6" rx="14" ry="22" fill="transparent" pointer-events="all"/><use href="#bird"/></g>
+ </g>
  <path fill="#39211a" d="M116 283Q345 229 740 257T1470 248L1555 288Z"/>
  <path pointer-events="none" fill="#301814" opacity=".46" d="M162 295L1490 299 1350 311 1415 322 915 331 1058 348 493 341 604 322 284 314Z"/>
- <g fill="none" stroke="#291a16" stroke-width="4" stroke-linecap="round">
-  <path d="M41 108q19-7 32 8q10-19 32-19M106 68q12-3 24 6q9-14 24-12M1485 98q20-10 33 4q12-19 34-18M1390 59q12-4 23 5q9-12 21-10"/>
- </g>
  </g>
 </svg>

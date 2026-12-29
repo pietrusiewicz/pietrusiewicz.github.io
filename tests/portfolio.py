@@ -55,20 +55,27 @@ def check_mouse(page):
     assert not page.locator(".scene").evaluate("s => s.inert")
     page.locator(".view-toggle").click()
     assert page.locator(".scene").evaluate("s => s.inert")
-    assert page.locator(".bird").count() == 0
+    assert page.locator(".flying-cormorant").count() == 0
     page.mouse.click(840, 740, button="right")
-    assert page.locator(".water ellipse").count() == 0
+    assert page.locator(".cursor-wave").count() == 0
     page.emulate_media(reduced_motion="no-preference")
     page.wait_for_timeout(100)
     page.mouse.down(button="right")
     page.mouse.up(button="right")
-    assert page.locator(".water ellipse").count() == 0
+    assert page.locator(".cursor-wave").count() == 0
     page.mouse.down()
     page.mouse.up()
-    assert page.locator(".water ellipse").count() == 2
-    island = page.locator(".bird-habitat[data-bird-island]")
+    assert page.locator(".cursor-wave").count() == 2
+    assert page.locator(".cursor-wave path").count() == 4
+    island = page.locator('.shore path[d^="M116 283Q"]')
     island.click(force=True)
-    assert page.locator(".bird").count() == 3
+    assert page.locator(".flying-cormorant").count() == 0
+    assert page.locator('.shore use[href="#snag"]').count() == 4
+    assert page.locator(".perched-cormorant").count() == 12
+    bird = page.locator(".perched-cormorant").first
+    bird.click(force=True)
+    assert page.locator(".flying-cormorant").count() == 1
+    assert page.locator(".ridges svg .cormorant-flights .flying-cormorant").count() == 1
     page.mouse.move(900, 410)
     page.mouse.wheel(0, -900)
     page.wait_for_function("document.querySelector('[data-zoom=\"0\"]').textContent === '300%'")
@@ -96,7 +103,7 @@ def check_touch(page):
                      ("touchMove", 300), ("touchEnd", 0)]:
         points = [dict(x=170, y=y)] if y else []
         client.send("Input.dispatchTouchEvent", dict(type=event, touchPoints=points))
-    assert page.locator(".bird,.water ellipse").count() == 0
+    assert page.locator(".flying-cormorant,.cursor-wave").count() == 0
     assert page.locator(".landscape").bounding_box()["width"] > 390
     page.locator(".view-toggle").tap()
     page.wait_for_function("!document.querySelector('.scene').inert")
@@ -144,8 +151,9 @@ def check_ambient(page):
         page.wait_for_function("key => document.querySelector('.ridges svg')?.dataset.lake === key", arg=name)
         assert page.locator(".lake-texture").count() == 1
         assert page.locator(".lake-reflection").count() == 1
-        assert page.locator(".lake-sailboat").count() >= 1
-        assert page.locator(".lake-sailboat").first.evaluate("el => getComputedStyle(el).animationName") == "lake-sail"
+        assert page.locator(".lake-boat,.lake-sailboat,.lake-moored").count() == 0
+        assert page.locator(".lake-texture path").count() == 3
+        assert page.locator(".lake-texture").evaluate("el => getComputedStyle(el).animationName") == "lake-ripple-drift"
     page.mouse.move(50, 180)
     page.mouse.move(1100, 620)
     assert page.locator(".ridges").evaluate("el => el.style.transform") == ""
@@ -156,7 +164,7 @@ def check_ambient(page):
     assert page.locator(".tech-heading output").inner_text() == "Linux"
     tech.click()
     page.emulate_media(reduced_motion="reduce")
-    assert page.locator(".lake-sailboat").first.evaluate("el => getComputedStyle(el).animationName") == "none"
+    assert page.locator(".lake-texture").evaluate("el => getComputedStyle(el).animationName") == "none"
 
 
 if __name__ == "__main__":

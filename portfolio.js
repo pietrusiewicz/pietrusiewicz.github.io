@@ -61,95 +61,50 @@ function animateLake(svg, lakeName) {
   let randomSeed = [...lakeName].reduce((a,ch)=>Math.imul(a,31)+ch.charCodeAt(0),1729)>>>0;
   const rand = () => { randomSeed=(Math.imul(randomSeed,1664525)+1013904223)>>>0; return randomSeed/4294967296; };
   const clean = n => Math.round(n*10)/10;
-  const ribbon = (x,y,w,h) => {
-    const bend=(rand()-.5)*h;
-    return `M${clean(x)} ${clean(y)} C${clean(x+w*.16)} ${clean(y-h*.65)} ${clean(x+w*.29)} ${clean(y+bend)} ${clean(x+w*.48)} ${clean(y-h*.45)} S${clean(x+w*.84)} ${clean(y-h*.4)} ${clean(x+w)} ${clean(y)} C${clean(x+w*.72)} ${clean(y+h*.64)} ${clean(x+w*.3)} ${clean(y+h*.43)} ${clean(x)} ${clean(y)}Z`;
+  // Crests and troughs share a curved silhouette; larger towards the viewer.
+  const ribbon=(x,y,w,h,phase=0)=>{
+    const a=(.38+.16*Math.sin(phase))*h, b=(.65+.25*Math.cos(phase))*h;
+    return `M${clean(x)} ${clean(y)} C${clean(x+w*.16)} ${clean(y+a)} ${clean(x+w*.22)} ${clean(y-b)} ${clean(x+w*.43)} ${clean(y-h*.42)}
+      C${clean(x+w*.63)} ${clean(y-h*.12)} ${clean(x+w*.78)} ${clean(y+b*.45)} ${clean(x+w)} ${clean(y+h*.22)}
+      C${clean(x+w*.79)} ${clean(y+h*.85)} ${clean(x+w*.62)} ${clean(y+h*.35)} ${clean(x+w*.43)} ${clean(y+h*.18)}
+      C${clean(x+w*.23)} ${clean(y+h*.40)} ${clean(x+w*.13)} ${clean(y+h*.53)} ${clean(x)} ${clean(y)}Z`;
   };
   const texture=make("g",{class:"lake-texture","pointer-events":"none"});
-  for(let layer=0;layer<3;layer++){
-    let d="";
-    for(let i=0;i<94;i++){
-      const depth=Math.pow(rand(),1.42),y=254+depth*343;
-      const w=(8+rand()*35)*(0.40+depth*1.85),h=(.6+rand()*1.7)*(.48+depth*1.55);
-      d+=ribbon(rand()*1600-w*.5,y,w,h);
-    }
-    const tones=["#eab197","#c68165","#211818"];
-    texture.append(make("path",{d,fill:tones[layer],opacity:[.16,.22,.21][layer]}));
+  let crests="", mids="", troughs="";
+  for(let i=0;i<215;i++){
+    const depth=Math.pow(rand(),1.28),y=254+depth*343;
+    const w=(13+rand()*53)*(.28+depth*1.9),h=(.95+rand()*2.9)*(.28+depth*1.9);
+    const x=rand()*1600-w*.5,phase=rand()*Math.PI*2;
+    crests+=ribbon(x,y,w,h*.66,phase);
+    mids+=ribbon(x+w*.04,y+h*.42,w*.91,h*.80,phase+1.1);
+    troughs+=ribbon(x-w*.03,y+h*.95,w*1.06,h*1.04,phase);
   }
+  texture.append(make("path",{d:crests,fill:"#eab197",opacity:".19"}),
+    make("path",{d:mids,fill:"#c68165",opacity:".18"}),
+    make("path",{d:troughs,fill:"#211818",opacity:".27"}));
   water.append(texture);
   const reflection=make("g",{class:"lake-reflection","pointer-events":"none"});
   let shimmer="", glow="";
-  for(let i=0;i<67;i++){
+  for(let i=0;i<82;i++){
     const depth=rand()*.83,y=255+depth*348;
-    const spread=13+depth*90;
+    const spread=12+depth*112;
     const x=1460+(rand()-.5)*spread*2;
-    const w=4+rand()*(15+depth*43),h=.5+rand()*(.65+depth*1.8);
-    shimmer+=ribbon(x-w/2,y,w,h);
-    if(i%3===0)glow+=ribbon(x-w*.7,y+h,w*1.4,h*2.2);
+    const w=4+rand()*(13+depth*47),h=.5+rand()*(.65+depth*2.8);
+    const phase=rand()*6.28;
+    shimmer+=ribbon(x-w/2,y,w,h,phase);
+    if(i%3===0)glow+=ribbon(x-w*.7,y+h,w*1.4,h*2.2,phase+1);
   }
-  reflection.append(make("path",{d:glow,fill:"#f1a06e",opacity:".17"}),make("path",{d:shimmer,fill:"#ffd2a1",opacity:".59"}));
+  reflection.append(make("path",{d:glow,fill:"#f1a06e",opacity:".14"}),make("path",{d:shimmer,fill:"#ffd2a1",opacity:".48"}));
   water.append(reflection);
 
-  // Only painted, meaningful objects react to a click. Empty sky and bare banks do not.
-  for(const node of svg.querySelectorAll('.shore use[href="#woods"],.shore use[href="#grove"],.shore use[href="#snag"]')) node.classList.add("bird-habitat");
+  // Vegetation is inert; the cormorants stay perched in the Dobskie artwork.
   if(lakeName==="sniardwy"){
-    for(const node of svg.querySelectorAll('.shore > g[transform]'))node.classList.add("bird-habitat");
     for(const node of svg.querySelectorAll('.shore > g[pointer-events="none"]')){
       node.classList.add("lake-vegetation");node.setAttribute("pointer-events","visiblePainted");
     }
   }
   for(const node of svg.querySelectorAll('.shore use[href="#reed"]'))node.classList.add("lake-vegetation");
-  if(lakeName==="dobskie"){
-    const island=svg.querySelector('.shore path[d^="M116 283Q"]');
-    if(island){island.classList.add("bird-habitat");island.dataset.birdIsland="true";}
-  }
 
-  // Positions lie in open water and the shoreline remains in front of this layer.
-  const boats = {
-    mamry: [[780, 308, 1, 0]],
-    sniardwy: [[1215, 429, 1.06, 0], [1490, 372, .88, -7]],
-    swiecajty: [[800, 339, .96, -3]],
-    dobskie: [[470, 430, 1.02, -5], [1120, 383, .94, -10]]
-  };
-  for (const [x, y, relativeSize, delay] of boats[lakeName] || []) {
-    // On the water plane, apparent size grows approx. linearly with distance below the horizon.
-    const depth=clamp((y-252)/348,0,1);
-    const size=(.11+depth*.79)*relativeSize;
-    const drift = make("g", {class: "lake-sailboat lake-boat", "aria-hidden": "true", "pointer-events": "visiblePainted"});
-    drift.style.setProperty("--boat-delay", delay + "s");
-    const boat = make("g", {transform: `translate(${x} ${y}) scale(${size})`});
-    boat.append(
-      make("rect",{x:"-31",y:"-57",width:"62",height:"72",fill:"transparent","pointer-events":"all"}),
-      make("path", {d:"M-37 10q30 4 70 0M-25 16q14 2 44 0", stroke:"#e2a77e", "stroke-width":"1.4", fill:"none", opacity:".5", "stroke-linecap":"round"}),
-      make("path", {d:"M-23 0H25L16 8H-16Z", fill:"#39251d", stroke:"#e8ad80", "stroke-width":"1.2"}),
-      make("path", {d:"M0-54V0", stroke:"#e8c1a0", "stroke-width":"1.2"}),
-      make("path", {d:"M-2-52L-24-4H-2Z", fill:"#ffca9b", opacity:".94"}),
-      make("path", {d:"M2-40L18-4H2Z", fill:"#d77f54"})
-    );
-    const response=make("g",{class:"boat-response"});
-    response.append(boat);drift.append(response);
-    water.append(drift);
-  }
-
-  // The original moored boats on Święcajty keep their artwork and only bob in place.
-  if (lakeName === "swiecajty") {
-    const shore = svg.querySelector(".shore");
-    const mainBoat = shore?.querySelector('g[transform="translate(1380 346)"]');
-    const smallBoatStart = shore?.querySelector('path[d="M32 263h75l-11 7H45Z"]');
-    if (mainBoat) {
-      const bob = make("g", {class:"lake-moored lake-boat"});
-      const response=make("g",{class:"boat-response"});
-      mainBoat.before(bob);bob.append(response);response.append(mainBoat);
-    }
-    if (smallBoatStart) {
-      const bob = make("g", {class:"lake-moored lake-moored-small lake-boat"});
-      const response=make("g",{class:"boat-response"});
-      const nodes = [];
-      let n = smallBoatStart;
-      for (let i=0; i<4 && n; i++, n=n.nextElementSibling) nodes.push(n);
-      smallBoatStart.before(bob);bob.append(response);response.append(...nodes);
-    }
-  }
 }
 
 function loadPhoto() {
@@ -165,9 +120,8 @@ async function chooseLake(lake) {
   for (const view of views) view.hidden = view.dataset.lake !== lake;
   if (credits.open) loadPhoto();
   ridges.replaceChildren();
-  $(".sky").replaceChildren();
   resetZoom();
-  const url = lake + ".svg" + (lake === "sniardwy" ? "?v=reedbed-2" : "");
+  const url = lake + ".svg?v=quiet-water-1";
   try {
     const response = await fetch(url);
     if (!response.ok) throw Error(response.status);
@@ -259,48 +213,54 @@ document.addEventListener("keydown", e => {
   render();
 });
 
-// Ripples live inside the SVG behind the actual shoreline and boats.
+// Ripples live inside the SVG behind the actual shoreline.
 let lastWave = -Infinity, hoverSample = null, wake = null, wakeTimer;
 function hideWake() {
   if (wake) wake.style.opacity = "0";
   hoverSample = null;
+}
+// A broken, tapered crest drawn in the lake plane rather than a hard ellipse.
+function rippleBand(rx,ry,phase=0,thickness=1){
+  const n=28, start=Math.PI*.10+phase, stop=Math.PI*1.03+phase;
+  const outer=[],inner=[];
+  for(let i=0;i<=n;i++){
+    const q=i/n,a=start+(stop-start)*q,taper=Math.sin(Math.PI*q);
+    const wobble=1+Math.sin(a*3+phase)*.034+Math.cos(a*5)*.021;
+    const x=Math.cos(a)*rx*wobble,y=Math.sin(a)*ry*wobble;
+    const width=thickness*taper*(.76+.24*Math.cos(a*2));
+    outer.push([x,y-width]);inner.push([x,y+width]);
+  }
+  return "M"+outer.concat(inner.reverse()).map(([x,y])=>`${x.toFixed(2)} ${y.toFixed(2)}`).join(" L")+"Z";
 }
 function liveWake(lake, point, dx, dy, strength) {
   if (!wake || wake.parentNode !== lake) {
     wake = document.createElementNS(lake.namespaceURI,"g");
     wake.setAttribute("class","cursor-live-wake");
     wake.setAttribute("pointer-events","none");
-    wake.setAttribute("fill","none");
-    wake.setAttribute("stroke-linecap","round");
-    wake.setAttribute("stroke","var(--lake-wave-light, #ffd7b4)");
+    wake.setAttribute("fill","var(--lake-wave-light, #ffd7b4)");
     wake.style.opacity = "0";
     for (let i=0;i<3;i++) {
       const curve = document.createElementNS(lake.namespaceURI,"path");
-      curve.setAttribute("vector-effect","non-scaling-stroke");
-      curve.setAttribute("stroke-width",i===0 ? "1.5" : "1");
       curve.setAttribute("opacity",String(1-i*.25));
       wake.append(curve);
     }
     lake.append(wake);
   }
-  const len = Math.hypot(dx,dy);
-  const ux = len > .01 ? dx/len : 1;
-  const uy = len > .01 ? dy/len : 0;
+  const len=Math.hypot(dx,dy),ux=len>.01?dx/len:1,uy=len>.01?dy/len:0;
+  const depth=clamp((point.y-252)/348,.08,1), perspective=.42+depth*.78;
   wake.setAttribute("transform",`translate(${point.x} ${point.y})`);
-  for (let i=0;i<3;i++) {
-    const trail = i*(7+strength*4);
-    const x = -ux*trail, y = -uy*trail;
-    const rx = 10 + i*7 + strength*6, ry = 3 + i*2 + strength*1.6;
-    wake.children[i].setAttribute("d",
-      `M ${x-rx} ${y} Q ${x} ${y-ry*2} ${x+rx} ${y} Q ${x} ${y+ry*2} ${x-rx} ${y}`);
+  for(let i=0;i<3;i++){
+    const trail=i*(8+strength*4)*perspective;
+    const rx=(15+i*9+strength*7)*perspective,ry=(3+i*2+strength*1.2)*perspective;
+    wake.children[i].setAttribute("transform",`translate(${-ux*trail} ${-uy*trail})`);
+    wake.children[i].setAttribute("d",rippleBand(rx,ry,uy*.4+i*.06,(.68+depth*.80)));
   }
-  wake.style.opacity = String(Math.min(.96,.43+strength*.2));
-  clearTimeout(wakeTimer);
-  wakeTimer = setTimeout(hideWake,190);
+  wake.style.opacity=String(Math.min(.64,.27+strength*.13));
+  clearTimeout(wakeTimer);wakeTimer=setTimeout(hideWake,240);
 }
 function wave(e, tap) {
   const lake = e.target.closest(".water");
-  if (!lake || reduced.matches || e.target.closest(".lake-boat,.lake-vegetation")) {
+  if (!lake || reduced.matches || e.target.closest(".lake-vegetation")) {
     if (!tap) hideWake();
     return;
   }
@@ -323,93 +283,76 @@ function wave(e, tap) {
   }
   lastWave = e.timeStamp;
   const previous = lake.querySelectorAll(".cursor-wave");
-  if (previous.length > 36) previous[0].remove();
-  for (let i=0; i<(tap ? 2 : 1); i++) {
-    const ring = document.createElementNS(lake.namespaceURI,"ellipse");
+  if (previous.length >= 24) previous[0].closest(".wave-at")?.remove();
+  const depth=clamp((point.y-252)/348,.07,1),perspective=.40+depth*.80;
+  for(let i=0;i<(tap?2:1);i++){
+    const ring=document.createElementNS(lake.namespaceURI,"g");
     ring.classList.add("cursor-wave");
-    ring.setAttribute("cx",point.x);
-    ring.setAttribute("cy",point.y);
-    ring.setAttribute("rx",tap ? 84 : 25+strength*20);
-    ring.setAttribute("ry",tap ? 17 : 5+strength*3.8);
-    ring.setAttribute("fill","none");
-    ring.setAttribute("stroke","var(--lake-wave-light, #ffdfb6)");
-    ring.setAttribute("vector-effect","non-scaling-stroke");
-    ring.style.cssText = "transform-box:fill-box;transform-origin:center;pointer-events:none";
-    lake.append(ring);
-    const effect = ring.animate([
-      {transform:`rotate(${angle}deg) scale(.34)`,opacity:tap ? .92 : Math.min(.9,.36+strength*.18)},
+    ring.style.cssText="transform-origin:0 0;pointer-events:none";
+    ring.setAttribute("fill","var(--lake-wave-light, #ffdfb6)");
+    const rx=(tap?86:25+strength*20)*perspective,ry=(tap?17:5+strength*3.8)*perspective;
+    const thickness=.55+depth*1.05;
+    for(const phase of [.05,Math.PI+.24]){
+      const arc=document.createElementNS(lake.namespaceURI,"path");
+      arc.setAttribute("d",rippleBand(rx,ry,phase,thickness));
+      arc.setAttribute("opacity",phase>.1?".48":".85");
+      ring.append(arc);
+    }
+    const at=document.createElementNS(lake.namespaceURI,"g");
+    at.setAttribute("transform",`translate(${point.x} ${point.y})`);
+    at.setAttribute("class","wave-at");
+    at.setAttribute("pointer-events","none");
+    at.append(ring);lake.append(at);
+    const effect=ring.animate([
+      {transform:`rotate(${angle}deg) scale(.24)`,opacity:tap?.76:Math.min(.63,.24+strength*.12)},
       {transform:`rotate(${angle}deg) scale(1)`,opacity:0}
-    ],{duration:tap ? 1450 : 490+strength*180, delay:i*220, easing:"ease-out",fill:"both"});
-    effect.onfinish = () => ring.remove();
+    ],{duration:tap?1500:560+strength*185,delay:i*190,easing:"ease-out",fill:"both"});
+    effect.onfinish=()=>at.remove();
   }
 }
-const sky = document.querySelector(".sky");
-function takeFlight(x, y) {
-  if (sky.childElementCount >= 9) return;
-  const svg = ridges.querySelector("svg");
-  const matrix = svg?.getScreenCTM();
-  // Project the lake's horizon into the current zoom/pan, then fly towards it.
-  const horizon = matrix ? new DOMPoint(800, 205).matrixTransform(matrix) : {x:innerWidth/2,y:innerHeight*.42};
-  const towardCenter = clamp((horizon.x-x)*.33,-innerWidth*.19,innerWidth*.19);
-  const desiredRise = clamp(y-horizon.y+55,innerHeight*.12,innerHeight*.42);
-  const rise = Math.min(desiredRise, Math.max(55,y-12));
-  for (let i = 0; i < 3; i++) {
-    const bird = document.createElement("i");
-    bird.className = "bird";
-    bird.style.transformOrigin = "center";
-    bird.style.width = (15 + (i===1 ? 4 : 0)) + "px";
-    bird.style.left = (x+(i-1)*6) + "px";
-    bird.style.top = (y+i*4) + "px";
-    sky.append(bird);
-    const dx = towardCenter + (i-1)*34 + (i===0 ? -8 : 10);
-    const dy = -rise - i*12;
-    const flight = bird.animate([
-      {transform:"translate(0,0) scale(.6)",opacity:0},
-      {transform:`translate(${dx*.06}px,${dy*.15}px) rotate(${(i-1)*8}deg) scale(1)`,opacity:1,offset:.12},
-      {transform:`translate(${dx*.36}px,${dy*.64}px) scale(.62)`,opacity:.94,offset:.46},
-      {transform:`translate(${dx*.78}px,${dy*.90}px) scale(.28)`,opacity:.65,offset:.79},
-      {transform:`translate(${dx}px,${dy}px) scale(.10)`,opacity:0}
-    ], {duration:4200+i*260,delay:i*120,easing:"cubic-bezier(.16,.52,.45,1)",fill:"both"});
-    flight.onfinish = () => bird.remove();
+// Only an actual perched cormorant can take off. The flight is SVG world-space:
+// the same pan/zoom matrix used by the shore applies to the flying bird.
+function cormorantFlight(perch){
+  if(reduced.matches||perch.dataset.departed==="true")return;
+  const svg=perch.closest("svg");
+  const matrix=perch.getScreenCTM(), world=svg?.getScreenCTM();
+  if(!matrix||!world)return;
+  const origin=new DOMPoint(0,-6).matrixTransform(matrix).matrixTransform(world.inverse());
+  const dir=origin.x<800?1:-1;
+  const ns=svg.namespaceURI;
+  const make=(tag,attrs={})=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);return el;};
+  let layer=svg.querySelector(".cormorant-flights");
+  if(!layer){layer=make("g",{class:"cormorant-flights","pointer-events":"none"});svg.append(layer);}
+  if(layer.childElementCount>=12)return;
+  perch.dataset.departed="true";perch.style.visibility="hidden";
+  const bird=make("g",{class:"flying-cormorant",fill:"#201614","pointer-events":"none"});
+  const far=make("path",{fill:"#39271f"}),near=make("path",{fill:"#201614"});
+  const body=make("path",{d:"M-19 1L-7-3Q0-8 9-4L16-8Q19-12 25-8L30-6L23-4L12 0Q5 7-5 5L-19 7L-12 3Z"});
+  bird.append(far,body,near);layer.append(bird);
+  const started=performance.now(), duration=6500+Math.abs(origin.x-800)*.48;
+  const destinationX=clamp(origin.x+dir*(270+Math.abs(800-origin.x)*.18),40,1560);
+  const destinationY=clamp(176+Math.sin(origin.x*.02)*15,100,200);
+  const initialScale=.86, rise=Math.min(62,Math.max(14,origin.y*.58));
+  function frame(now){
+    if(!bird.isConnected||reduced.matches){bird.remove();perch.style.visibility="";delete perch.dataset.departed;return;}
+    const p=clamp((now-started)/duration,0,1);
+    const x=origin.x+(destinationX-origin.x)*p;
+    const y=origin.y+(destinationY-origin.y)*p-Math.sin(p*Math.PI)*rise;
+    const size=initialScale*(1-p*.77),flap=Math.sin(p*duration*.013);
+    bird.setAttribute("transform",`translate(${x} ${y}) scale(${size*dir} ${size}) rotate(${-8*Math.sin(p*Math.PI)} )`);
+    bird.setAttribute("opacity",String(p>.82?1-(p-.82)/.18:1));
+    far.setAttribute("d",`M-8 0Q-16 ${-9-flap*19} -21 ${-19-flap*15}Q-5 ${-9-flap*18} 8 -2Z`);
+    near.setAttribute("d",`M-5 2Q-8 ${9+flap*17} -21 ${16+flap*20}Q-3 ${13+flap*15} 11 1Z`);
+    if(p<1)requestAnimationFrame(frame);else bird.remove();
   }
+  requestAnimationFrame(frame);
 }
-
 function interactionTarget(target) {
-  if (!(target instanceof Element)) return null;
-  const boat=target.closest(".lake-boat");
-  if(boat)return {kind:"boat",element:boat};
-  if(target.closest(".lake-vegetation"))return null;
-  const habitat=target.closest(".bird-habitat");
-  if(habitat)return {kind:"birds",element:habitat};
+  if (!(target instanceof Element)||target.closest(".lake-vegetation")) return null;
+  const perch=target.closest(".perched-cormorant");
+  if(perch&&!perch.dataset.departed)return {kind:"cormorant",element:perch};
   const lake=target.closest(".water");
   return lake ? {kind:"water",element:lake} : null;
-}
-function reactBoat(boat) {
-  if(reduced.matches)return;
-  const response=boat.querySelector(".boat-response");
-  if(!response)return;
-  response.getAnimations().forEach(animation=>animation.cancel());
-  boat.dataset.reacting="true";
-  const motion=response.animate([
-    {transform:"translateY(0) rotate(0)"},
-    {transform:"translateY(3px) rotate(-4deg)",offset:.25},
-    {transform:"translateY(-2px) rotate(3deg)",offset:.55},
-    {transform:"translateY(1px) rotate(-1deg)",offset:.78},
-    {transform:"translateY(0) rotate(0)"}
-  ],{duration:900,easing:"ease-in-out"});
-  motion.onfinish=()=>{delete boat.dataset.reacting;};
-}
-function birdsFrom(habitat,x,y) {
-  if(reduced.matches)return;
-  if(habitat.dataset.birdIsland){
-    const snags=[...ridges.querySelectorAll('use[href="#snag"].bird-habitat')];
-    snags.sort((a,b)=>Math.abs(a.getBoundingClientRect().x+a.getBoundingClientRect().width/2-x)-Math.abs(b.getBoundingClientRect().x+b.getBoundingClientRect().width/2-x));
-    if(snags.length)habitat=snags[0];
-  }
-  const bounds=habitat.getBoundingClientRect();
-  const originX=clamp(x,bounds.left+bounds.width*.12,bounds.right-bounds.width*.12);
-  const originY=clamp(y,bounds.top+4,bounds.top+Math.max(4,bounds.height*.34));
-  takeFlight(originX,originY);
 }
 
 function backgroundTarget(target){
@@ -463,16 +406,15 @@ window.addEventListener("pointerup",e => {
   if (!tap || credits.open || target?.closest(".dock,.scene")) return;
   // Clicking anywhere on the landscape hides the card. Landscape interactions remain active.
   if (!scene.inert && wasBackground && backgroundTarget(target)) explore(true);
-  if (origin?.kind==="boat" && origin.element.isConnected) {reactBoat(origin.element);return;}
   if (!action || !origin || action.element !== origin.element) return;
   if (action.kind==="water") wave({target,clientX:e.clientX,clientY:e.clientY,timeStamp:e.timeStamp},true);
-  else if (action.kind==="birds") birdsFrom(action.element,e.clientX,e.clientY);
+  else if(action.kind==="cormorant")cormorantFlight(action.element);
 });
 reduced.onchange = () => {
   ridges.style.transform = "";
   hideWake();
-  sky.replaceChildren();
-  document.querySelectorAll(".water ellipse").forEach(r => r.remove());
+  document.querySelectorAll(".wave-at,.cormorant-flights").forEach(r => r.remove());
+  document.querySelectorAll(".perched-cormorant[data-departed]").forEach(r=>{r.style.visibility="";delete r.dataset.departed;});
 };
 let last;
 try { last = sessionStorage.getItem("kp-lake"); } catch {}

@@ -101,13 +101,6 @@ output { color: var(--accent-2); text-transform: none; font-size: 15px; letter-s
 .exploring .ridges { transition: none; }
 .zoomed .bg { cursor: grab; }
 .dragging .bg { cursor: grabbing; }
-.bird { position: absolute; width: 22px; height: 10px; }
-.bird::before,.bird::after {
-  content: ""; position: absolute; width: 53%; height: 80%; border-top: 2px solid #231714;
-  border-radius: 50%; transform-origin: right center; animation: flap .38s ease-in-out infinite alternate;
-}
-.bird::after { right: 0; transform-origin: left center; animation-direction: alternate-reverse; }
-@keyframes flap { from { transform: rotate(30deg); } to { transform: rotate(-30deg); } }
 
 /* Sterowanie */
 .dock {
@@ -194,14 +187,8 @@ select { background: var(--panel); }
 /* Subtle ambient movement, independent of manual pan and zoom. */
 .ridges .lake-texture { animation: lake-ripple-drift 14s ease-in-out infinite alternate; }
 .ridges .lake-reflection { transform-box: fill-box; transform-origin: center; animation: lake-shimmer 4.8s ease-in-out infinite alternate; }
-.ridges .lake-sailboat { transform-box: fill-box; transform-origin: center bottom; animation: lake-sail 19s ease-in-out var(--boat-delay, 0s) infinite alternate; }
-.ridges .lake-moored { transform-box: fill-box; transform-origin: center 70%; animation: lake-bob 5s ease-in-out infinite; }
-.ridges .lake-moored-small { animation-delay: -2.2s; }
-@keyframes lake-ripple-drift { from { transform: translateX(-8px); opacity: .78; } to { transform: translateX(8px); opacity: 1; } }
+@keyframes lake-ripple-drift { from { transform: translateX(-3px); opacity: .84; } to { transform: translateX(3px); opacity: 1; } }
 @keyframes lake-shimmer { from { opacity: .45; transform: scaleX(.85) translateX(-3px); } to { opacity: .86; transform: scaleX(1.07) translateX(3px); } }
-@keyframes lake-sail { from { transform: translate(-14px,1px) rotate(-1deg); } 50% { transform: translate(2px,-2px) rotate(1deg); } to { transform: translate(20px,0) rotate(-.5deg); } }
-@keyframes lake-bob { 0%,100% { transform: translateY(0) rotate(-.4deg); } 50% { transform: translateY(2.5px) rotate(.6deg); } }
-
 /* In-place game, contained inside the technologies panel. */
 .tech-heading output { flex: 1; text-align: right; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .game-launch { flex: none; font-size: 11px; font-weight: 700; letter-spacing: .04em; color: var(--accent-2); padding: 4px 7px; border: 1px solid #ff8d7955; border-radius: 6px; min-height: 28px; margin-left: auto; }
@@ -251,12 +238,11 @@ select { background: var(--panel); }
 .ridges .cursor-live-wake { pointer-events: none; transition: opacity .16s ease-out; }
 @media (prefers-reduced-motion: reduce) { .ridges .cursor-live-wake { display: none; } }
 
-/* Semantic hit areas: waves only on visible water, boats and trees separately. */
-.ridges .lake-boat,.ridges .bird-habitat { cursor: pointer; pointer-events: visiblePainted; }
+/* Only water and the actual perched cormorants react, not their trees. */
+.ridges .perched-cormorant { cursor: pointer; }
+.ridges .cormorant-flights { pointer-events: none; }
 .ridges .lake-vegetation { pointer-events: visiblePainted; }
-.ridges .boat-response { transform-box: fill-box; transform-origin: center 70%; }
-.ridges .lake-boat .boat-response { pointer-events: visiblePainted; }
-.ridges .lake-texture { animation-duration: 18s; }
+.ridges .lake-texture { animation-duration: 21s; }
 
 /* Automatic time of day; only the scenery changes, the portfolio stays readable. */
 .bg {

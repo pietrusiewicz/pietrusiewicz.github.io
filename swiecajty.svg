@@ -33,16 +33,5 @@
  <path fill="#241815" d="M1600 265L1460 298H1600Z"/>
  <path fill="#211715" d="M1600 364L1140 356L1120 367L1600 383Z"/>
  <path stroke="#271916" stroke-width="9" d="M1551 362v70M1459 362v57M1385 361v50M1190 355v44"/>
- <g transform="translate(1380 346)">
-  <path fill="#ffd6a2" d="M0 0H142L116 19H17Z"/>
-  <path fill="#d9784b" d="M40 0L54-17H94L119 0Z"/>
-  <path stroke="#211715" stroke-width="4" d="M64-17V-229M24 25H113"/>
-  <path fill="none" stroke="#ffce94" stroke-width="1.7" d="M6 0L62-211M66-188L137 0M69-91L105-1"/>
-  <path pointer-events="none" stroke="#ed9965" stroke-width="3" d="M8 53h97m-85 12h70M54 77h26m-23 13h8m-15 17h17m-11 20h8m-9 13h13"/>
- </g>
- <path fill="#ffb57d" d="M32 263h75l-11 7H45Z"/>
- <path stroke="#341f19" stroke-width="2" d="M70 263v-103L40 263M70 179l28 84" fill="none"/>
- <path fill="#f3a770" d="M69 174L46 251H69Z"/>
- <path pointer-events="none" stroke="#ffbf8f" stroke-width="2" d="M48 279h47m-38 10h22m-14 9h12m-14 10h6"/>
  </g>
 </svg>
