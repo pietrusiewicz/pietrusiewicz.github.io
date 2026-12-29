@@ -1,7 +1,7 @@
 (function () {
   "use strict";
   const M=window.CareerModel, $=id=>document.getElementById(id);
-  const KEY="virsliga-career-v1";
+  const KEY="virsliga-career-v1", ARCHIVE="goal-atlas-competition-save:";
   let state;
   try {state=M.restore(JSON.parse(localStorage.getItem(KEY)));} catch {state=M.fresh();}
   let selected=state.day, shown=new Date(state.day+"T00:00:00Z");
@@ -9,6 +9,18 @@
   const dateText=(day,options={day:"numeric",month:"long",year:"numeric"}) => new Intl.DateTimeFormat("en-GB",{...options,timeZone:"UTC"}).format(new Date(day+"T00:00:00Z"));
   const text=(tag,content,cls)=>{let e=document.createElement(tag);e.textContent=content;if(cls)e.className=cls;return e;};
   function save(){try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch{return false;}}
+  const league=()=>M.competition(state);
+  function switchCompetition(id){
+    if(id===state.competition)return;
+    try{
+      localStorage.setItem(ARCHIVE+state.competition,JSON.stringify(state));
+      const stored=localStorage.getItem(ARCHIVE+id);
+      let next=stored?M.restore(JSON.parse(stored)):M.editProfile(M.fresh(undefined,id),state.player);
+      if(next.competition!==id)next=M.editProfile(M.fresh(undefined,id),state.player);
+      localStorage.setItem(KEY,JSON.stringify(next));
+      state=next;moveToDate();notice="Season loaded. Previous league progress saved.";render();
+    }catch{notice="Unable to switch without saving the current season.";renderHero();}
+  }
   function moveToDate(){selected=state.day;shown=new Date(state.day+"T00:00:00Z");}
   function changeState(next,message){
     state=next;save();moveToDate();notice=message||"";render();
@@ -23,36 +35,37 @@
     if(match){target.append(team(match.home),text("span","VS","vs"),team(match.away));}
   }
   function ownMatch(r){return r&&r.matches.find(m=>m.home===state.club||m.away===state.club);}
-  // Approximate town centres projected into the existing map. The academy has
-  // no confirmed city in the demo data, so its stop is a region, never a pin.
-  const townPoints={talsi:[178,146],saldus:[170,221],goldingen:[134,182],bauska:[291,254]};
   const svg=(tag,attrs,textValue)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(textValue)e.textContent=textValue;return e;};
   function renderTravel(match){
-    const map=$("travel-overlay"), title=$("travel-title"), type=$("travel-type"), note=$("travel-note"), detail=$("travel-detail");
-    $("career-bg-outline").setAttribute("d",LATVIA_MAP.outline);$("travel-outline").setAttribute("d",LATVIA_MAP.outline);map.replaceChildren();
-    map.append(svg("text",{x:45,y:65,class:"map-sea"},"BALTIC SEA"));
-    for(const [id,p] of Object.entries(townPoints))map.append(svg("circle",{cx:p[0],cy:p[1],r:3,class:"map-town"}));
-    if(!match){title.textContent="Season completed";type.textContent="FINISH";detail.textContent="No further trips planned.";note.textContent="Latvian regional fixtures";return;}
-    const away=match.away===state.club, from=M.club(state.club), to=M.club(match.home), a=townPoints[from.id], b=townPoints[to.id];
-    const label=(c,p,kind)=>{
-      if(!p){map.append(svg("ellipse",{cx:155,cy:180,rx:75,ry:68,class:"map-region"}));return;}
-      map.append(svg("circle",{cx:p[0],cy:p[1],r:6,class:"map-"+kind}));
-      const right=p[0]<240, vertical=kind==="start"?-13:22;
-      map.append(svg("text",{x:p[0]+(right?9:-9),y:p[1]+vertical,"text-anchor":right?"start":"end",class:"map-city"},c.city));
+    const map=$("travel-overlay"), title=$("travel-title"), type=$("travel-type"), note=$("travel-note"), detail=$("travel-detail"), local=league().countryCode==="LV";
+    const p=c=>c&&c.mapX!==null&&c.mapY!==null?[c.mapX,c.mapY]:null;
+    $("travel-outline").setAttribute("d",local?LATVIA_MAP.outline:"");map.replaceChildren();
+    $("travel-map").dataset.country=league().countryCode;
+    if(local){
+      map.append(svg("text",{x:45,y:65,class:"map-sea"},"BALTIC SEA"));
+      for(const c of M.clubsFor(state)){const pos=p(c);if(pos)map.append(svg("circle",{cx:pos[0],cy:pos[1],r:3,class:"map-town"}));}
+    }
+    if(!match){title.textContent="Season completed";type.textContent="FINISH";detail.textContent="No further trips planned.";note.textContent=league().name;return;}
+    const away=match.away===state.club, from=M.club(state.club), to=M.club(match.home), a=p(from), b=p(to), known=local&&a&&b;
+    title.textContent=away?"Away fixture":"Home fixture";type.textContent=away?"AWAY":"HOME";
+    detail.textContent=away?from.city+" → "+to.city:from.city+" - no away trip";
+    const label=(c,point,kind)=>{
+      if(!point)return;
+      map.append(svg("circle",{cx:point[0],cy:point[1],r:7,class:"map-"+kind}));
+      const right=point[0]<330, vertical=kind==="start"?-13:22;
+      map.append(svg("text",{x:point[0]+(right?9:-9),y:point[1]+vertical,"text-anchor":right?"start":"end",class:"map-city"},c.city));
     };
-    if(away){
-      title.textContent="Away fixture";type.textContent="AWAY";
-      detail.textContent=from.city+" → "+to.city;
-      if(a&&b){
-        map.append(svg("path",{d:"M"+a.join(",")+" Q"+((a[0]+b[0])/2)+","+((a[1]+b[1])/2-22)+" "+b.join(","),class:"map-route"}));
-        note.textContent="Schematic route · approximate town centres";
-      }else note.textContent="Western region only · academy venue unconfirmed";
-      label(from,a,"start");label(to,b,"end");
+    if(known){
+      if(away&&(a[0]!==b[0]||a[1]!==b[1]))map.append(svg("path",{d:"M"+a.join(",")+" Q"+((a[0]+b[0])/2)+","+((a[1]+b[1])/2-22)+" "+b.join(","),class:"map-route"}));
+      if(away)label(from,a,"start");label(to,b,"end");
+      note.textContent="Approximate Latvian town centres - not a road map or specific venue";
     }else{
-      title.textContent="Home fixture";type.textContent="HOME";
-      detail.textContent=from.city+" · no away trip";
-      note.textContent=a?"Approximate town centre · no specific venue":"Western region only · academy venue unconfirmed";
-      label(from,a,"end");
+      // The neutral diagram is a pair of labelled locations, never a false geographic map.
+      $("travel-outline").setAttribute("d","");map.replaceChildren();
+      map.append(svg("text",{x:320,y:93,"text-anchor":"middle",class:"map-sea"},league().country.toUpperCase()+" - SCHEMATIC"));
+      if(away){map.append(svg("path",{d:"M110 190 H530",class:"map-route"}));label(from,[110,190],"start");label(to,[530,190],"end");}
+      else label(from,[320,190],"end");
+      note.textContent="Schematic locations - "+league().country+"; specific venue not provided.";
     }
     $("travel-map-title").textContent=title.textContent+": "+detail.textContent;
   }
@@ -67,12 +80,12 @@
       vs(match);
     }else{
       $("next-fixture").textContent="Season complete";
-      $("fixture-date").textContent="All regional fixtures for your club are complete.";
+      $("fixture-date").textContent="All fixtures for your club are complete.";
       vs(null);
     }
     $("advance-fixture").disabled=!round||today;
     $("advance-fixture").textContent=round&&match&&round.day<match.day?"Advance to next league round →":"Advance to next fixture →";
-    $("advance-day").disabled=!!today||state.day===M.END;
+    $("advance-day").disabled=!!today||state.day===league().end;
     const chance=M.highlight(state);
     $("play-highlight").hidden=!chance;
     $("simulate-round").hidden=!today;
@@ -82,8 +95,8 @@
   function renderCalendar(){
     let year=shown.getUTCFullYear(),month=shown.getUTCMonth();
     $("month-label").textContent=dateText(new Date(Date.UTC(year,month,1)).toISOString().slice(0,10),{month:"long",year:"numeric"});
-    $("prev-month").disabled=year*12+month<=2026*12+3;
-    $("next-month").disabled=year*12+month>=2026*12+8;
+    $("prev-month").disabled=year*12+month<=Number(league().start.slice(0,4))*12+Number(league().start.slice(5,7))-1;
+    $("next-month").disabled=year*12+month>=Number(league().end.slice(0,4))*12+Number(league().end.slice(5,7))-1;
     const grid=$("calendar-grid");grid.replaceChildren();
     for(const c of M.monthGrid(year,month)){
       const ev=M.dayEvent(state,c.day);
@@ -105,7 +118,7 @@
     if(ev.type==="match"){
       const m=ev.match,res=state.results[m.id];desc=M.club(m.home).name+" vs "+M.club(m.away).name+" · Round "+ev.round.number+(res?" · "+res.homeGoals+"-"+res.awayGoals+(state.highlights[m.id]?" (highlight played)":" (simulated)"):"");
     }
-    if(selected<M.START||selected>M.END)desc="Outside the playable 2026 calendar.";
+    if(selected<league().start||selected>league().end)desc="Outside this season.";
     $("selected-event").textContent=desc;
   }
   function renderTable(){
@@ -117,9 +130,9 @@
       body.append(tr);
     });
     const mine=rows.find(c=>c.id===state.club);
-    const played=M.ROUNDS.filter(r=>M.complete(state,r)).length;
-    $("season-progress").textContent=played+" / "+M.ROUNDS.length+" league rounds resolved · Your club: "+mine.p+" / 8 matches";
-    if(played===M.ROUNDS.length){
+    const rounds=M.roundsFor(state),played=rounds.filter(r=>M.complete(state,r)).length;
+    $("season-progress").textContent=played+" / "+rounds.length+" league rounds resolved · Your club: "+mine.p+" / "+M.matchesPerClub(state)+" matches";
+    if(played===rounds.length){
       const rank=rows.findIndex(c=>c.id===state.club)+1;
       $("path-message").textContent="Season finished in position "+rank+". Your career record is saved. Promotion and further divisions are planned for a later version.";
     }else $("path-message").textContent="Regional league season. Higher divisions are planned.";
@@ -130,7 +143,7 @@
   function renderTraining(){
     const recorded=state.trainingDays.includes(selected);
     $("training-date").textContent=dateText(selected,{weekday:"short",day:"numeric",month:"short"})+
-      (selected<M.START||selected>M.END?" · Outside the season.":selected>state.day?" · Advance to this date first.":recorded?" · Session recorded.":M.dayEvent(state,selected).type==="match"?" · Matchday.":" · Session available.");
+      (selected<league().start||selected>league().end?" · Outside the season.":selected>state.day?" · Advance to this date first.":recorded?" · Session recorded.":M.dayEvent(state,selected).type==="match"?" · Matchday.":" · Session available.");
     $("record-training").disabled=!M.canTrainOn(state,selected);
     $("record-training").textContent=recorded?"Training recorded":"Record selected day's training";
   }
@@ -139,28 +152,61 @@
     $("profile-number").value=state.player.number;
     $("profile-name-preview").textContent=state.player.name;
     $("profile-number-preview").textContent=state.player.number;
-    $("profile-club-preview").textContent=M.club(state.club).name+" · Profile shirt";
+    $("profile-club-preview").textContent=M.club(state.club).name+" - Illustrative kit";
     $("profile-shirt").setAttribute("fill",M.club(state.club).color);
     renderTraining();
     $("training-count").textContent=state.trainingDays.length+" TRAINING";
     const p=M.playerStats(state), record=$("player-record");record.replaceChildren();
     for(const [label,value] of [["Appearances",p.appearances],["Goals scored",p.goals],["Assists",p.assists],["Avg. rating",p.rating===null?"-":p.rating.toFixed(1)]]){const e=text("div","");e.append(text("strong",String(value)),text("span",label));record.append(e);}
     const list=$("inbox"), round=M.nextRound(state), match=M.nextMatch(state);
-    list.replaceChildren(message("Welcome to "+M.club(state.club).name,"2026 regional competition. Check your fixtures in the calendar."));
+    list.replaceChildren(message("Welcome to "+M.club(state.club).name,league().name+" "+league().season+". Check the calendar for fixtures."));
     if(round&&round.day===state.day)list.append(message("League round "+round.number,"Matchday briefing: "+(ownMatch(round)?"your team is playing.":"your team has a bye.")+" Play the available chance or simulate this round to update the standings."));
     else if(match)list.append(message("Scouting report", "Next fixture on "+dateText(match.day,{day:"numeric",month:"short"})+". Fictional schedule."));
     if(state.trainingDays.length)list.append(message("Training report",state.trainingDays.length+" session"+(state.trainingDays.length===1?"":"s")+" recorded. Open penalty practice separately to improve your controls."));
     if(!M.nextRound(state))list.append(message("End-of-season review","All league rounds resolved. "));
   }
-  function render(){
-    $("career-club").value=state.club;renderHero();renderCalendar();renderTable();renderClub();
+  function renderCompetitions(){
+    const list=$("competition-list");list.replaceChildren();
+    for(const c of M.competitions){
+      const row=text("button","","competition-choice");row.type="button";row.dataset.league=c.id;row.setAttribute("aria-pressed",String(c.id===state.competition));
+      row.append(text("strong",c.name),text("span",c.country+" - "+c.season+" - "+c.clubs.length+" clubs"));
+      row.onclick=()=>switchCompetition(c.id);list.append(row);
+    }
+    const l=league();$("competition-eyebrow").textContent=l.country.toUpperCase()+" / "+l.name.toUpperCase();
+    $("career-heading").textContent=l.id===M.DEFAULT?"Road to Virslīga":l.name+" Career";
+    $("season-label").textContent=l.season+" - "+l.clubs.length+" clubs";
+    $("table-league").textContent=l.name.toUpperCase();
+    $("competition-source").href=l.source;$("competition-source").textContent=l.sourceLabel;
+    $("career-path").hidden=l.id!==M.DEFAULT;
+    const select=$("career-club");
+    if(select.dataset.league!==l.id){
+      select.replaceChildren();for(const c of M.clubsFor(state)){const opt=text("option",c.name);opt.value=c.id;select.append(opt);}
+      select.dataset.league=l.id;
+    }
   }
-  for(const c of M.CLUBS){let opt=text("option",c.name);opt.value=c.id;$("career-club").append(opt);}
+  function render(){
+    renderCompetitions();$("career-club").value=state.club;renderHero();renderCalendar();renderTable();renderClub();
+  }
+  const tabs=[...document.querySelectorAll("[data-tab]")];
+  function showTab(id,write=false){
+    if(!tabs.some(t=>t.dataset.tab===id))id="player-profile";
+    for(const t of tabs){const on=t.dataset.tab===id;t.setAttribute("aria-selected",String(on));t.tabIndex=on?0:-1;$(t.dataset.tab).hidden=!on;}
+    if(write)history.replaceState(null,"","#"+id);
+  }
+  for(const [i,t] of tabs.entries()){
+    t.onclick=()=>showTab(t.dataset.tab,true);
+    t.onkeydown=e=>{
+      let n;if(e.key==="ArrowRight")n=(i+1)%tabs.length;else if(e.key==="ArrowLeft")n=(i+tabs.length-1)%tabs.length;else if(e.key==="Home")n=0;else if(e.key==="End")n=tabs.length-1;else return;
+      e.preventDefault();showTab(tabs[n].dataset.tab,true);tabs[n].focus();
+    };
+  }
+  window.addEventListener("hashchange",()=>showTab(location.hash.slice(1)));
+  showTab(location.hash.slice(1));
   $("career-club").onchange=e=>{
     if(e.target.value===state.club)return;
     const id=e.target.value;
-    if((state.day!==M.START||Object.keys(state.results).length||state.trainingDays.length)&&!window.confirm("Start a new career with this club? Your current career save will be replaced.")){e.target.value=state.club;return;}
-    changeState(M.editProfile(M.fresh(id),state.player),"New career started.");
+    if((state.day!==league().start||Object.keys(state.results).length||state.trainingDays.length)&&!window.confirm("Start a new career with this club? Your current career save will be replaced.")){e.target.value=state.club;return;}
+    changeState(M.editProfile(M.fresh(id,state.competition),state.player),"New career started.");
   };
   $("prev-month").onclick=()=>{shown=new Date(Date.UTC(shown.getUTCFullYear(),shown.getUTCMonth()-1,1));renderCalendar();};
   $("next-month").onclick=()=>{shown=new Date(Date.UTC(shown.getUTCFullYear(),shown.getUTCMonth()+1,1));renderCalendar();};
@@ -185,6 +231,6 @@
     state=next;notice=save()?"Training recorded.":"Browser storage unavailable. Training only recorded for this session.";
     renderHero();renderCalendar();renderClub();
   };
-  $("reset-career").onclick=()=>{if(window.confirm("Reset this career to 1 April 2026?"))changeState(M.fresh(state.club),"Career reset.");};
+  $("reset-career").onclick=()=>{if(window.confirm("Reset this competition career?"))changeState(M.editProfile(M.fresh(state.club,state.competition),state.player),"Career reset.");};
   render();
 })();

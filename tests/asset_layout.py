@@ -48,10 +48,14 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
             picker.select_option(lake)
             page.wait_for_function("name=>{const img=document.querySelector('.credits img');return img.src.endsWith('/assets/lakes/'+name+'.jpg')&&img.complete&&img.naturalWidth>0}",arg=lake)
         page.goto(f"http://127.0.0.1:{server.server_port}/atlasgoal/")
-        assert page.title()=="Goal Atlas"
-        page.get_by_role("link",name="Career",exact=True).click()
         page.wait_for_url("**/atlasgoal/career.html")
-        assert "Goal Atlas" in page.title()
+        assert page.title()=="Goal Atlas"
+        page.get_by_role("tab",name="Competitions").click()
+        assert page.locator("#competition-list button").count()==3
+        page.locator("[data-league='pl-ekstraklasa-2026']").click()
+        assert page.locator("#career-club option").count()==18
+        page.get_by_role("tab",name="Table",exact=True).click()
+        assert page.locator("#league-table tr").count()==18
         assert not errors,errors
         assert not failed,failed
         page.close()

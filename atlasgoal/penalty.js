@@ -28,13 +28,13 @@
   function finishCareer(){
     const latest=readCareer();
     const next=C.finishHighlight(latest,careerToken,careerOutcome);
-    if(next===latest){location.replace("career.html");return;}
-    if(persistCareer(next))location.replace("career.html");
+    if(next===latest){location.replace("career.html#career-calendar");return;}
+    if(persistCareer(next))location.replace("career.html#career-calendar");
     else get("total").textContent="Unable to save. Please try again.";
   }
   function beginCareer(){
     const state=readCareer(), m=C.highlight(state);
-    if(!m||state.pending?.matchId!==m.id||state.pending.token!==careerToken){location.replace("career.html");return;}
+    if(!m||state.pending?.matchId!==m.id||state.pending.token!==careerToken){location.replace("career.html#career-calendar");return;}
     activeCareer={state,match:m};layout=M.layoutFor(m);screen.dataset.chanceKind=layout.kind;visualTimeline=MatchOverview.timeline(minute=>C.scoreAt(state,m,minute,null));const team=C.club(state.club);
     club={name:team.name,primary:team.color,secondary:"#252321",number:state.player.number};
     const rival=C.club(m.home===state.club?m.away:m.home);opponent={primary:rival.color,secondary:"#252321"};
@@ -124,7 +124,8 @@
   }
   function exit(){
     cancelAnimationFrame(frame);
-    if(activeCareer){const latest=readCareer();const next=C.cancelHighlight(latest,careerToken);if(next!==latest)persistCareer(next);location.replace("career.html");return;}
+    if(activeCareer){const latest=readCareer();const next=C.cancelHighlight(latest,careerToken);if(next!==latest)persistCareer(next);location.replace("career.html#career-calendar");return;}
+    if(new URLSearchParams(location.search).get("training")==="penalties"){location.replace("career.html#training-section");return;}
     phase="off";
     keys.clear();
     screen.classList.remove("active");

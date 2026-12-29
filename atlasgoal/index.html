@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Goal Atlas</title>
+  <script>(()=>{const p=new URLSearchParams(location.search);if(!p.has('highlight')&&!p.has('training')&&p.get('mode')!=='maze')location.replace('career.html'+location.hash);})();</script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="penalty.css" />
@@ -16,7 +17,7 @@
       <h1 class="title">Goal Atlas</h1>
       <p class="subtitle">Career and training.</p>
 
-      <a class="btn career-entry" href="career.html">Career</a>
+      <a class="btn career-entry" href="career.html">Career dashboard</a>
       <button class="btn" id="open-penalties">Training - Penalties</button>
       <details class="menu-extra" id="maze-options"><summary>Original maze</summary>
         <button class="btn" data-action="away-days">Away Days - Latvia</button>
@@ -199,7 +200,7 @@
   <script src="svg-minimap.js"></script>
   <script src="touch-controls.js"></script>
   <script src="script.js"></script>
-  <script src="career-model.js"></script>
+  <script src="catalog/football-catalog.js"></script><script src="career-model.js"></script>
   <script src="penalty-model.js"></script>
   <script src="penalty-view.js"></script>
   <script src="match-view.js"></script>
