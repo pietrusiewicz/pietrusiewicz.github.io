@@ -11,6 +11,7 @@
   const C=window.CareerModel, careerToken=new URLSearchParams(location.search).get("highlight"), KEY="virsliga-career-v1";
   let activeCareer=null, careerMinute=0, careerOutcome=[], visualTimeline=null;
   let frozenAt=0,dribblePointer=null,dribbleTarget=null,preCharge=null;
+  let passIndex=0;
   let layout=M.layoutFor(null),passMode=false,heading=0,opponent=null,ballOrigin=layout.origin,defenderPosition=null,pressureStart=0;
   const introSeconds=10,outroSeconds=5;
   let overviewMinute=0,matchSpeed=1,matchPaused=false,called=false,chances=[],chanceIndex=0;
@@ -88,11 +89,21 @@
   buttons.onclick=()=>setMode(false);
 
   let accuracy=0, strength=0, shotStyle="normal", approach={x:0,z:0}, walk=0, walkBlend=0;
+  const passTargetButton=get("pass-target");
+  function selectedPass(){return M.passOptions(layout)[passIndex]||null;}
+  function selectLane(index){
+    if(!passMode||!["ready","charge"].includes(phase))return;
+    const options=M.passOptions(layout);passIndex=(index+options.length)%options.length;
+    const selected=selectedPass();passTargetButton.textContent=selected.label+" #"+selected.number+" (Q)";
+    screen.dataset.passTarget=selected.id;
+    get("guide").textContent=selected.id==="short"?"Short pass to feet. Hold and release to set power.":"Through pass into space. Hold and release to meet the runner.";
+  }
+  passTargetButton.onclick=()=>selectLane(passIndex+1);
   function selectPass(usePass){
     if(layout.kind!=="open"||phase!=="ready")return;
-    passMode=usePass;get("pass").setAttribute("aria-pressed",String(passMode));get("pass").textContent=passMode?"Pass to teammate":"Shoot / Pass";
+    passMode=usePass;screen.classList.toggle("passing-mode",passMode);get("pass").setAttribute("aria-pressed",String(passMode));get("pass").textContent=passMode?"Pass selected (E)":"Shoot selected - Pass (E)";passTargetButton.hidden=!passMode;shoot.textContent=passMode?"Pass":"Shoot";if(passMode)selectLane(passIndex);else delete screen.dataset.passTarget;
     get("style").disabled=passMode;
-    get("guide").textContent=passMode?"Pass to the marked teammate. Hold and release to set power.":"Hold right mouse to move. Left mouse: aim and shoot. E: pass.";
+    if(!passMode)get("guide").textContent="Hold right mouse to move. Left mouse: aim and shoot. E: pass.";
   }
   get("pass").onclick=()=>selectPass(!passMode);
   function selectStyle(style){
@@ -123,9 +134,9 @@
     shot=null;
     plan={side:0};
     target=M.aim(0,1.25);
-    if(!preserve){ballOrigin={...layout.origin};defenderPosition=M.defenderAt(layout,seconds());pressureStart=seconds()+1.3;} passMode=false;heading=Math.atan2(-ballOrigin.x,11-ballOrigin.z);
+    if(!preserve){ballOrigin={...layout.origin};defenderPosition=M.defenderAt(layout,seconds());pressureStart=seconds()+1.3;} passMode=false;screen.classList.remove("passing-mode");passIndex=0;passTargetButton.hidden=true;passTargetButton.disabled=false;shoot.textContent="Shoot";delete screen.dataset.passTarget;delete screen.dataset.passExecuted;heading=Math.atan2(-ballOrigin.x,11-ballOrigin.z);
     screen.classList.toggle("open-play",layout.kind==="open");
-    get("movement").hidden=layout.kind!=="open"||!touch.matches;get("pass").hidden=layout.kind!=="open";get("pass").disabled=false;get("pass").textContent="Shoot / Pass";get("pass").setAttribute("aria-pressed","false");
+    get("movement").hidden=layout.kind!=="open"||!touch.matches;get("pass").hidden=layout.kind!=="open";get("pass").disabled=false;get("pass").textContent="Shoot selected - Pass (E)";get("pass").setAttribute("aria-pressed","false");
     approach={x:0,z:0};walk=walkBlend=0;
     input=aimPointer=dribblePointer=dribbleTarget=null;
     accuracy=strength=0;
@@ -174,15 +185,15 @@
     start=seconds();
     get("cue").textContent=layout.kind==="open"?"Contact":Math.abs(accuracy)<=.18?"Perfect":Math.abs(accuracy)<.5?"Good":"Off balance";
     get("pass").disabled=true;
-    get("guide").textContent=passMode?"Release at medium power; avoid the moving defender.":touch.matches?"Release at 55–80% power. Keep aiming until contact.":"Release at 55–80% power. Esc cancels this shot.";
+    get("guide").textContent=passMode?"Aim at #10 or #7; release at a suitable power.":touch.matches?"Release at 55–80% power. Keep aiming until contact.":"Release at 55–80% power. Esc cancels this shot.";
   }
   function release(id){
     if(phase==="receive"&&preCharge?.id===id){preCharge.released=seconds();return;}
     if(phase!=="charge" || input!==id) return;
     strength=M.power(seconds()-start);
     plan=M.guess();
-    const aimPoint=passMode?layout.receiver:{x:target.x,z:11};heading=Math.atan2(aimPoint.x-ballOrigin.x,aimPoint.z-ballOrigin.z);
-    phase="run";
+    const aimPoint=passMode?selectedPass().target:{x:target.x,z:11};heading=Math.atan2(aimPoint.x-ballOrigin.x,aimPoint.z-ballOrigin.z);
+    phase="run";passTargetButton.disabled=true;
     get("style").disabled=true;
     start=seconds();
     shoot.disabled=true;
@@ -233,13 +244,14 @@
       walkBlend=M.clamp(walkBlend+(moving?1:-1)*delta*9,0,1);
     }else walkBlend=0;
     if(phase==="ready"){
-      accuracy=layout.kind==="open"?0:M.timing(elapsed);const a=passMode?layout.receiver:{x:target.x,z:11};heading=Math.atan2(a.x-ballOrigin.x,a.z-ballOrigin.z);
+      accuracy=layout.kind==="open"?0:M.timing(elapsed);const a=passMode?selectedPass().target:{x:target.x,z:11};heading=Math.atan2(a.x-ballOrigin.x,a.z-ballOrigin.z);
     }
     if(phase==="charge") strength=M.power(elapsed);
     if(phase==="run" && elapsed>=contactDuration()){
       const defender=defenderPosition;
-      shot=passMode?M.pass({...layout,origin:ballOrigin},strength,accuracy,plan,defender):layout.kind==="open"?M.openShot(target,strength,ballOrigin,defender,shotStyle):M.shoot(target,strength,accuracy,plan,Math.random,shotStyle,ballOrigin,defender);
+      shot=passMode?M.pass({...layout,origin:ballOrigin,passTarget:selectedPass()},strength,accuracy,plan,defender):layout.kind==="open"?M.openShot(target,strength,ballOrigin,defender,shotStyle):M.shoot(target,strength,accuracy,plan,Math.random,shotStyle,ballOrigin,defender);
       plan=shot.plan;
+      if(shot.optionId)screen.dataset.passExecuted=shot.optionId;
       phase="flight";
       start+=contactDuration();
       elapsed=now-start;
@@ -275,7 +287,7 @@
       screen.classList.remove("overview");screen.dataset.matchPhase=phase;
       const receiving=layout.kind==="open"&&(phase==="receive"||phase==="waiting"), t=phase==="receive"?M.clamp(elapsed/.85,0,1):0;
       const incomingBall=receiving?{x:layout.incoming.x+(layout.origin.x-layout.incoming.x)*t,z:layout.incoming.z+(layout.origin.z-layout.incoming.z)*t,y:layout.scenario==="cross"?.11+1.6*Math.sin(t*Math.PI):.11}:null;
-      view.render({club,target,plan,shot,now:phase==="waiting"?frozenAt:now,approach,walk,walkBlend,heading,ballOrigin,defender:shot?.defender||defenderPosition,opponent,passMode,incomingBall,
+      view.render({club,target,plan,shot,now:phase==="waiting"?frozenAt:now,approach,walk,walkBlend,heading,ballOrigin,defender:shot?.defender||defenderPosition,opponent,passMode,passIndex,incomingBall,
         run:shot&&shot.result!=="Tackled"?1:phase==="run"?elapsed/contactDuration():0,flight:shot?elapsed:0});
     }
     frame=requestAnimationFrame(tick);
@@ -301,8 +313,9 @@
     if(phase==="waiting"){if(e.code==="Enter"&&!e.repeat){e.preventDefault();resumeAction();}return;}
     if(phase==="final"||phase==="intro"||phase==="outro"||phase==="receive") return;
     if(e.code==="KeyE"&&!e.repeat){selectPass(!passMode);return;}
+    if(e.code==="KeyQ"&&!e.repeat){selectLane(passIndex+1);return;}
     if(e.code==="KeyP"&&!e.repeat){selectStyle(shotStyle==="panenka"?"normal":"panenka");return;}
-    if(e.code==="Space" && ([mouse,buttons,get("leave"),get("style"),get("pass"),pause,request,speed].includes(e.target))) return;
+    if(e.code==="Space" && ([mouse,buttons,get("leave"),get("style"),get("pass"),passTargetButton,pause,request,speed].includes(e.target))) return;
     if(e.code==="Space"){
       e.preventDefault();
       if(!e.repeat) press("space");
@@ -330,6 +343,7 @@
   function aimAt(e){
     if(dribblePointer===e.pointerId){dribbleTarget=view.groundAt(e.clientX,e.clientY);return;}
     const hover=e.pointerType==="mouse" && (mouseMode || phase==="ready");
+    if(passMode&&["ready","charge"].includes(phase)&&(hover||aimPointer===e.pointerId)){const index=view.passAt(e.clientX,e.clientY,M.passOptions(layout));if(index>=0&&index!==passIndex)selectLane(index);return;}
     if(canAim() && !passMode && (hover || aimPointer===e.pointerId)){
       target=view.targetAt(e.clientX,e.clientY);
     }

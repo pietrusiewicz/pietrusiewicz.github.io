@@ -121,3 +121,42 @@
 #pk-start-action:not([hidden]){position:absolute;z-index:8;top:17%;left:50%;transform:translateX(-50%);background:#d9bd87;color:#16221d;padding:12px 22px;border:2px solid #435749;border-radius:8px;font:inherit;font-weight:700;min-width:190px;cursor:pointer}#pk-start-action small{display:block;font-size:.73rem;font-weight:500;margin-top:3px}
 
 .open-play .pk-timing,.open-play .pk-meter{display:none}
+
+/* View selection remains separate from shot controls and never starts a chance. */
+#pk-visual {
+  position:absolute; left:0; top:calc(100% + 6px); display:flex; gap:2px;
+  padding:3px; border:1px solid #435749; border-radius:9px; background:#24342b;
+}
+#penalties.overview #pk-visual { display:none; }
+#penalties #pk-visual button {
+  padding:8px 13px; font-size:13px; min-height:36px; border:0; border-radius:6px;
+}
+#penalties #pk-visual [aria-pressed=true] { color:#16221d; background:var(--accent); }
+@media (max-width:620px) and (orientation:portrait) {
+  #penalties:not(.overview) .pk-badge { padding:4px; max-width:34%; }
+  #penalties:not(.overview) .pk-badge strong { white-space:nowrap; text-overflow:ellipsis; overflow:hidden; }
+  #pk-visual { position:static; padding:0; margin-top:3px; border:0; }
+  #penalties #pk-visual button { padding:4px; font-size:11px; min-height:32px; flex:auto; }
+}
+@media (max-height:480px) and (orientation:landscape) {
+  #pk-visual { left:auto; right:0; top:calc(100% + 4px); }
+  #penalties #pk-visual button { padding:4px 8px; min-height:31px; font-size:12px; }
+}
+@media (max-width:365px) and (orientation:portrait) {
+  #penalties .pk-score { padding:5px 6px; }
+  #penalties #pk-score { font-size:16px; }
+  #penalties #pk-leave { padding:10px 7px; font-size:13px; }
+  #penalties:not(.overview) .pk-badge { padding:3px; border-left-width:3px; max-width:32%; }
+  #penalties #pk-visual button { padding:4px 3px; }
+}
+@media (max-height:610px) and (orientation:portrait) {
+  #penalties:not(.overview) .pk-top { top:2px; }
+  #penalties:not(.overview) .pk-badge { padding-block:2px; }
+  #penalties:not(.overview) .pk-badge strong { font-size:12px; }
+  #pk-visual { margin-top:1px; }
+  #penalties #pk-visual button { min-height:29px; }
+}
+
+#penalties #pk-pass-target{display:block;width:100%;margin:0 0 7px;padding:4px 8px;font-size:12px;background:#1c2a22;color:#f4ecda;border-color:#435749;text-align:left}#pk-pass-target[hidden]{display:none!important}#pk-pass-target:disabled{opacity:.7}
+
+#penalties.passing-mode #pk-style{display:none}

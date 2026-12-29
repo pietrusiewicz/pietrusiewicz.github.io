@@ -166,7 +166,12 @@
   <section id="penalties" class="screen" aria-label="Penalty Shootout">
     <canvas id="pk-pitch" tabindex="-1" aria-label="Penalty target" aria-describedby="pk-guide"></canvas>
     <div class="pk-top">
-      <div class="pk-badge"><strong id="pk-team"></strong><small id="pk-match-label">Penalty Shootout</small></div>
+      <div class="pk-badge"><strong id="pk-team"></strong><small id="pk-match-label">Penalty Shootout</small>
+        <div id="pk-visual" role="group" aria-label="Pitch view">
+          <button type="button" value="tpp" aria-pressed="true" title="Third-person stadium">TPP</button>
+          <button type="button" value="simple" aria-pressed="false" title="Simplified stadium">Simple</button>
+        </div>
+      </div>
       <div class="pk-score"><b id="pk-score"></b><div id="pk-dots"></div></div>
       <button id="pk-leave">Menu</button>
     </div>
@@ -180,7 +185,8 @@
     <div id="pk-movement" hidden role="group" aria-label="Move player"><button data-move="KeyW" aria-label="Forward">↑</button><button data-move="KeyA" aria-label="Left">←</button><button data-move="KeyS" aria-label="Back">↓</button><button data-move="KeyD" aria-label="Right">→</button></div>
     <div class="pk-bottom">
       <div class="pk-console">
-        <button id="pk-pass" type="button" aria-pressed="false" hidden title="E toggles pass">Shoot / Pass</button>
+        <button id="pk-pass" type="button" aria-pressed="false" hidden title="E toggles pass">Shoot selected - Pass (E)</button>
+        <button id="pk-pass-target" type="button" hidden title="Choose receiver with Q or aim at a teammate">Short pass #10 (Q)</button>
         <button id="pk-style" type="button" aria-pressed="false" title="Scroll up for Panenka, down for normal; P toggles">Normal shot</button>
         <div class="pk-label pk-timing"><span>Timing</span><span id="pk-cue">Press in green</span></div>
         <div class="pk-meter"><i id="pk-needle"></i></div>
@@ -205,6 +211,7 @@
   <script src="script.js"></script>
   <script src="catalog/football-catalog.js"></script><script src="career-model.js"></script>
   <script src="penalty-model.js"></script>
+  <script src="stadium.js"></script>
   <script src="penalty-view.js"></script>
   <script src="match-view.js"></script>
   <script src="penalty.js"></script>

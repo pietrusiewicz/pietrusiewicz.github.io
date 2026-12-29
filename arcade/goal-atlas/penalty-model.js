@@ -121,7 +121,31 @@
     if(t!==null){const impact=ball(shot,t*duration);if(impact.y<1.6)shot={...shot,x:impact.x,y:impact.y,toZ:impact.z,duration:duration*t,result:"Blocked"};}
     return shot;
   }
+  function passOptions(layout){
+    if(layout.kind!=="open")return [];
+    const side=Math.sign(layout.origin.x)||1, first=layout.receiver;
+    const second={x:side*(layout.scenario==="wing"?.5:2.6),z:Math.min(7.2,Math.max(first.z+1.3,layout.origin.z+2.5))};
+    return [{id:"short",number:10,label:"Short pass",position:first,target:first},
+      {id:"through",number:7,label:"Through pass",position:second,target:{x:second.x*.88,z:Math.min(9.2,second.z+1.65)}}];
+  }
+  function passLane(layout,strength,option,defender){
+    const from=layout.origin,to=option.target,p=clamp(strength,0,1),dx=to.x-from.x,dz=to.z-from.z,length=Math.max(.15,Math.hypot(dx,dz));
+    const ideal=clamp(length/18+.22,.35,.77), low=ideal-.24, high=ideal+.23;
+    const reach=p<low?clamp(p/Math.max(.15,low)*.78,.05,.78):p>high?1.18:1;
+    const end={x:from.x+dx*reach,z:from.z+dz*reach},speed=5+16*p,full=Math.max(.15,length*reach/speed);
+    const vx=end.x-from.x,vz=end.z-from.z;
+    const t=defender?((defender.x-from.x)*vx+(defender.z-from.z)*vz)/(vx*vx+vz*vz):0;
+    const hit=defender&&t>0&&t<1&&Math.hypot(from.x+vx*t-defender.x,from.z+vz*t-defender.z)<.55;
+    const plan={side:0,high:false,react:.18};
+    const base={kind:"pass",from,receiver:to,optionId:option.id,runner:option.position,runnerDuration:length/speed,plan,defender};
+    if(hit)return {...base,to:{x:from.x+vx*t,z:from.z+vz*t},passDuration:full*t,duration:full*t,result:"Intercepted"};
+    if(reach!==1)return {...base,to:end,passDuration:full,duration:full,result:"Missed pass"};
+    // The receiver shoots from the position at which the ball actually arrives.
+    const follow=openShot(aim(to.x>0?-2.65:2.65,1.35),.67,to,defender),settle=.22;
+    return {...base,to,passDuration:full,duration:full+settle+follow.duration,settle,follow,result:follow.result==="Goal"?"Assist":"Pass completed",plan:follow.plan};
+  }
   function pass(layout,strength,offset,plan,defender,random=Math.random){
+    if(layout.passTarget)return passLane(layout,strength,layout.passTarget,defender);
     const from=layout.origin,to=layout.receiver,p=clamp(strength,0,1);
     const length=Math.hypot(to.x-from.x,to.z-from.z), full=length/(6+14*p);
     const intercepted=collisionFraction(from,to,defender);
@@ -231,7 +255,7 @@
       get finished() { return results.length===5; }
     };
   }
-  const api = {clamp,runTime,contactTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,dribbleStep,shoot,openShot,pass,ball,kickPose,series};
+  const api = {clamp,runTime,contactTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,dribbleStep,shoot,openShot,passOptions,passLane,pass,ball,kickPose,series};
   if (typeof module==="object") module.exports=api;
   else root.PenaltyModel=api;
 })(globalThis);

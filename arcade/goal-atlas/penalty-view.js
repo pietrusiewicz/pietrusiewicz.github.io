@@ -35,63 +35,29 @@ function penaltyView(canvas) {
   function ring(color,x,y,r,n=10) {
     poly(color,...Array.from({length:n},(_,i)=>[x+r*Math.sin(2*Math.PI*i/n),y-r*Math.cos(2*Math.PI*i/n)]));
   }
+  const simpleSelected=GoalAtlasStadium.controls(canvas);
+  let simple=false, currentClub=null, ground=null, dirty=true;
   function stands() {
-    const top=base-2.44*unit, deck=project([0,0,16])[1];
-    const sky=ctx.createLinearGradient(0,0,0,deck);
-    sky.addColorStop(0,"#101a37"); sky.addColorStop(.7,"#655787"); sky.addColorStop(1,"#fea174");
-    rect(sky,0,0,w,h);
-    const roof=Math.max(h*.13,top-h*.055);
-    for(const side of [-1,1]) {
-      const x=mid+side*Math.min(w*.38,unit*5.8);
-      const y=roof*.59;
-      line("#152438",5,[x,roof+30],[x,y]);
-      const size=Math.max(3,Math.min(w,h)*.009);
-      const glow=ctx.createRadialGradient(x,y,0,x,y,size*13);
-      glow.addColorStop(0,"#fffee9ce"); glow.addColorStop(1,"#fff9e000");
-      rect(glow,x-size*13,y-size*13,size*26,size*26);
-      for(let j=-1;j<=1;j++) for(let i=-3;i<=3;i++)
-        rect("#ffffee",x+(i-.4)*size,y+j*size,size*.83,size*.75);
-    }
-    const slope=x=>roof-Math.abs(x-mid)*.045;
-    const block=Math.max(w/12,65);
-    for(let x=0;x<w;x+=block) {
-      const a=slope(x),b=slope(x+block);
-      poly("#17283d",[x,a],[x+block,b],[x+block,deck],[x,deck]);
-      poly("#2a4057",[x,a],[x+block,b],[x+block-9,b+10],[x+8,a+10]);
-      line("#94c1cf",2,[x,a],[x+block,b]);
-      for(let j=0;j<8;j++) {
-        const y=a+14+(deck-a-18)*j/8;
-        rect("#304356",x,y,block,2);
-        for(let i=5;i<block-6;i+=6) {
-          const seed=Math.sin(x*93+i*4.9+j*65)*200;
-          const tone=["#507691","#e7d2ab","#224660","#b34552","#abc1be","#172b43"][Math.abs(Math.floor(seed))%6];
-          rect(tone,x+i,y-4+(seed%2),4,5);
-        }
-      }
-    }
-    rect("#187849",0,deck,w,h-deck);
+    const deck=project([0,0,16])[1];
+    GoalAtlasStadium.backdrop({ctx,w,h,deck,unit,rect,poly,line,ring},ground,simple);
+    rect(simple?"#24794f":"#187849",0,deck,w,h-deck);
     for(let z=15;z>=-7;z-=2) {
       if(z-cameraZ<=-camera) break;
       const y=project([0,0,z])[1];
-      rect(z%4===3||z%4===-1?"#208951":"#177a49",0,y,w,h-y);
-    }
-    const ad=Math.max(14,unit*.38);
-    rect("#102d38",0,deck-ad,w,ad);
-    ctx.font="900 "+ad*.57+"px Arial"; ctx.textAlign="center";
-    for(let i=-10;i<=10;i++) {
-      ctx.fillStyle=i%2?"#bbed64":"#fff7dd";
-      ctx.fillText(i%2?"◆  AWAY DAYS  ◆":"VIRSLIGA MAZE",mid+i*ad*6,deck-ad*.29);
+      const stripe=z%4===3||z%4===-1;
+      rect(simple?(stripe?"#278155":"#24794f"):(stripe?"#208951":"#177a49"),0,y,w,h-y);
     }
     bar("#daf1cf",2,[-60,0,11],[60,0,11]);
     bar("#dbf5ce",2.5,[-9.16,0,11],[-9.16,0,5.5],[9.16,0,5.5],[9.16,0,11]);
     if(layout.kind==="open")bar("#dbf5ce",2.5,[-20.16,0,11],[-20.16,0,-5.5],[20.16,0,-5.5],[20.16,0,11]);
-    face("#0b3e4055",[-3.66,0,11],[3.66,0,11],[3.66,2.44,11],[-3.66,2.44,11]);
-    const net="#d4f1ef88";
-    for(let i=0;i<=36;i++){
+    face(simple?"#163949cf":"#0b3e4088",[-3.66,0,11],[3.66,0,11],[3.66,2.44,11],[-3.66,2.44,11]);
+    const net=simple?"#bed8d044":"#d4f1ef77";
+    const spacing=simple?3:1;
+    for(let i=0;i<=36;i+=spacing){
       const x=7.32*(i/36-.5);
       bar(net,.8,[x,0,12.4],[x,2.44,12.4],[x,2.44,11]);
     }
-    for(let j=0;j<=12;j++){
+    for(let j=0;j<=12;j+=spacing){
       const y=2.44*j/12;
       bar(net,.8,[-3.66,y,11],[-3.66,y,12.4],[3.66,y,12.4],[3.66,y,11]);
     }
@@ -115,7 +81,21 @@ function penaltyView(canvas) {
     camera=(11-cameraZ)*unit/(near-unit);
     eye=(h*.685-base)/(near-unit);
     horizon=base-eye*unit;
+    dirty=true;
+  }
+  function prepareScenery(club) {
+    if(currentClub!==club){
+      currentClub=club;
+      ground=GoalAtlasStadium.profile(club);
+      dirty=true;
+    }
+    const selected=simpleSelected();
+    if(!dirty && simple===selected)return;
+    simple=selected;
+    dirty=false;
+    ctx.save();
     stands();
+    ctx.restore();
     scenery.width=canvas.width; scenery.height=canvas.height;
     scenery.getContext("2d").drawImage(canvas,0,0);
   }
@@ -130,6 +110,7 @@ function penaltyView(canvas) {
     r*=scale(a[2]); t*=scale(b[2]);
     const p=f=>[x+nx*r*f,y+ny*r*f], q=f=>[u+nx*t*f,v+ny*t*f];
     poly(color,p(-1),p(1),q(1),q(-1));
+    if(simple)return;
     poly("#04172a55",p(-1),p(-.36),q(.26),q(-1));
     poly("#fff4d329",p(.3),p(1),q(1));
   }
@@ -143,6 +124,11 @@ function penaltyView(canvas) {
   function head(center,front,tilt,turn=0) {
     const r=scale(center[2])*.119;
     ctx.save();
+    if(simple){
+      ring(front?skin:"#251e29",...project(center),r*1.12,8);
+      ctx.restore();
+      return;
+    }
     ctx.translate(...project(center));
     ctx.rotate(tilt);
     ctx.scale(r,r);
@@ -187,14 +173,16 @@ function penaltyView(canvas) {
     poly("#774436",[-.061,-.56],[-.056,-.68],[.056,-.68],[0,-.565]);
     poly(kit.primary,[-.19,.02],[-.17,-.16],[-.235,-.48],[-.202,-.535],
       [-.077,-.58],[.077,-.58],[.202,-.535],[.235,-.48],[.17,-.16],[.19,.02]);
-    poly("#06152650",[-.235,-.48],[-.14,-.39],[-.09,-.09],[.09,.02],[-.19,.02],[-.17,-.16]);
-    poly("#fff9d82e",[.20,-.52],[.228,-.46],[.17,-.16],[.19,.02],[.13,-.05]);
-    poly("#08162933",[-.18,-.045],[.07,-.077],[.19,.02],[-.19,.02]);
-    for(const s of [-1,1]){
-      poly(trim,[.086*s,-.57],[.21*s,-.53],[.226*s,-.49],[.09*s,-.54]);
+    if(!simple){
+      poly("#06152650",[-.235,-.48],[-.14,-.39],[-.09,-.09],[.09,.02],[-.19,.02],[-.17,-.16]);
+      poly("#fff9d82e",[.20,-.52],[.228,-.46],[.17,-.16],[.19,.02],[.13,-.05]);
+      poly("#08162933",[-.18,-.045],[.07,-.077],[.19,.02],[-.19,.02]);
+      for(const s of [-1,1]){
+        poly(trim,[.086*s,-.57],[.21*s,-.53],[.226*s,-.49],[.09*s,-.54]);
+      }
+      poly(trim,[-.105,-.574],[.105,-.574],[.066,-.507],[0,front?-.465:-.49],[-.066,-.507]);
+      poly(skin,[-.073,-.58],[.073,-.58],[.046,-.537],[0,-.52],[-.046,-.537]);
     }
-    poly(trim,[-.105,-.574],[.105,-.574],[.066,-.507],[0,front?-.465:-.49],[-.066,-.507]);
-    poly(skin,[-.073,-.58],[.073,-.58],[.046,-.537],[0,-.52],[-.046,-.537]);
     if(number!=null){
       const offset=-.055*Math.sin(yaw);
       // Keep dark club colours legible without replacing the kit palette.
@@ -347,7 +335,8 @@ function penaltyView(canvas) {
     shirt(pos(0,hip),pos(.022*step,hip+.57,front?-.07:.05),kit,number,front);
   }
   function render(state) {
-    const {club,target,run,shot,flight,now,plan,approach,walk,walkBlend,heading=0,defender,opponent,passMode=false,incomingBall,ballOrigin=layout.origin}=state;
+    const {club,target,run,shot,flight,now,plan,approach,walk,walkBlend,heading=0,defender,opponent,passMode=false,passIndex=0,incomingBall,ballOrigin=layout.origin}=state;
+    prepareScenery(club);
     ctx.drawImage(scenery,0,0,w,h);
     const keeperTime=shot?(shot.kind==="pass"?(shot.follow?flight-shot.passDuration-shot.settle:-.2):flight):run*M.runTime-M.runTime;
     goalie(plan,keeperTime,run===0?.12*Math.sin(now*3):0);
@@ -355,13 +344,18 @@ function penaltyView(canvas) {
     shadow(ball.x,ball.z,.145);
     if(layout.kind==="open"){
       if(defender)fieldPlayer(defender,opponent||{primary:"#a6afb7",secondary:"#252321"},"4",now,"defender");
-      const follow=shot?.follow?Math.max(0,(flight-shot.passDuration)/Math.max(.22,shot.settle)):0;
-      fieldPlayer({x:layout.receiver.x-.19,z:layout.receiver.z-.32},club,"10",now,"receiver",follow);
-      const [rx,ry]=project([layout.receiver.x,0,layout.receiver.z]);
-      if(!shot&&passMode){
-        ctx.beginPath();ctx.ellipse(rx,ry,scale(layout.receiver.z)*.35,scale(layout.receiver.z)*.15,0,0,Math.PI*2);ctx.strokeStyle="#ffb4a5";ctx.lineWidth=3;ctx.stroke();
-        const [tx,ty]=project([layout.receiver.x,1.95,layout.receiver.z]);ctx.fillStyle="#ffefd7";ctx.font="700 12px Arial";ctx.textAlign="center";ctx.fillText("PASS",tx,ty);
-      }
+      const options=M.passOptions(layout);
+      options.forEach((option,i)=>{
+        const chosen=shot?.optionId===option.id, progress=chosen?M.clamp(flight/Math.max(.01,shot.runnerDuration||shot.passDuration),0,1):0;
+        const pos={x:option.position.x+(option.target.x-option.position.x)*progress,z:option.position.z+(option.target.z-option.position.z)*progress};
+        const follow=chosen&&shot?.follow?Math.max(0,(flight-shot.passDuration)/Math.max(.22,shot.settle)):0;
+        fieldPlayer({x:pos.x-.19,z:pos.z-.32},club,String(option.number),now,"receiver",follow);
+        if(!shot&&passMode){
+          const selected=i===passIndex,[rx,ry]=project([option.target.x,0,option.target.z]);
+          ctx.beginPath();ctx.ellipse(rx,ry,scale(option.target.z)*.35,scale(option.target.z)*.15,0,0,Math.PI*2);ctx.strokeStyle=selected?"#d9bd87":"#aab8a7";ctx.lineWidth=selected?3:1.5;ctx.stroke();
+          const [tx,ty]=project([pos.x,2.1,pos.z]);ctx.fillStyle=selected?"#f4ecda":"#aab8a7";ctx.font="700 12px Arial";ctx.textAlign="center";ctx.fillText(option.label.toUpperCase()+" #"+option.number,tx,ty);
+        }
+      });
     }
     striker(club,run,flight,approach,walk,walkBlend,ballOrigin,heading,layout.kind==="open");
     if(!shot&&!passMode&&!incomingBall){
@@ -373,6 +367,12 @@ function penaltyView(canvas) {
       ring("#faff91",x,y,3);
     }
     const [x,y]=project([ball.x,ball.y,ball.z]),r=scale(ball.z)*.115;
+    if(simple){
+      ring("#122731",x,y,r+2,12);
+      ring("#fffdf0",x,y,r,12);
+      if(r>=6)ring("#122731",x,y,r*.35,5);
+      return;
+    }
     ring("#132c35",x,y,r+1,12);
     ring("#fffdf0",x,y,r,12);
     ring("#14243a",x,y,r*.4,5);
@@ -381,5 +381,5 @@ function penaltyView(canvas) {
       ring("#14243a",x+r*.78*Math.cos(angle),y+r*.78*Math.sin(angle),r*.21,5);
     }
   }
-  return {resize,render,groundAt:(x,y)=>{const rect=canvas.getBoundingClientRect();const s=Math.max(.5,(y-rect.top-horizon)/eye);return {x:cameraX+(x-rect.left-mid)/s,z:cameraZ+near*camera/s-camera};},targetAt:(x,y)=>M.aim((x-mid)/unit+cameraX,(base-y)/unit)};
+  return {resize,render,passAt:(x,y,options)=>{const rect=canvas.getBoundingClientRect();let best=-1,dist=Math.max(42,Math.min(w,h)*.08);options.forEach((o,i)=>{for(const pos of [o.position,o.target]){const pt=project([pos.x,pos===o.position ? .9 : 0,pos.z]);const d=Math.hypot(x-rect.left-pt[0],y-rect.top-pt[1]);if(d<dist){dist=d;best=i;}}});return best;},groundAt:(x,y)=>{const rect=canvas.getBoundingClientRect();const s=Math.max(.5,(y-rect.top-horizon)/eye);return {x:cameraX+(x-rect.left-mid)/s,z:cameraZ+near*camera/s-camera};},targetAt:(x,y)=>M.aim((x-mid)/unit+cameraX,(base-y)/unit)};
 }
