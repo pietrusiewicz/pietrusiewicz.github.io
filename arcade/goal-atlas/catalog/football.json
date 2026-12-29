@@ -995,8 +995,8 @@
       "cycles": 2,
       "breakAfter": 13,
       "breakDays": 112,
-      "source": "https://wmzpn.pl/?page_id=41602",
-      "sourceLabel": "WMZPN — directory snapshot (verified listed teams; may be incomplete)",
+      "source": "https://www.laczynaspilka.pl/rozgrywki?season=3c77d143-8010-4073-9842-d6b63365ffce&leagueGroup=e978c8e5-d903-4a89-b6b5-8d5da6c567ee&leagueId=337bb869-0b42-484f-8eca-0c8842a13ec9&subLeague=63d04023-727a-4c0c-a8c6-4154fe1104b7&enumType=ZpnAndLeagueAndPlay&group=a18e856f-d73b-4ff8-b44f-77ae417c83c9&voivodeship=6fc32a12-577f-4d36-ab65-12b2aef365f8&isAdvanceMode=false&genderType=Male",
+      "sourceLabel": "PZPN — confirmed league membership (2026/27)",
       "clubs": [
         {
           "id": "pl-wm-szelag-kormoran-zwierzewo",
@@ -1274,8 +1274,8 @@
       "cycles": 2,
       "breakAfter": 13,
       "breakDays": 112,
-      "source": "https://wmzpn.pl/?page_id=41602",
-      "sourceLabel": "WMZPN — club directory (2026/27)",
+      "source": "https://wmzpn.pl/?display=table&leagueN=63d04023-727a-4c0c-a8c6-4154fe1104b7&page_id=1625&play=711ae517-02ca-4e5a-90a3-f0cbc75e7986&season=3c77d143-8010-4073-9842-d6b63365ffce",
+      "sourceLabel": "WMZPN — league membership (2026/27)",
       "clubs": [
         {
           "id": "pl-wm-iskra-narzym",
@@ -1535,8 +1535,8 @@
       "cycles": 2,
       "breakAfter": 11,
       "breakDays": 112,
-      "source": "https://wmzpn.pl/?page_id=41602",
-      "sourceLabel": "WMZPN — directory snapshot (verified listed teams; may be incomplete)",
+      "source": "https://www.laczynaspilka.pl/rozgrywki?season=3c77d143-8010-4073-9842-d6b63365ffce&leagueGroup=e978c8e5-d903-4a89-b6b5-8d5da6c567ee&leagueId=337bb869-0b42-484f-8eca-0c8842a13ec9&subLeague=b7d2c55b-e2af-44e2-9df2-3f6e05dc1768&enumType=ZpnAndLeagueAndPlay&group=4885750d-c754-45b9-be62-622caac0ceb2&voivodeship=6fc32a12-577f-4d36-ab65-12b2aef365f8&isAdvanceMode=false&genderType=Male",
+      "sourceLabel": "PZPN — confirmed league membership (2026/27)",
       "clubs": [
         {
           "id": "pl-wm-polonia-ii-markusy",
@@ -1661,8 +1661,8 @@
       "cycles": 2,
       "breakAfter": 11,
       "breakDays": 112,
-      "source": "https://wmzpn.pl/?page_id=41602",
-      "sourceLabel": "WMZPN — directory snapshot (verified listed teams; may be incomplete)",
+      "source": "https://www.laczynaspilka.pl/rozgrywki?season=3c77d143-8010-4073-9842-d6b63365ffce&leagueGroup=e978c8e5-d903-4a89-b6b5-8d5da6c567ee&leagueId=337bb869-0b42-484f-8eca-0c8842a13ec9&subLeague=b7d2c55b-e2af-44e2-9df2-3f6e05dc1768&enumType=ZpnAndLeagueAndPlay&group=b7ee2253-ab8b-46ff-93af-c94500e196c1&voivodeship=6fc32a12-577f-4d36-ab65-12b2aef365f8&isAdvanceMode=false&genderType=Male",
+      "sourceLabel": "PZPN — confirmed league membership (2026/27)",
       "clubs": [
         {
           "id": "pl-wm-perkun-ii-orzyny",
@@ -1737,10 +1737,10 @@
           "mapY": null
         },
         {
-          "id": "pl-wm-omulew-ii-wielbark",
-          "name": "Omulew II Wielbark",
-          "city": "Wielbark",
-          "short": "WIE2",
+          "id": "pl-wm-lks-ii-roznowo",
+          "name": "LKS II Różnowo",
+          "city": "Różnowo",
+          "short": "ROZ2",
           "color": "#a0c8b7",
           "mapX": null,
           "mapY": null
@@ -1764,10 +1764,10 @@
           "mapY": null
         },
         {
-          "id": "pl-wm-zryw-jedwabno",
-          "name": "Zryw Jedwabno",
-          "city": "Jedwabno",
-          "short": "JED",
+          "id": "pl-wm-olimpia-ii-olsztynek",
+          "name": "Olimpia II Olsztynek",
+          "city": "Olsztynek",
+          "short": "OLS2",
           "color": "#79a9da",
           "mapX": null,
           "mapY": null
@@ -1787,8 +1787,8 @@
       "cycles": 2,
       "breakAfter": 11,
       "breakDays": 112,
-      "source": "https://wmzpn.pl/?page_id=41602",
-      "sourceLabel": "WMZPN — directory snapshot (verified listed teams; may be incomplete)",
+      "source": "https://www.laczynaspilka.pl/rozgrywki?season=3c77d143-8010-4073-9842-d6b63365ffce&leagueGroup=e978c8e5-d903-4a89-b6b5-8d5da6c567ee&leagueId=337bb869-0b42-484f-8eca-0c8842a13ec9&subLeague=b7d2c55b-e2af-44e2-9df2-3f6e05dc1768&enumType=ZpnAndLeagueAndPlay&group=34438712-87a8-4300-a5ad-2df29ecb415d&voivodeship=6fc32a12-577f-4d36-ab65-12b2aef365f8&isAdvanceMode=false&genderType=Male",
+      "sourceLabel": "PZPN — confirmed league membership (2026/27)",
       "clubs": [
         {
           "id": "pl-wm-unia-susz",
@@ -1818,10 +1818,10 @@
           "mapY": null
         },
         {
-          "id": "pl-wm-czarni-ii-rudzienice",
-          "name": "Czarni II Rudzienice",
-          "city": "Rudzienice",
-          "short": "RUD2",
+          "id": "pl-wm-drweca-ii-nowe-miasto-lubawskie",
+          "name": "Drwęca II Nowe Miasto Lubawskie",
+          "city": "Nowe Miasto Lubawskie",
+          "short": "NOW2",
           "color": "#e09d77",
           "mapX": null,
           "mapY": null
@@ -1836,19 +1836,19 @@
           "mapY": null
         },
         {
-          "id": "pl-wm-polonia-ii-ilowo",
-          "name": "Polonia II Iłowo",
-          "city": "Iłowo",
-          "short": "ILO2",
+          "id": "pl-wm-mlode-lwy-mszanowo",
+          "name": "Młode Lwy Mszanowo",
+          "city": "Mszanowo",
+          "short": "MSZ",
           "color": "#dfbd72",
           "mapX": null,
           "mapY": null
         },
         {
-          "id": "pl-wm-mks-ii-dzialdowo",
-          "name": "MKS II Działdowo",
-          "city": "Działdowo",
-          "short": "DZI2",
+          "id": "pl-wm-gks-colet-ii-kozlowo",
+          "name": "GKS Colet II Kozłowo",
+          "city": "Kozłowo",
+          "short": "KOZ2",
           "color": "#bb85c5",
           "mapX": null,
           "mapY": null
@@ -1872,10 +1872,10 @@
           "mapY": null
         },
         {
-          "id": "pl-wm-zamek-ii-szymbark",
-          "name": "Zamek II Szymbark",
-          "city": "Szymbark",
-          "short": "SZY2",
+          "id": "pl-wm-gks-ii-grunwald",
+          "name": "GKS II Grunwald",
+          "city": "Gierzwałd",
+          "short": "GIE2",
           "color": "#e09d77",
           "mapX": null,
           "mapY": null
