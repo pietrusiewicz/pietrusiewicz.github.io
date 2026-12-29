@@ -6,13 +6,15 @@
 
 A static portfolio for infrastructure, systems administration and personal projects. The illustrated landscapes are inspired by the Masurian lakes.
 
+![Portfolio overview: the lake scene, interactions and project catalogue](docs/portfolio-overview.svg)
+
 ## Projects and pages
 
 | Page | Purpose |
 | --- | --- |
 | [Home](https://pietrusiewicz.github.io/) | Interactive business card, technologies, certificates and project links |
 | [Beginner3D](https://beginner3d.duckdns.org/) | Platform for discovering, editing and preparing 3D models |
-| [Cloud Simulator](https://pietrusiewicz.github.io/cloud-simulator/) | Local infrastructure and virtual-machine lab |
+| [Cloud Simulator](https://pietrusiewicz.github.io/cloud-simulator/) · [Repository](https://github.com/pietrusiewicz/cloud-simulator) | Local infrastructure and virtual-machine lab |
 | [Virsliga Maze 3D](https://github.com/pietrusiewicz/virsliga-maze-3d) | Browser game developed from an Erasmus+ BIP project in Liepāja |
 | [App catalogue](https://pietrusiewicz.github.io/aplikacje/) | Android applications, screenshots and downloads |
 | [Project write-ups](https://pietrusiewicz.github.io/projekty.html) | Longer technical notes and projects |
