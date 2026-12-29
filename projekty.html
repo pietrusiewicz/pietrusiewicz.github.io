@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Projekty — Kacper Pietrusiewicz</title>
-<meta name="description" content="Trzy projekty: serwer Linux w Oracle Cloud, wdrożenie Zabbixa u klienta, integracja Zabbix z Ansible.">
+<meta name="description" content="Projekty: serwer Linux i aplikacje na Androida.">
 <meta name="theme-color" content="#161513">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -41,7 +41,7 @@
 <div class="wrap">
   <a class="back" href="./">← wróć do wizytówki</a>
   <h1>Projekty</h1>
-  <p class="lead">Trzy rzeczy, które zrobiłem od początku do końca — z tym, co poszło nie tak.</p>
+  <p class="lead">Wybrane projekty i doświadczenia techniczne.</p>
 
   <article>
     <h2>Serwer Linux w Oracle Cloud</h2>
@@ -54,45 +54,6 @@
       <li>Powiększenie dysku na żywo: <code>growpart</code>, <code>pvresize</code>, <code>lvextend</code> — bez restartu.</li>
     </ul>
     <div class="tags"><span class="tag">Oracle Linux</span><span class="tag">nginx</span><span class="tag">systemd</span><span class="tag">SELinux</span><span class="tag">Django</span></div>
-  </article>
-
-  <article>
-    <h2>Wdrożenie Zabbixa u klienta zewnętrznego</h2>
-    <p class="meta">2025–2026 · praktyki, UNIXsupport.PL</p>
-    <p>Samodzielna instalacja i uruchomienie monitoringu w firmie spoza mojej organizacji: ustalenie wymagań, konfiguracja hostów, szablonów i triggerów, przekazanie wiedzy użytkownikom.</p>
-    <ul>
-      <li>Konfiguracja agentów i szablonów pod konkretne usługi klienta.</li>
-      <li>Alerty i analiza logów — wskazywanie przyczyn, nie tylko objawów.</li>
-      <li>Dokumentacja wdrożenia: procedury i opis konfiguracji.</li>
-    </ul>
-    <div class="tags"><span class="tag">Zabbix</span><span class="tag">RHEL</span><span class="tag">monitoring</span></div>
-  </article>
-
-  <article>
-    <h2>ansible_zabbix — integracja monitornigu z Ansiblem</h2>
-    <p class="meta">2026 · repozytorium publiczne</p>
-    <p>Próba połączenia Zabbixa z Ansiblem tak, żeby konfiguracja hostów i agentów działy się z playbooka, a nie ręcznie. Projekt w trakcie rozwoju.</p>
-    <ul>
-      <li>Playbooki do instalacji i konfiguracji agentów.</li>
-      <li>Inventory generowane na podstawie hostów z Zabbixa.</li>
-      <li>Wnioski: co da się zautomatyzować, a co wymaga ręcznej decyzji.</li>
-    </ul>
-    <div class="tags"><span class="tag">Ansible</span><span class="tag">Zabbix</span><span class="tag">bash</span></div>
-  </article>
-
-
-  <article>
-    <h2>zabbix-vim — rozszerzenie przeglądarki do Zabbixa</h2>
-    <p class="meta">2026 · Manifest V3, JavaScript, testy</p>
-    <p>Nawigacja po interfejsie Zabbixa klawiszami vima: tryb normalny, etykiety na linkach (hint mode), paleta poleceń i HUD z aktualnym trybem. Rozszerzenie działa w Chromium i Firefoksie, nie łączy się z siecią i nie przechowuje danych logowania.</p>
-    <ul>
-      <li>Hint mode — etykiety na wszystkich widocznych linkach i przyciskach, zawężanie kandydatów przez wpisywanie, <code>F</code> otwiera w nowej karcie.</li>
-      <li>Paleta poleceń budowana z nawigacji samej strony (<code>zabbix.php?action=…</code>) — bez zahardkodowanych adresów.</li>
-      <li>Wykrywanie strony po obecności co najmniej dwóch linków Zabbixa, więc skrypt milczy na innych witrynach.</li>
-      <li>Testy jednostkowe i e2e (Playwright), zrzuty z prawdziwej instancji Zabbix 7.0.</li>
-    </ul>
-    <p><a href="demo/zabbix/">Zobacz demo w przeglądarce</a> — prawdziwe rozszerzenie na atrapie interfejsu, bez instalacji. Kod: <a href="https://github.com/pietrusiewicz/zabbix-vim" target="_blank" rel="noopener">github.com/pietrusiewicz/zabbix-vim</a>.</p>
-    <div class="tags"><span class="tag">JavaScript</span><span class="tag">Manifest V3</span><span class="tag">Zabbix</span><span class="tag">Playwright</span></div>
   </article>
 
   <article>

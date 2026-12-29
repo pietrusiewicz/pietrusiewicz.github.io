@@ -23,9 +23,8 @@ lives at [/mapa-aplikacji/](https://pietrusiewicz.github.io/mapa-aplikacji/).
 | `/aplikacje/` | App catalogue (`index.html` plus one page per app; screenshots in `aplikacje/media/`) — **generated**, see below |
 | `/pobierz/` | Direct APK download for Ascend, with install steps and a SHA-256 checksum |
 | `/mapa-aplikacji/` | Mind-map poster of the app catalogue (static SVG, text stays editable) |
-| `/projekty.html` | Longer write-ups: Oracle Cloud server, Zabbix deployment, Ansible integration, zabbix-vim, Android apps |
+| `/projekty.html` | Longer write-ups: Linux server and Android apps |
 | `/wiedza/` | Searchable encyclopedia of Linux, monitoring and backup terms |
-| `/demo/zabbix/` | Browser demo of the zabbix-vim extension running against a mock Zabbix UI |
 | `/dsh-session-cost/` | DeepSeek Harness plugin and desktop installer — documented in its [own README](dsh-session-cost/README.md) |
 
 ## Stack

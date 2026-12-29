@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wiedza — Kacper Pietrusiewicz</title>
-<meta name="description" content="Encyklopedia pojęć, których używam na co dzień: SELinux, systemd, nginx, Zabbix, Ansible, LVM, kopie zapasowe.">
+<meta name="description" content="Encyklopedia pojęć, których używam na co dzień: SELinux, systemd, nginx, Ansible, LVM, kopie zapasowe.">
 <meta name="theme-color" content="#161513">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -55,7 +55,7 @@
   <h1>Wiedza</h1>
   <p class="lead">Pojęcia, których używam na co dzień — z tym, jak wyglądały u mnie w praktyce. Wpisz <code>/</code>, żeby szukać.</p>
 
-  <input class="search" id="q" type="search" placeholder="Szukaj: selinux, timer, nginx, zabbix…" aria-label="Szukaj w encyklopedii">
+  <input class="search" id="q" type="search" placeholder="Szukaj: selinux, timer, nginx, ansible…" aria-label="Szukaj w encyklopedii">
   <p class="count" id="count"></p>
 
   <div id="list">
@@ -84,19 +84,10 @@
     <div class="tags"><span class="tag">nginx</span><span class="tag">reverse proxy</span><span class="tag">HTTP/2</span></div>
   </article>
 
-  <article id="zabbix">
-    <h2>Zabbix: hosty, szablony, triggery</h2>
-    <p class="meta">monitoring</p>
-    <p>Host to monitorowana maszyna, szablon definiuje, co zbierać, a trigger to warunek, który zamienia dane w alert. Agent zbiera metryki lokalnie, serwer je przechowuje i liczy progi.</p>
-    <p class="praktyka"><b>U mnie:</b> samodzielne wdrożenie u klienta zewnętrznego — od instalacji, przez konfigurację hostów i szablonów, po przekazanie wiedzy użytkownikom. Najwięcej czasu zajęło nie uruchomienie, a ustalenie, co ma być alarmem, a co tylko wykresem.</p>
-    <div class="tags"><span class="tag">Zabbix</span><span class="tag">monitoring</span><span class="tag">alerty</span></div>
-  </article>
-
   <article id="ansible">
     <h2>Ansible: playbooki i inventory</h2>
     <p class="meta">automatyzacja</p>
     <p>Ansible wykonuje zadania przez SSH, bez agenta na maszynie docelowej. <code>Inventory</code> mówi, na czym pracować, <code>playbook</code> — co zrobić, a role pakietują to w wielokrotnie używalne moduły. Kluczowa zaleta: idempotencja, czyli powtórne uruchomienie nie psuje stanu.</p>
-    <p class="praktyka"><b>U mnie:</b> integracja Zabbixa z Ansiblem w repozytorium <code>ansible_zabbix</code> — playbooki do instalacji agentów i inventory budowane na podstawie hostów z Zabbixa.</p>
     <div class="tags"><span class="tag">Ansible</span><span class="tag">playbook</span><span class="tag">idempotencja</span></div>
   </article>
 
