@@ -108,10 +108,12 @@ function animateLake(svg, lakeName) {
   const reeds=[...svg.querySelectorAll('.shore use[href^="#reed"],.shore use[href="#grass"]')];
   // Keep the dense artwork but cap independently animated SVG nodes. Large
   // numbers of animated use-elements force costly repaints on modest GPUs.
+  reedBins.clear();
   const windBudget=matchMedia("(max-width: 670px)").matches?5:12;
   const stride=Math.max(1,Math.ceil(reeds.length/windBudget));
   reeds.forEach((plant,i)=>{
     plant.classList.add("lake-vegetation","reed-hit");
+    indexReed(plant);
     if(i%stride!==0)return;
     const placement=make("g",{class:"lake-vegetation",transform:plant.getAttribute("transform")||""});
     const sway=make("g",{class:"reed-wind","pointer-events":"none"});
@@ -388,44 +390,71 @@ function interactionTarget(target) {
   return lake ? {kind:"water",element:lake} : null;
 }
 
-// A touched stem bends from its root and springs back. At most three active
-// reactions coexist with the small ambient wind budget; no DOM cloning.
-const reedReactions=new Map();
-let lastReed=null,lastReedX=null;
+// Spatially indexed reed clusters let a small, staggered wave propagate
+// from the touched stem. Keep a hard cap on concurrent animations.
+const reedReactions=new Map(),reedPositions=new WeakMap(),reedBins=new Map();
+const REED_CELL=64,REED_BUDGET=5;
+let lastReed=null,lastReedX=null,lastBrushTime=-Infinity;
+function indexReed(plant){
+  const m=(plant.getAttribute("transform")||"").match(/translate\(\s*(-?[\d.]+)[,\s]+(-?[\d.]+)\s*\)/);
+  if(!m)return;
+  const x=Number(m[1]),y=Number(m[2]),key=`${Math.floor(x/REED_CELL)},${Math.floor(y/REED_CELL)}`;
+  const entry={plant,x,y};reedPositions.set(plant,entry);
+  if(!reedBins.has(key))reedBins.set(key,[]);
+  reedBins.get(key).push(entry);
+}
+function reedNeighbours(plant,dir){
+  const origin=reedPositions.get(plant);
+  if(!origin)return [];
+  const ix=Math.floor(origin.x/REED_CELL),iy=Math.floor(origin.y/REED_CELL),found=[];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+    for(const entry of reedBins.get(`${ix+dx},${iy+dy}`)||[]){
+      if(entry.plant===plant||reedReactions.has(entry.plant))continue;
+      const vx=entry.x-origin.x,vy=entry.y-origin.y;
+      const dist=Math.hypot(vx,vy*1.35);
+      if(dist<=72)found.push({plant:entry.plant,dist,sort:dist+(vx*dir<0?13:0)});
+    }
+  }
+  return found.sort((a,b)=>a.sort-b.sort).slice(0,4);
+}
 function clearReedReactions(){
   for(const [plant,motion] of reedReactions){
-    motion.cancel();plant.classList.remove("reed-reacting");
+    motion.cancel();plant.classList.remove("reed-reacting");delete plant.dataset.reedDelay;
   }
-  reedReactions.clear();lastReed=null;lastReedX=null;
+  reedReactions.clear();lastReed=null;lastReedX=null;lastBrushTime=-Infinity;
+}
+function bendReed(plant,bend,delay,duration){
+  if(reedReactions.has(plant)||reedReactions.size>=REED_BUDGET||!plant.isConnected)return;
+  let matrix=new DOMMatrix();
+  const list=plant.transform?.baseVal;
+  if(list)for(let i=0;i<list.numberOfItems;i++)matrix=matrix.multiply(list.getItem(i).matrix);
+  const base=`matrix(${matrix.a},${matrix.b},${matrix.c},${matrix.d},${matrix.e},${matrix.f})`;
+  plant.classList.add("reed-reacting");
+  plant.dataset.reedDelay=String(delay);
+  const motion=plant.animate([
+    {transform:`${base} rotate(0deg)`},
+    {transform:`${base} rotate(${bend}deg)`,offset:.24},
+    {transform:`${base} rotate(${-bend*.23}deg)`,offset:.59},
+    {transform:`${base} rotate(${bend*.08}deg)`,offset:.82},
+    {transform:`${base} rotate(0deg)`}
+  ],{duration,delay,easing:"ease-in-out"});
+  reedReactions.set(plant,motion);
+  motion.onfinish=()=>{plant.classList.remove("reed-reacting");delete plant.dataset.reedDelay;reedReactions.delete(plant);};
 }
 function brushReeds(e){
   const plant=e.target instanceof Element?e.target.closest(".reed-hit"):null;
   const dx=lastReedX===null?0:e.clientX-lastReedX;
   lastReedX=e.clientX;
   if(!plant){lastReed=null;return;}
-  if(plant===lastReed||reedReactions.has(plant)||reduced.matches)return;
-  lastReed=plant;
-  if(reedReactions.size>=3){
-    const [old,motion]=reedReactions.entries().next().value;
-    motion.cancel();old.classList.remove("reed-reacting");reedReactions.delete(old);
-  }
-  // CSS transforms replace the SVG transform attribute, so incorporate the
-  // original placement matrix. Wrapped wind stems have an identity matrix.
-  let matrix=new DOMMatrix();
-  const list=plant.transform?.baseVal;
-  if(list)for(let i=0;i<list.numberOfItems;i++)matrix=matrix.multiply(list.getItem(i).matrix);
-  const base=`matrix(${matrix.a},${matrix.b},${matrix.c},${matrix.d},${matrix.e},${matrix.f})`;
-  const bend=(dx<0?-1:1)*clamp(7+Math.abs(dx)*.08,7,15);
-  plant.classList.add("reed-reacting");
-  const motion=plant.animate([
-    {transform:`${base} rotate(0deg)`},
-    {transform:`${base} rotate(${bend}deg)`,offset:.22},
-    {transform:`${base} rotate(${-bend*.30}deg)`,offset:.61},
-    {transform:`${base} rotate(${bend*.10}deg)`,offset:.81},
-    {transform:`${base} rotate(0deg)`}
-  ],{duration:880,easing:"ease-out"});
-  reedReactions.set(plant,motion);
-  motion.onfinish=()=>{plant.classList.remove("reed-reacting");reedReactions.delete(plant);};
+  if(plant===lastReed||reedReactions.has(plant)||reduced.matches||e.timeStamp-lastBrushTime<115)return;
+  if(reedReactions.size>=REED_BUDGET)return;
+  lastReed=plant;lastBrushTime=e.timeStamp;
+  const dir=dx<0?-1:1,bend=dir*clamp(8+Math.abs(dx)*.08,8,15);
+  bendReed(plant,bend,0,730);
+  reedNeighbours(plant,dir).forEach(({plant:other,dist},i)=>{
+    const attenuation=(.76-i*.11)*clamp(1-dist/135,.45,1);
+    bendReed(other,bend*attenuation,65+i*72+Math.round(dist*.4),720+i*36);
+  });
 }
 function backgroundTarget(target){
   if(!(target instanceof Element)||target.closest(".scene,.dock"))return false;
