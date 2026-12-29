@@ -1,10 +1,12 @@
-/* Local solar time for the four illustrated Masurian lakes; no location permission/API. */
+/* Local solar time for the twelve illustrated lakes; no location permission/API. */
 (function(){
   "use strict";
   const RAD=Math.PI/180;
   const norm=degrees=>((degrees%360)+360)%360;
   const clamp=(n,min,max)=>Math.max(min,Math.min(max,n));
-  const coords={mamry:[54.13,21.68],sniardwy:[53.75,21.75],swiecajty:[54.18,21.78],dobskie:[54.03,21.65]};
+  // Geographic reference points from the Polish official water-name register:
+  // https://www.gov.pl/attachment/03c0741c-d2e0-4fe2-826f-bbda39cf94bf
+  const coords={"mamry":[54.1725,21.69833],"sniardwy":[53.76194,21.76028],"swiecajty":[54.17972,21.77056],"dobskie":[54.09389,21.62417],"goldap":[54.33306,22.33667],"niegocin":[54.00417,21.77778],"kisajno":[54.07194,21.70278],"talty":[53.86028,21.53556],"mikolajskie":[53.77611,21.59611],"beldany":[53.69278,21.5725],"ros":[53.66889,21.92361],"nidzkie":[53.575,21.54278]};
   // Approximate solar coordinates in the J2000 frame. The longitude accounts for
   // local solar time independently of the visitor's time zone.
   function solarAltitude(date,lat,lon){
@@ -97,17 +99,25 @@
   indicator.setAttribute("aria-hidden","true");
   indicator.innerHTML='<div class="sky-brightness-top"><span data-light-label></span><strong data-light-value></strong></div><div class="sky-brightness-track"><i></i></div><span class="sky-brightness-hint">Pora dnia na Mazurach</span>';
   document.body.append(indicator);
+  let lakeMap=null;
+  import("./lake-map.mjs?v=1").then(({createLakeMap})=>{
+    lakeMap=createLakeMap({indicator,scene,coords});
+    updateIndicator();
+  }).catch(error=>console.warn("Lake map unavailable",error));
   function updateIndicator(){
     const visible=Boolean(scene?.hasAttribute("inert"));
     indicator.classList.toggle("is-visible",visible);
     indicator.setAttribute("aria-hidden",String(!visible));
-    indicator.querySelector(".sky-brightness-hint").textContent=selected==="auto"?"Pora dnia na Mazurach":"Podgląd pory dnia";
+    indicator.toggleAttribute("inert",!visible);
+    lakeMap?.setVisible(visible);
+    indicator.querySelector(".sky-brightness-hint").textContent=selected==="auto"?"Pora dnia · mapa jezior":"Podgląd pory dnia · mapa";
   }
   function renderLighting(){
     selected=resolveMode(override,scene?.hasAttribute("inert"));
     updateIndicator();
     const svg=ridges.querySelector("svg");
-    const lake=svg?.dataset.lake||"mamry";
+    const lake=svg?.dataset.lake||document.querySelector(".dock select")?.value||"mamry";
+    lakeMap?.setLake(lake);
     const [lat,lon]=coords[lake]||coords.mamry;
     const actualAltitude=solarAltitude(new Date(),lat,lon);
     const altitude=selected==="auto"?actualAltitude:forced[selected];

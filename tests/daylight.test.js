@@ -21,4 +21,15 @@ assert.equal(resolveMode("dzien"),"day");
 assert.equal(resolveMode("noc"),"night");
 assert.equal(resolveMode("zachod"),"twilight");
 assert.equal(resolveMode("zachod",true),"twilight");
-console.log("Solar altitude and transitions OK");
+assert.equal(Object.keys(coords).length,12);
+assert.equal(new Set(Object.values(coords).map(c=>c.join(","))).size,12);
+for(const [id,[latitude,longitude]] of Object.entries(coords)){
+  assert(latitude>53.5&&latitude<54.4,id);
+  assert(longitude>21.4&&longitude<22.5,id);
+  const a=solarAltitude(new Date("2026-12-29T11:00:00Z"),latitude,longitude);
+  assert(Number.isFinite(a),id);
+}
+assert(coords.goldap[0]>coords.mamry[0]);
+assert(coords.goldap[1]>coords.mamry[1]);
+assert(coords.nidzkie[0]<coords.ros[0]);
+console.log("Solar altitude and transitions OK (12 lakes)");
