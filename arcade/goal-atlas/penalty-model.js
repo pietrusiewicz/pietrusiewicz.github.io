@@ -128,9 +128,31 @@
     return [{id:"short",number:10,label:"Short pass",position:first,target:first},
       {id:"through",number:7,label:"Through pass",position:second,target:{x:second.x*.88,z:Math.min(9.2,second.z+1.65)}}];
   }
+  function passPower(from,to){
+    return clamp(Math.hypot(to.x-from.x,to.z-from.z)/18+.22,.35,.77);
+  }
+  function outcomeHint(shot){
+    switch(shot.result){
+      case "Blocked": return "A defender blocked the shot. Move sideways to open a lane.";
+      case "Intercepted": return "Defender in the passing lane. Try the other runner.";
+      case "Missed pass": return Math.hypot(shot.to.x-shot.from.x,shot.to.z-shot.from.z) <
+        Math.hypot(shot.receiver.x-shot.from.x,shot.receiver.z-shot.from.z)
+        ? "Pass fell short. Tap for assisted power." : "Pass too strong. Release earlier.";
+      case "Saved": return "Keeper reached it. Aim closer to a post.";
+      case "Miss": return shot.short ? "Not enough power. Hold longer." :
+        shot.y>2.33 ? "Over the bar. Aim lower or ease off." : "Wide of the post. Aim inside the frame.";
+      case "Assist": return "Your pass set up a goal!";
+      case "Pass completed": return "Teammate reached the pass.";
+      default: return "Chance complete";
+    }
+  }
+  function turn(current,wanted,dt,contact){
+    const delta=Math.atan2(Math.sin(wanted-current),Math.cos(wanted-current));
+    return current+delta*Math.max(1-Math.exp(-dt*11),contact*contact);
+  }
   function passLane(layout,strength,option,defender){
     const from=layout.origin,to=option.target,p=clamp(strength,0,1),dx=to.x-from.x,dz=to.z-from.z,length=Math.max(.15,Math.hypot(dx,dz));
-    const ideal=clamp(length/18+.22,.35,.77), low=ideal-.24, high=ideal+.23;
+    const ideal=passPower(from,to), low=ideal-.24, high=ideal+.23;
     const reach=p<low?clamp(p/Math.max(.15,low)*.78,.05,.78):p>high?1.18:1;
     const end={x:from.x+dx*reach,z:from.z+dz*reach},speed=5+16*p,full=Math.max(.15,length*reach/speed);
     const vx=end.x-from.x,vz=end.z-from.z;
@@ -191,7 +213,7 @@
     }
     return keys[keys.length-1].slice(1);
   }
-  function kickPose(progress, flight=0, narrow=false, approach={x:0,z:0}, walk=0, blend=0, origin=SPOT, heading=0,dribbling=false) {
+  function kickPose(progress, flight=0, narrow=false, approach={x:0,z:0}, walk=0, blend=0, origin=SPOT, heading=0,dribbling=false,trap=0,passing=false) {
     const t=clamp(progress,0,1), f=clamp(flight/.42,0,1);
     // Shorten the approach on portrait screens without moving the ball or plant.
     const offset=approachOffset(approach.x,approach.z,narrow);
@@ -212,29 +234,42 @@
       [.42,...rightFirst],[.53,...apex(rightFirst,rightMid,.25)],[.64,...rightMid],[.81,...rightMid],
       [.89,-.04,.26,-.67],[1,...strike]],t);
     if(dribbling){
-      left=sample([[0,...leftStart],[.48,...plant],[1,...plant]],t);
-      right=sample([[0,...rightStart],[.45,-.04,.21,-.57],[1,...strike]],t);
+      left=sample([[0,...leftStart],[.22,-.44,.15,-.17],[.48,...plant],[1,...plant]],t);
+      right=sample([[0,...rightStart],[.48,passing ? .065:-.04,passing ? .19:.29,passing?-.42:-.65],[1,...strike]],t);
     }
     const travel=t*(.68+.32*t), [x,z]=at(travel,travel);
-    const swing=sample([[0,0],[.22,-.92],[.42,.88],[.64,-.83],[.82,.38],[1,-.72]],t)[0];
+    const swing=dribbling?-.72*smooth(t):sample([[0,0],[.22,-.92],[.42,.88],[.64,-.83],[.82,.38],[1,-.72]],t)[0];
     const sway=.04*swing*(1-smooth(clamp((t-.72)/.28,0,1)));
     const balance=smooth(clamp((t-.65)/.35,0,1));
-    const bob=Math.pow(Math.sin(t*Math.PI*4),2)*.045;
+    const bob=dribbling ? .025*Math.sin(t*Math.PI):Math.pow(Math.sin(t*Math.PI*4),2)*.045;
     let hip=[x+sway,.9+bob-.045*Math.sin(balance*Math.PI),z];
     let lean=[.035*swing,.055+.20*balance], arm=swing;
-    let yaw=sample([[0,.32],[.22,.22],[.42,.35],[.64,.15],[.82,.44],[1,-.28]],t)[0];
+    let yaw=dribbling?mix(.15,-.28,smooth(t)):sample([[0,.32],[.22,.22],[.42,.35],[.64,.15],[.82,.44],[1,-.28]],t)[0];
     if(t===1 && flight>0){
-      const cross=[-.15,.42,.31], recovery=[-.02,.075,.50];
+      const cross=passing?[-.03,.25,.23]:[-.15,.42,.31], recovery=[-.02,.075,.50];
       right=sample([[0,...strike],[.38,...cross],[1,...recovery]],f);
       hip=[mix(-.34,-.23,smooth(f)),mix(.9,.91,smooth(f)),mix(-.25,.04,smooth(f))];
       lean=[mix(.035*swing,-.07,smooth(f)),mix(.255,.13,smooth(f))];
       arm=mix(swing, -.17,smooth(f));yaw=mix(-.28,-.48,smooth(f));
     }
-    if(t===0&&blend>0){
+    if(t<.48&&blend>0){
+      blend*=1-smooth(t/.48);
       const step=Math.sin(walk), opposite=-step;
       left=[left[0],left[1]+Math.max(0,step)*.12*blend,left[2]+step*.11*blend];
       right=[right[0],right[1]+Math.max(0,opposite)*.12*blend,right[2]+opposite*.11*blend];
-      hip[1]+=Math.abs(step)*.025*blend;arm=step*.65*blend;
+      hip[1]+=Math.abs(step)*.025*blend;arm=mix(arm,step*.65,blend);
+      if(dribbling){
+        const touch=Math.max(0,-step)**2*blend;
+        right=right.map((n,i)=>mix(n,strike[i],touch));
+      }
+    }
+    // Cushion the incoming ball with the instep. Fade out before the backswing.
+    if(dribbling && trap>0){
+      const weight=trap*(1-smooth(clamp(t/.42,0,1)));
+      right=right.map((v,i)=>mix(v,strike[i],weight));
+      hip[1]-=.065*weight;
+      lean[1]+=.09*weight;
+      arm-=.38*weight;
     }
     const cs=Math.cos(heading),sn=Math.sin(heading);
     const rotate=([x,y,z])=>[origin.x+x*cs+z*sn,y,origin.z-x*sn+z*cs];
@@ -255,7 +290,7 @@
       get finished() { return results.length===5; }
     };
   }
-  const api = {clamp,runTime,contactTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,dribbleStep,shoot,openShot,passOptions,passLane,pass,ball,kickPose,series};
+  const api = {turn,outcomeHint,passPower,clamp,runTime,contactTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,dribbleStep,shoot,openShot,passOptions,passLane,pass,ball,kickPose,series};
   if (typeof module==="object") module.exports=api;
   else root.PenaltyModel=api;
 })(globalThis);

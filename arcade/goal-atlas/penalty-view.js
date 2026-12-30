@@ -244,8 +244,8 @@ function penaltyView(canvas) {
     boot(ankle,toe,shoe);
   }
 
-  function striker(club,progress,flight,approach,walk,walkBlend,origin,heading,dribbling) {
-    const pose=M.kickPose(progress,flight,w<h,approach,walk,walkBlend,origin,heading,dribbling);
+  function striker(club,progress,flight,approach,walk,walkBlend,origin,heading,dribbling,trap,passing) {
+    const pose=M.kickPose(progress,flight,w<h,approach,walk,walkBlend,origin,heading,dribbling,trap,passing);
     const [x,hip,z]=pose.hip, [leanX,leanZ]=pose.lean;
     const cs=Math.cos(pose.yaw), sn=Math.sin(pose.yaw);
     const pos=(dx,y,dz=0)=>[x+dx*cs+dz*sn,y,z-dx*sn+dz*cs];
@@ -350,14 +350,28 @@ function penaltyView(canvas) {
         const pos={x:option.position.x+(option.target.x-option.position.x)*progress,z:option.position.z+(option.target.z-option.position.z)*progress};
         const follow=chosen&&shot?.follow?Math.max(0,(flight-shot.passDuration)/Math.max(.22,shot.settle)):0;
         fieldPlayer({x:pos.x-.19,z:pos.z-.32},club,String(option.number),now,"receiver",follow);
-        if(!shot&&passMode){
-          const selected=i===passIndex,[rx,ry]=project([option.target.x,0,option.target.z]);
-          ctx.beginPath();ctx.ellipse(rx,ry,scale(option.target.z)*.35,scale(option.target.z)*.15,0,0,Math.PI*2);ctx.strokeStyle=selected?"#d9bd87":"#aab8a7";ctx.lineWidth=selected?3:1.5;ctx.stroke();
-          const [tx,ty]=project([pos.x,2.1,pos.z]);ctx.fillStyle=selected?"#f4ecda":"#aab8a7";ctx.font="700 12px Arial";ctx.textAlign="center";ctx.fillText(option.label.toUpperCase()+" #"+option.number,tx,ty);
+        if(!shot && !incomingBall){
+          const selected=passMode && i===passIndex;
+          const [rx,ry]=project([option.target.x,0,option.target.z]);
+          if(selected){
+            const from=project([ballOrigin.x,0,ballOrigin.z]);
+            ctx.save();
+            ctx.setLineDash([7,6]);
+            line("#fff1b1",2,from,[rx,ry]);
+            ctx.restore();
+            ctx.beginPath();
+            ctx.ellipse(rx,ry,scale(option.target.z)*.35,scale(option.target.z)*.15,0,0,Math.PI*2);
+            ctx.strokeStyle="#fff1b1";ctx.lineWidth=3;ctx.stroke();
+          }
+          const [tx,ty]=project([pos.x-.19,1.94,pos.z-.32]);
+          const label="#"+option.number;
+          ctx.font="bold 13px Arial";ctx.textAlign="center";
+          rect(selected?"#ffe08f":"#152c25",tx-17,ty-18,34,19);
+          ctx.fillStyle=selected?"#16221d":"#fff7dd";ctx.fillText(label,tx,ty-4);
         }
       });
     }
-    striker(club,run,flight,approach,walk,walkBlend,ballOrigin,heading,layout.kind==="open");
+    striker(club,run,flight,approach,walk,walkBlend,ballOrigin,heading,layout.kind==="open",state.trap||0,passMode);
     if(!shot&&!passMode&&!incomingBall){
       const [x,y]=project([target.x,target.y,11]);
       const r=Math.max(10,unit*.21);
@@ -367,6 +381,10 @@ function penaltyView(canvas) {
       ring("#faff91",x,y,3);
     }
     const [x,y]=project([ball.x,ball.y,ball.z]),r=scale(ball.z)*.115;
+    if(shot && shot.result!=="Tackled" && flight<.09){
+      ctx.beginPath();ctx.arc(x,y,r+3+flight*70,0,Math.PI*2);
+      ctx.strokeStyle="#fff4c2";ctx.lineWidth=2;ctx.stroke();
+    }
     if(simple){
       ring("#122731",x,y,r+2,12);
       ring("#fffdf0",x,y,r,12);
@@ -381,5 +399,5 @@ function penaltyView(canvas) {
       ring("#14243a",x+r*.78*Math.cos(angle),y+r*.78*Math.sin(angle),r*.21,5);
     }
   }
-  return {resize,render,passAt:(x,y,options)=>{const rect=canvas.getBoundingClientRect();let best=-1,dist=Math.max(42,Math.min(w,h)*.08);options.forEach((o,i)=>{for(const pos of [o.position,o.target]){const pt=project([pos.x,pos===o.position ? .9 : 0,pos.z]);const d=Math.hypot(x-rect.left-pt[0],y-rect.top-pt[1]);if(d<dist){dist=d;best=i;}}});return best;},groundAt:(x,y)=>{const rect=canvas.getBoundingClientRect();const s=Math.max(.5,(y-rect.top-horizon)/eye);return {x:cameraX+(x-rect.left-mid)/s,z:cameraZ+near*camera/s-camera};},targetAt:(x,y)=>M.aim((x-mid)/unit+cameraX,(base-y)/unit)};
+  return {resize,render,groundAt:(x,y)=>{const rect=canvas.getBoundingClientRect();const s=Math.max(.5,(y-rect.top-horizon)/eye);return {x:cameraX+(x-rect.left-mid)/s,z:cameraZ+near*camera/s-camera};},targetAt:(x,y)=>M.aim((x-mid)/unit+cameraX,(base-y)/unit)};
 }

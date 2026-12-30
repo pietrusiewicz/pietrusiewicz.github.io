@@ -40,7 +40,9 @@ const GoalAtlasStadium = (() => {
     for(let i=0;i<2;i++){
       const points=[[0,deck]];
       for(let j=0;j<=16;j++){
-        points.push([j*w/16,deck*(.66+i*.14+.06*Math.sin(j*1.35+i*2)+.034*Math.cos(j*2.7))]);
+        const ridge=simple ? .82+i*.085+.012*Math.sin(j*.83+i)+.006*Math.cos(j*1.8)
+          : .66+i*.14+.06*Math.sin(j*1.35+i*2)+.034*Math.cos(j*2.7);
+        points.push([j*w/16,deck*ridge]);
       }
       poly((simple?["#69a0a8","#417a81"]:["#5d5775","#3d485f"])[i],...points,[w,deck]);
     }

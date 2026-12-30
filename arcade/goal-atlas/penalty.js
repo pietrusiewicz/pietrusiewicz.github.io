@@ -10,7 +10,7 @@
   let mouseMode=!touch.matches;
   const C=window.CareerModel, careerToken=new URLSearchParams(location.search).get("highlight"), KEY="virsliga-career-v1";
   let activeCareer=null, careerMinute=0, careerOutcome=[], visualTimeline=null;
-  let frozenAt=0,dribblePointer=null,dribbleTarget=null,preCharge=null;
+  let receivedAt=-Infinity, frozenAt=0,dribblePointer=null,dribbleTarget=null,preCharge=null;
   let passIndex=0;
   let layout=M.layoutFor(null),passMode=false,heading=0,opponent=null,ballOrigin=layout.origin,defenderPosition=null,pressureStart=0;
   const introSeconds=10,outroSeconds=5;
@@ -36,7 +36,21 @@
   }
   function simulationVisibility(show){if(simControls)simControls.hidden=!show;}
   const startAction=get("start-action");
+  const brief=get("brief"), pressure=get("pressure");
+  const decisionTime=5;
   function waitForAction(now){
+    const open=layout.kind==="open";
+    const aim=touch.matches?"Tap the goal to aim. Hold Shoot, then release at 55–80%."
+      :"Aim at the goal. Hold left click or Space, then release at 55–80%.";
+    get("chance").textContent=(scenarioNames[layout.scenario]||scenarioNames.penalty)+" · "+(chanceIndex+1)+"/"+chances.length;
+    get("instructions").textContent=open ? aim+" "+(touch.matches
+      ?"Tap Pass #10 or Through #7.":"Tap E to pass to #10 or Q to lead #7.")+" You have "+decisionTime+" seconds before pressure."
+      :"Press in green. "+aim;
+    startPointer=null;
+    brief.hidden=false;
+    preCharge=null;
+    keys.clear();
+    receivedAt=-Infinity;
     phase="waiting";frozenAt=now;start=now;
     careerControls(false);simulationVisibility(false);get("movement").hidden=true;
     startAction.hidden=false;startAction.focus({preventScroll:true});
@@ -44,12 +58,21 @@
   }
   function resumeAction(){
     if(phase!=="waiting")return;
-    startAction.hidden=true;start=last=seconds();
-    if(layout.kind==="open"){phase="receive";if(layout.scenario==="cross"){careerControls(true);get("pass").disabled=true;get("guide").textContent="Aim and hold to strike as the cross arrives.";}get("feedback").textContent=layout.scenario==="cross"?"Incoming cross":"Receiving pass";}
+    brief.hidden=startAction.hidden=true;start=last=seconds();
+    if(layout.kind==="open"){phase="receive";if(layout.scenario==="cross"){careerControls(true);get("pass").disabled=passTargetButton.disabled=true;get("guide").textContent="Aim and hold to strike as the cross arrives.";}get("feedback").textContent=layout.scenario==="cross"?"Incoming cross":"Receiving pass";}
     else ready();
     pitch.focus({preventScroll:true});
   }
-  startAction.onclick=resumeAction;
+  // A held pointer from the previous play must never start the next one.
+  let startPointer=null;
+  startAction.onpointerdown=e=>{
+    if(phase==="waiting"&&e.button===0)startPointer=e.pointerId;
+  };
+  startAction.onpointercancel=()=>{startPointer=null;};
+  startAction.onclick=e=>{
+    if(!e.detail || startPointer!==null)resumeAction();
+    startPointer=null;
+  };
   function matchClock(minute){
     careerMinute=minute;
     const c=activeCareer, score=C.scoreAt(c.state,c.match,minute,careerOutcome);
@@ -64,11 +87,15 @@
     if(persistCareer(next))location.replace("career.html#career-calendar");
     else get("total").textContent="Unable to save. Please try again.";
   }
+  function profileKit(state){
+    const team=C.club(state.club);
+    return {name:team.name,primary:team.color,secondary:"#252321",number:state.player.number};
+  }
   function beginCareer(){
     const state=readCareer(), m=C.highlight(state);
     if(!m||state.pending?.matchId!==m.id||state.pending.token!==careerToken){location.replace("career.html#career-calendar");return;}
-    activeCareer={state,match:m};chances=C.chancesFor(state,m);chanceIndex=0;visualTimeline=MatchOverview.timeline(minute=>C.scoreAt(state,m,minute,null));const team=C.club(state.club);
-    club={name:team.name,primary:team.color,secondary:"#252321",number:state.player.number};
+    activeCareer={state,match:m};chances=C.chancesFor(state,m);chanceIndex=0;visualTimeline=MatchOverview.timeline(minute=>C.scoreAt(state,m,minute,null));
+    club=profileKit(state);
     const rival=C.club(m.home===state.club?m.away:m.home);opponent={primary:rival.color,secondary:"#252321"};
     get("team").textContent=club.name;screen.style.setProperty("--team",club.primary);
     get("leave").textContent="Quit match";get("back").textContent="Save result & return";
@@ -91,24 +118,34 @@
   let accuracy=0, strength=0, shotStyle="normal", approach={x:0,z:0}, walk=0, walkBlend=0;
   const passTargetButton=get("pass-target");
   function selectedPass(){return M.passOptions(layout)[passIndex]||null;}
-  function selectLane(index){
-    if(!passMode||!["ready","charge"].includes(phase))return;
-    const options=M.passOptions(layout);passIndex=(index+options.length)%options.length;
-    const selected=selectedPass();passTargetButton.textContent=selected.label+" #"+selected.number+" (Q)";
-    screen.dataset.passTarget=selected.id;
-    get("guide").textContent=selected.id==="short"?"Short pass to feet. Hold and release to set power.":"Through pass into space. Hold and release to meet the runner.";
+  const lanes=[get("pass"),passTargetButton];
+  function beginPass(index,id){
+    if(phase!=="ready" || layout.kind!=="open")return;
+    passIndex=index;
+    passMode=true;
+    screen.classList.add("passing-mode");
+    screen.dataset.passTarget=selectedPass().id;
+    press(id);
   }
-  passTargetButton.onclick=()=>selectLane(passIndex+1);
-  function selectPass(usePass){
-    if(layout.kind!=="open"||phase!=="ready")return;
-    passMode=usePass;screen.classList.toggle("passing-mode",passMode);get("pass").setAttribute("aria-pressed",String(passMode));get("pass").textContent=passMode?"Pass selected (E)":"Shoot selected - Pass (E)";passTargetButton.hidden=!passMode;shoot.textContent=passMode?"Pass":"Shoot";if(passMode)selectLane(passIndex);else delete screen.dataset.passTarget;
-    get("style").disabled=passMode;
-    if(!passMode)get("guide").textContent="Hold right mouse to move. Left mouse: aim and shoot. E: pass.";
-  }
-  get("pass").onclick=()=>selectPass(!passMode);
+  lanes.forEach((button,index)=>{
+    button.onpointerdown=e=>{
+      if(e.button!==0||phase!=="ready")return;
+      e.preventDefault();
+      button.setPointerCapture(e.pointerId);
+      beginPass(index,e.pointerId);
+    };
+    button.onpointerup=e=>release(e.pointerId);
+    button.onclick=e=>{
+      if(e.detail===0 && phase==="ready"){
+        beginPass(index,"assist");
+        release("assist");
+      }
+    };
+  });
   function selectStyle(style){
     if(passMode||!["ready","charge"].includes(phase))return;
     shotStyle=style;
+    if(layout.kind==="open")shoot.textContent=style==="panenka"?"Chip":"Shoot";
     const button=get("style");button.textContent=style==="panenka"?"Panenka":"Normal shot";
     button.setAttribute("aria-pressed",String(style==="panenka"));
   }
@@ -134,9 +171,11 @@
     shot=null;
     plan={side:0};
     target=M.aim(0,1.25);
-    if(!preserve){ballOrigin={...layout.origin};defenderPosition=M.defenderAt(layout,seconds());pressureStart=seconds()+1.3;} passMode=false;screen.classList.remove("passing-mode");passIndex=0;passTargetButton.hidden=true;passTargetButton.disabled=false;shoot.textContent="Shoot";delete screen.dataset.passTarget;delete screen.dataset.passExecuted;heading=Math.atan2(-ballOrigin.x,11-ballOrigin.z);
+    if(!preserve){ballOrigin={...layout.origin};defenderPosition=M.defenderAt(layout,seconds());pressureStart=seconds()+decisionTime;}
+    passMode=false;screen.classList.remove("passing-mode");passIndex=0;passTargetButton.hidden=layout.kind!=="open";passTargetButton.disabled=false;shoot.textContent="Shoot";delete screen.dataset.passTarget;delete screen.dataset.passExecuted;heading=Math.atan2(-ballOrigin.x,11-ballOrigin.z);
     screen.classList.toggle("open-play",layout.kind==="open");
-    get("movement").hidden=layout.kind!=="open"||!touch.matches;get("pass").hidden=layout.kind!=="open";get("pass").disabled=false;get("pass").textContent="Shoot selected - Pass (E)";get("pass").setAttribute("aria-pressed","false");
+    get("movement").hidden=layout.kind!=="open"||!touch.matches;get("pass").hidden=layout.kind!=="open";get("pass").disabled=false;get("pass").textContent=touch.matches?"Pass #10":"E · Pass #10";
+    passTargetButton.textContent=touch.matches?"Through #7":"Q · Through #7";
     approach={x:0,z:0};walk=walkBlend=0;
     input=aimPointer=dribblePointer=dribbleTarget=null;
     accuracy=strength=0;
@@ -146,7 +185,7 @@
     selectStyle(shotStyle);
     mouse.setAttribute("aria-pressed",String(mouseMode));
     buttons.setAttribute("aria-pressed",String(!mouseMode));
-    shoot.hidden=mouseMode && !touch.matches;
+    shoot.hidden=layout.kind!=="open" && mouseMode && !touch.matches;
     shoot.disabled=false;
     get("cue").textContent="Press in green";
     get("feedback").textContent="";
@@ -155,7 +194,7 @@
                        : "WASD: move. Aim at goal, hold left click and release. Wheel ↑ Panenka; ↓ normal.")
       : (touch.matches ? "Drag on goal to aim. Hold Shoot in green, release to kick."
                        : "WASD: move. Arrows or mouse: aim. Hold click, Space or Shoot. P toggles Panenka.");
-    if(layout.kind==="open")get("guide").textContent=touch.matches?"Move with arrows. Aim or select Pass, then hold Shoot.":"Hold right mouse to dribble, left to shoot. WASD optional. E: pass.";
+    if(layout.kind==="open")get("guide").textContent=touch.matches?"Aim on goal · Hold Shoot or tap a pass":"WASD / right drag to move · Hold left click to shoot · E or Q to pass";
     score();
   }
   function restart(){
@@ -184,20 +223,20 @@
     mouse.disabled=buttons.disabled=true;
     start=seconds();
     get("cue").textContent=layout.kind==="open"?"Contact":Math.abs(accuracy)<=.18?"Perfect":Math.abs(accuracy)<.5?"Good":"Off balance";
-    get("pass").disabled=true;
-    get("guide").textContent=passMode?"Aim at #10 or #7; release at a suitable power.":touch.matches?"Release at 55–80% power. Keep aiming until contact.":"Release at 55–80% power. Esc cancels this shot.";
+    for(const lane of lanes)lane.disabled=!passMode || lane!==lanes[passIndex];
+    get("guide").textContent=passMode?"Pass to #"+selectedPass().number+" · Tap for assisted power or release in green":touch.matches?"Release at 55–80% power. Keep aiming until contact.":"Release at 55–80% power. Esc cancels this shot.";
   }
   function release(id){
     if(phase==="receive"&&preCharge?.id===id){preCharge.released=seconds();return;}
     if(phase!=="charge" || input!==id) return;
-    strength=M.power(seconds()-start);
+    const held=seconds()-start;
+    strength=passMode && held<.26 ? M.passPower(ballOrigin,selectedPass().target) : M.power(held);
     plan=M.guess();
-    const aimPoint=passMode?selectedPass().target:{x:target.x,z:11};heading=Math.atan2(aimPoint.x-ballOrigin.x,aimPoint.z-ballOrigin.z);
-    phase="run";passTargetButton.disabled=true;
+    phase="run";for(const lane of lanes)lane.disabled=true;
     get("style").disabled=true;
     start=seconds();
     shoot.disabled=true;
-    get("guide").textContent=layout.kind==="open"?"Strike - keep aiming":"Run-up · keep aiming until contact";
+    get("guide").textContent=passMode?"Passing to #"+selectedPass().number:"Run-up · keep aiming until contact";
   }
   function renderOverview(minute){
     const c=activeCareer, data=MatchOverview.sample(visualTimeline,minute);
@@ -219,7 +258,7 @@
       if(careerMinute===activeCareer.match.minute){waitForAction(now);elapsed=0;}
     }else if(activeCareer && phase==="receive"){
       if(preCharge)strength=M.power((preCharge.released??now)-preCharge.start);
-      if(elapsed>=.85){const pending=preCharge,aim=target;preCharge=null;ready();elapsed=0;if(pending){target=aim;input=pending.id;phase="charge";start=pending.start;mouse.disabled=buttons.disabled=true;get("pass").disabled=true;if(pending.released!==null){start=now-(pending.released-pending.start);release(pending.id);}}}
+      if(elapsed>=.85){const pending=preCharge,aim=target;preCharge=null;ready();receivedAt=now;elapsed=0;if(pending){target=aim;input=pending.id;phase="charge";start=pending.start;mouse.disabled=buttons.disabled=true;get("pass").disabled=passTargetButton.disabled=true;if(pending.released!==null){start=now-(pending.released-pending.start);release(pending.id);}}}
     }else if(activeCareer && phase==="outro"){
       if(!matchPaused)overviewMinute=Math.min(90,overviewMinute+delta*(90-activeCareer.match.minute)/outroSeconds*matchSpeed);
       matchClock(Math.floor(overviewMinute));
@@ -235,37 +274,47 @@
       if(layout.kind==="open"){
         const next=M.dribbleStep(layout,ballOrigin,defenderPosition,move,delta,now>=pressureStart);
         ballOrigin=next.ball;defenderPosition=next.defender;
-        if(next.tackled){shot={result:"Tackled",duration:0,defender:defenderPosition,from:ballOrigin,x:ballOrigin.x,y:.11,toZ:ballOrigin.z};recordOutcome("Tackled");score();phase="result";start=now;elapsed=0;get("feedback").textContent="Tackled";get("guide").textContent="Possession lost";}
+        if(next.tackled){shot={result:"Tackled",duration:0,defender:defenderPosition,from:ballOrigin,x:ballOrigin.x,y:.11,toZ:ballOrigin.z};recordOutcome("Tackled");score();phase="result";start=now;elapsed=0;get("feedback").textContent="Tackled";get("guide").textContent="Defender reached you. Pass earlier or move away.";}
         approach={x:0,z:0};
         screen.dataset.ballX=ballOrigin.x.toFixed(3);screen.dataset.ballZ=ballOrigin.z.toFixed(3);
       }else approach=M.approachOffset(approach.x+move.x*delta*1.4,approach.z+move.z*delta*1.4,pitch.clientWidth<pitch.clientHeight);
       const moving=layout.kind==="open"?Math.hypot(move.x,move.z)>0:Math.hypot(approach.x-previous.x,approach.z-previous.z)>1e-5;
       if(moving)walk+=delta*12;
       walkBlend=M.clamp(walkBlend+(moving?1:-1)*delta*9,0,1);
-    }else walkBlend=0;
-    if(phase==="ready"){
-      accuracy=layout.kind==="open"?0:M.timing(elapsed);const a=passMode?selectedPass().target:{x:target.x,z:11};heading=Math.atan2(a.x-ballOrigin.x,a.z-ballOrigin.z);
+    }else walkBlend=Math.max(0,walkBlend-delta*8);
+    if(phase==="ready")accuracy=layout.kind==="open"?0:M.timing(elapsed);
+    if(["ready","charge","run"].includes(phase)){
+      const a=passMode?selectedPass().target:{x:target.x,z:11};
+      const wanted=Math.atan2(a.x-ballOrigin.x,a.z-ballOrigin.z);
+      heading=M.turn(heading,wanted,delta,phase==="run"?M.clamp(elapsed/contactDuration(),0,1):0);
     }
     if(phase==="charge") strength=M.power(elapsed);
+    pressure.hidden=layout.kind!=="open"||phase!=="ready";
+    if(!pressure.hidden){
+      const remaining=Math.max(0,pressureStart-now);
+      pressure.textContent=remaining>0?"Time to decide · "+Math.ceil(remaining)+"s":"Defender closing!";
+      pressure.classList.toggle("urgent",remaining<1);
+    }
     if(phase==="run" && elapsed>=contactDuration()){
       const defender=defenderPosition;
       shot=passMode?M.pass({...layout,origin:ballOrigin,passTarget:selectedPass()},strength,accuracy,plan,defender):layout.kind==="open"?M.openShot(target,strength,ballOrigin,defender,shotStyle):M.shoot(target,strength,accuracy,plan,Math.random,shotStyle,ballOrigin,defender);
       plan=shot.plan;
       if(shot.optionId)screen.dataset.passExecuted=shot.optionId;
       phase="flight";
-      start+=contactDuration();
-      elapsed=now-start;
-      get("guide").textContent="";
+      // Present the contact frame once, even on a slow display.
+      start=now;
+      elapsed=0;
+      get("guide").textContent=passMode?"Pass to #"+selectedPass().number:"";
     }
     if(phase==="flight" && elapsed>=shot.duration){
       if(activeCareer)recordOutcome(shot.result);else match.record(shot.result);
       score();
       phase="result";
       get("feedback").textContent=shot.result==="Goal"?"GOAL!":shot.result==="Assist"?"ASSIST!":shot.result;
-      get("guide").textContent=activeCareer?"Chance complete":"Attempt "+match.attempts.length+" of 5";
+      get("guide").textContent=activeCareer?M.outcomeHint(shot):"Attempt "+match.attempts.length+" of 5";
     }
-    if(phase==="result" && elapsed>=shot.duration+1.24){
-      if(activeCareer){overviewMinute=careerMinute;start=now;visualTimeline=MatchOverview.timeline(minute=>C.scoreAt(activeCareer.state,activeCareer.match,minute,careerOutcome));if(++chanceIndex<chances.length){nextChance();phase="intro";}else phase="outro";careerControls(false);get("feedback").textContent="Match resumes";}
+    if(phase==="result" && elapsed>=shot.duration+(activeCareer?2:1.24)){
+      if(activeCareer){overviewMinute=careerMinute;start=now;visualTimeline=MatchOverview.timeline(minute=>C.scoreAt(activeCareer.state,activeCareer.match,minute,careerOutcome));if(++chanceIndex<chances.length){nextChance();phase="intro";}else phase="outro";careerControls(false);get("feedback").textContent="Match resumes";pressure.hidden=true;}
       else if(match.finished){
         phase="final";
         get("feedback").textContent="";
@@ -278,7 +327,11 @@
     }
     get("needle").style.left=(50+accuracy*49)+"%";
     get("fill").style.width=Math.round(strength*100)+"%";
-    get("fill").style.background=strength>.85?"#ff7651":strength>.78?"#ffd465":"#a1ee6a";
+    const ideal=passMode?M.passPower(ballOrigin,selectedPass().target):.675;
+    const low=passMode?ideal-.24:.55,high=passMode?ideal+.23:.8;
+    get("fill").parentElement.style.setProperty("--low",low*100+"%");
+    get("fill").parentElement.style.setProperty("--range",(high-low)*100+"%");
+    get("fill").style.background=strength<low?"#d9bd87":strength>high?"#ff7651":"#a1ee6a";
     get("percent").textContent=Math.round(strength*100)+"%";
     if(activeCareer&&["intro","outro"].includes(phase)){
       const minute=overviewMinute;
@@ -288,6 +341,7 @@
       const receiving=layout.kind==="open"&&(phase==="receive"||phase==="waiting"), t=phase==="receive"?M.clamp(elapsed/.85,0,1):0;
       const incomingBall=receiving?{x:layout.incoming.x+(layout.origin.x-layout.incoming.x)*t,z:layout.incoming.z+(layout.origin.z-layout.incoming.z)*t,y:layout.scenario==="cross"?.11+1.6*Math.sin(t*Math.PI):.11}:null;
       view.render({club,target,plan,shot,now:phase==="waiting"?frozenAt:now,approach,walk,walkBlend,heading,ballOrigin,defender:shot?.defender||defenderPosition,opponent,passMode,passIndex,incomingBall,
+        trap:receiving?M.clamp((t-.58)/.42,0,1):M.clamp(1-(now-receivedAt)/.38,0,1),
         run:shot&&shot.result!=="Tackled"?1:phase==="run"?elapsed/contactDuration():0,flight:shot?elapsed:0});
     }
     frame=requestAnimationFrame(tick);
@@ -295,7 +349,12 @@
   opener.onclick=()=>{
     layout=M.layoutFor(null);screen.dataset.chanceKind=layout.kind;opponent=null;
     club=CLUBS.find(c=>c.name===clubSelect.value);
-    get("team").textContent=club.name;
+    const query=new URLSearchParams(location.search);
+    if(query.get("training")==="penalties" && query.get("from")==="career"){
+      const profile=readCareer();
+      if(profile && C.club(profile.club))club=profileKit(profile);
+    }
+    get("team").textContent=club.name+(club.number?" #"+club.number:"");
     screen.style.setProperty("--team",club.primary);
     showScreen("penalties");
     screen.classList.add("active");
@@ -310,10 +369,18 @@
       if(!e.repeat) phase==="charge" ? cancelInput() : exit();
       return;
     }
-    if(phase==="waiting"){if(e.code==="Enter"&&!e.repeat){e.preventDefault();resumeAction();}return;}
+    if(phase==="waiting"){
+      if(e.code==="Enter"||e.code==="Space"){
+        e.preventDefault();
+        if(e.code==="Enter"&&!e.repeat)resumeAction();
+      }
+      return;
+    }
     if(phase==="final"||phase==="intro"||phase==="outro"||phase==="receive") return;
-    if(e.code==="KeyE"&&!e.repeat){selectPass(!passMode);return;}
-    if(e.code==="KeyQ"&&!e.repeat){selectLane(passIndex+1);return;}
+    if(e.code==="KeyE"||e.code==="KeyQ"){
+      if(!e.repeat)beginPass(e.code==="KeyE"?0:1,e.code);
+      return;
+    }
     if(e.code==="KeyP"&&!e.repeat){selectStyle(shotStyle==="panenka"?"normal":"panenka");return;}
     if(e.code==="Space" && ([mouse,buttons,get("leave"),get("style"),get("pass"),passTargetButton,pause,request,speed].includes(e.target))) return;
     if(e.code==="Space"){
@@ -327,6 +394,7 @@
   window.addEventListener("keyup",e=>{
     keys.delete(e.code);
     if(e.code==="Space") release("space");
+    if(e.code==="KeyE"||e.code==="KeyQ")release(e.code);
   });
   function cancelInput(){
     keys.clear();preCharge=null;
@@ -343,13 +411,12 @@
   function aimAt(e){
     if(dribblePointer===e.pointerId){dribbleTarget=view.groundAt(e.clientX,e.clientY);return;}
     const hover=e.pointerType==="mouse" && (mouseMode || phase==="ready");
-    if(passMode&&["ready","charge"].includes(phase)&&(hover||aimPointer===e.pointerId)){const index=view.passAt(e.clientX,e.clientY,M.passOptions(layout));if(index>=0&&index!==passIndex)selectLane(index);return;}
     if(canAim() && !passMode && (hover || aimPointer===e.pointerId)){
       target=view.targetAt(e.clientX,e.clientY);
     }
   }
   pitch.onpointerdown=e=>{
-    if(phase==="waiting"&&e.button===0){e.preventDefault();resumeAction();return;}
+    if(phase==="waiting")return;
     if(phase==="ready"&&layout.kind==="open"&&e.button===2&&aimPointer===null){e.preventDefault();dribblePointer=e.pointerId;dribbleTarget=view.groundAt(e.clientX,e.clientY);pitch.setPointerCapture(e.pointerId);return;}
     if(!canAim() || e.button!==0 || aimPointer!==null || dribblePointer!==null) return;
     e.preventDefault();
@@ -367,7 +434,7 @@
   pitch.oncontextmenu=e=>{if(layout.kind==="open"&&phase!=="off")e.preventDefault();};
 
   shoot.onpointerdown=e=>{
-    if(e.button!==0 || !(phase==="ready"||(phase==="receive"&&layout.scenario==="cross")) || (mouseMode && e.pointerType==="mouse")) return;
+    if(e.button!==0 || !(phase==="ready"||(phase==="receive"&&layout.scenario==="cross"))) return;
     e.preventDefault();
     shoot.setPointerCapture(e.pointerId);
     press(e.pointerId);
@@ -379,7 +446,7 @@
     if(e.pointerId===input && phase==="charge") cancelInput();
     if(phase==="receive"&&preCharge?.id===e.pointerId&&preCharge.released===null)preCharge=null;
   }
-  for(const element of [pitch,shoot]){
+  for(const element of [pitch,shoot,...lanes]){
     element.onpointercancel=lostPointer;
     element.onlostpointercapture=lostPointer;
   }
