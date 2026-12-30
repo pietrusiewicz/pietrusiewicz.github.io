@@ -178,23 +178,39 @@ selector.onchange=()=>{if(!requestRouteChange(selector.value))selector.value=rou
 $('#mini-title').textContent=route.city+' · '+route.name
 syncSound()
 function clock(n){return Math.floor(Math.round(n*100)/6000)+':'+((Math.round(n*100)%6000)/100).toFixed(2).padStart(5,'0')}
-// North-up navigation from the exact same smoothed centreline as the road.
-const mapSamples=Array.from({length:Math.ceil(lengthM/8)+1},(_,i)=>frame(Math.min(i*8,lengthM)).p)
-const minX=Math.min(...mapSamples.map(p=>p.x)),maxX=Math.max(...mapSamples.map(p=>p.x))
-const minZ=Math.min(...mapSamples.map(p=>p.z)),maxZ=Math.max(...mapSamples.map(p=>p.z))
-const mapScale=Math.min(116/Math.max(1,maxX-minX),160/Math.max(1,maxZ-minZ))
-const mapPoint=p=>[72+(p.x-(minX+maxX)/2)*mapScale,96+(p.z-(minZ+maxZ)/2)*mapScale]
-const mapPath=mapSamples.map((p,i)=>(i?'L':'M')+mapPoint(p).map(n=>n.toFixed(2)).join(' ')).join(' ')
-$('#mini-track').setAttribute('d',mapPath)
-$('#mini-progress').setAttribute('d',mapPath)
-for(const [id,p] of [['#mini-start',mapSamples[0]],['#mini-finish',mapSamples.at(-1)]]){
- const [mx,my]=mapPoint(p);$(id).setAttribute('transform','translate('+mx+' '+my+')')
+// A 440 m diameter, heading-up view. Only rebuild a short path every 80 m.
+const mapScale=72/220
+let mapChunk=-1
+function mapPoint(p){
+  const m=$('#mini-world').transform.baseVal.consolidate().matrix
+  const projected=new DOMPoint(p.x*mapScale,p.z*mapScale).matrixTransform(m)
+  return [projected.x,projected.y]
 }
 function drawMap(at){
-  const [mx,my]=mapPoint(at)
-  const heading=(angle-frame(s).yaw)*180/Math.PI
-  $('#mini-player').setAttribute('transform','translate('+mx.toFixed(2)+' '+my.toFixed(2)+') rotate('+heading.toFixed(2)+')')
-  $('#mini-progress').setAttribute('stroke-dasharray',(s/lengthM).toFixed(4)+' 1')
+  const bucket=Math.floor(s/80),start=Math.max(0,bucket*80-300),end=Math.min(lengthM,bucket*80+380)
+  const past=$('#mini-progress')
+  if(bucket!==mapChunk){
+    mapChunk=bucket
+    let d=''
+    for(let i=start;i<end;i+=3){
+      const p=samples[i+40].p
+      d+=(d?'L':'M')+(p.x*mapScale).toFixed(3)+' '+(p.z*mapScale).toFixed(3)
+    }
+    const last=frame(end).p
+    d+='L'+last.x*mapScale+' '+last.z*mapScale
+    $('#mini-track').setAttribute('d',d)
+    past.setAttribute('d',d)
+    past.setAttribute('pathLength',(end-start)/lengthM)
+    past.setAttribute('stroke-dashoffset',start/lengthM)
+    for(const [id,p] of [['#mini-start',points[0]],['#mini-finish',points.at(-1)]]){
+      $(id).setAttribute('transform','translate('+p.x*mapScale+' '+p.z*mapScale+')')
+    }
+  }
+  const rotation=frame(s).yaw*180/Math.PI
+  $('#mini-world').setAttribute('transform','translate(72 72) rotate('+rotation+') translate('+(-at.x*mapScale)+' '+(-at.z*mapScale)+')')
+  $('#mini-player').setAttribute('transform','translate(72 72) rotate('+angle*180/Math.PI+')')
+  $('#mini-north').setAttribute('transform','rotate('+rotation+' 72 72) translate(72 13) rotate('+(-rotation)+')')
+  past.setAttribute('stroke-dasharray',(s/lengthM).toFixed(6)+' 1')
 }
 // Gear-specific wheel thrust, closed-throttle drag and clutch engagement.
 const upshift=[11.5,20,29,38],rpmRatio=[570,338,236,180,146]

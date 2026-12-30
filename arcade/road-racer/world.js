@@ -10,8 +10,8 @@ function resize(){
 }
 resize()
 addEventListener('resize',resize)
-scene.background=new T.Color(0x85bee3)
-scene.fog=new T.FogExp2(0xd3e5e3,.005)
+scene.background=new T.Color(0x98c8e3)
+scene.fog=new T.FogExp2(0xe0e7dc,.0056)
 scene.add(new T.HemisphereLight(0xfffaff,0xb7c5df,1.74))
 const sun=new T.DirectionalLight(0xffebbc,2.1)
 sun.position.set(-5,9,3)
@@ -56,7 +56,7 @@ function texture(base,n,palette){
   return map
 }
 const asphalt=texture('#55585a',78000,['#19253535','#eeeeff20','#171d3022'])
-const grass=texture('#84a554',38000,['#38762e45','#cde46566'])
+const grass=texture('#82964e',38000,['#38762e45','#cde46566'])
 const gravel=texture('#b99b71',41000,['#745b4244','#ffedb958'])
 function mesh(geo,options,parent=scene){
   const m=new T.Mesh(geo,new T.MeshLambertMaterial(options))
@@ -149,7 +149,7 @@ if(inland){
 
 // Static scenery batched by shape.
 const shapes={
-  box:new T.BoxGeometry(),pine:new T.ConeGeometry(1,1,7),
+  box:new T.BoxGeometry(),bale:new T.CylinderGeometry(1,1,1,14).rotateZ(Math.PI/2),pine:new T.ConeGeometry(1,1,7),
   ball:new T.DodecahedronGeometry(1,0),disk:new T.CylinderGeometry(1,1,.01,12)
 }
 // Separate 256 m batches; cull fine detail before trees and terrain.
@@ -166,7 +166,7 @@ function put(type,p,x,y,z,color,yaw=0){
 }
 function tree(s,x,h){
   const {at}=frame(s)
-  if(x>0&&x<17&&signs.some(a=>s>=a.distance-24&&s<=a.distance+6))return
+  if(x>0&&x<17&&signs.some(a=>s>=a.distance-55&&s<=a.distance+8))return
   if(inland&&nearOtherRoad(at(x),s,7))return
   put('disk',at(x+1,-.044),h*.29,1,h*.22,0x558541)
   const birch=random()<.38
@@ -193,14 +193,94 @@ function nearOtherRoad(p,s,radius){
   }
   return false
 }
+// Sampled land cover informs the palette on either side, not a cadastral map.
+// Tileable brush strokes on the lake and grain. Keep texture noise independent
+// of the seeded placement of roadside objects.
+function surfacePaint(wet){
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=256
+  const ctx=canvas.getContext('2d')
+  ctx.fillStyle=wet?'#458fa1':'#ede7ba'
+  ctx.fillRect(0,0,256,256)
+  let state=71
+  for(let i=0;i<1300;i++){
+    state=state*16807%2147483647
+    const u=state%256,v=Math.floor(state/256)%256
+    ctx.fillStyle=i%3?'#ffffff36':'#18343138'
+    ctx.fillRect(u,v,wet?1.4:2,2+state%(wet?32:11))
+  }
+  const map=new T.CanvasTexture(canvas)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.repeat.set(wet?8:10,1)
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
+  return map
+}
+const paints=crossCountry?{lake:surfacePaint(true),crop:surfacePaint(false)}:{}
+shapes.lake=shapes.crop=new T.PlaneGeometry().rotateX(-Math.PI/2)
+const zones=[[],[]]
+for(const [side,a,b,kind] of sceneryOSM.land){
+  for(let d=a;d<b;d+=20)zones[+(side>0)][d/20]=kind
+}
+function landscape(s,side){
+  if(!crossCountry)return 'residential'
+  return zones[+(side>0)][Math.floor(s/20)]||'meadow'
+}
+function shore(kind){return kind==='water'||kind==='wetland'}
+function grove(kind){return kind==='forest'||kind==='wood'}
+function field(kind){return kind==='farmland'||kind==='meadow'}
+if(crossCountry){
+  // The paint is horizontal. The asphalt and gravel remain above it.
+  for(const [side,a,b,kind] of sceneryOSM.land){
+    if(!shore(kind)&&kind!=='farmland')continue
+    for(let d=a;d<b;d+=10){
+      section=Math.floor(d/256)
+      const {at,yaw}=frame(d+5),wet=shore(kind)
+      const color=wet?(kind==='water'?0x408fa1:0x688e76):[0xc0ad62,0xa7a546,0xc39b54][a%3]
+      put(wet?'lake':'crop',at(side*61,-.039),102,1,14,wet?(kind==='water'?0xffffff:0x9ab983):color,yaw)
+      if(wet){
+        if(d%40===0&&!nearOtherRoad(at(side*119),d,40)){
+          put('ball',at(side*119,-5),21,9,47,0x597c52,yaw)
+          for(let j=0;j<6;j++){
+            const p=at(side*(115+j),5).addScaledVector(frame(d+5).f,6*j-15)
+            put('pine',p,4,7+j%3,4,0x38694c,yaw)
+          }
+        }
+        for(let i=0;i<11;i++){
+          const x=13+random()*74
+          put('box',at(side*x,-.032).addScaledVector(frame(d+5).f,random()*10-5),.16,.006,1+random()*5,i%2?0x9ec8c1:0x568f9c,yaw)
+        }
+        for(let i=0;i<7;i++){
+          const p=at(side*(9+random()*3),.31).addScaledVector(frame(d+5).f,random()*10-5)
+          put('pine',p,.17,.7+random()*.8,.15,i%2?0xa9a253:0x768944)
+        }
+      }else{
+        for(let i=0;i<10;i++)put('box',at(side*(12+i*3),-.031),.38,.012,11,0x948347,yaw)
+        if(random()<.18){
+          const p=at(side*(15+random()*20),.77)
+          put('bale',p,.83,1.58,.83,0xd4ae65,yaw)
+        }
+      }
+    }
+  }
+}
 const signs=generateSigns()
 for(let s=-22;s<lengthM+65;s+=(crossCountry?6:3)+random()*6){
   section=Math.floor(s/256)
   const {at,yaw}=frame(s)
-  tree(s,-20-random()*21,7+random()*11)
-  if(s%135>30)tree(s,-7.8-random()*5,5+random()*8)
-  if(inland)tree(s,18+random()*18,6+random()*10)
-  if(random()<.34)tree(s,9+random()*4,5+random()*6)
+  for(const side of [-1,1]){
+    const kind=landscape(s,side)
+    if(shore(kind))continue
+    if(grove(kind)){
+      for(const x of [9,16,24,34])tree(s,side*(x+random()*5),8+random()*10)
+    }else if(field(kind)){
+      if(random()<.15)tree(s,side*(10+random()*22),5+random()*7)
+      if(random()<.63)tree(s,side*(44+random()*22),6+random()*6)
+    }else{
+      if(inland||side<0)tree(s,side*(26+random()*12),6+random()*8)
+      if(random()<.32)tree(s,side*(7.8+random()),5+random()*5)
+    }
+  }
   if(!inland)put('box',at(18+random()*56,-.107),1+random()*7,.01,.16,0x8ddfec,yaw)
   for(let i=0;i<(crossCountry?2:5);i++){
     const x=(random()>.5?1:-1)*(6+random()*7)
@@ -209,34 +289,45 @@ for(let s=-22;s<lengthM+65;s+=(crossCountry?6:3)+random()*6){
     if(i===1)put('ball',at(x,.09),.56,.42,.49,0x597c38)
   }
 }
-for(let s=35;s<lengthM;s+=118){
+for(let s=35;s<lengthM;s+=crossCountry?34+random()*28:118){
+  const right=landscape(s,1)==='residential',left=landscape(s,-1)==='residential'
+  if(!left&&!right)continue
+  const side=inland&&right&&(!left||random()<.48)?1:-1
+  if(side>0&&signs.some(a=>Math.abs(a.distance-s)<30))continue
+  const home=side*(15+random()*5)
   section=Math.floor(s/256)
-  if(inland&&nearOtherRoad(frame(s).at(-15),s,14))continue
+  if(inland&&nearOtherRoad(frame(s).at(home),s,14))continue
   const {at,yaw,f}=frame(s)
   const paint=[0xffe6bc,0xc3b192,0xf5e8d8,0xb87556][Math.floor(random()*4)]
   const tiles=random()>.36?0x9b472e:0x43515b
-  put('box',at(-15,2),8,4,10,paint,yaw)
-  put('box',at(-15,.25),8.1,.55,10.1,0x7d7462,yaw)
+  put('box',at(home,2),8,4,10,paint,yaw)
+  put('box',at(home,.25),8.1,.55,10.1,0x7d7462,yaw)
   for(const dz of [-5,5]){
     for(let row=0;row<8;row++){
-      put('box',at(-15,4+row*.25).addScaledVector(f,dz),7.8-row*.94,.26,.16,paint,yaw)
+      put('box',at(home,4+row*.25).addScaledVector(f,dz),7.8-row*.94,.26,.16,paint,yaw)
     }
     for(const dx of [-2,2]){
-      const p=at(-15+dx,2.1).addScaledVector(f,dz)
+      const p=at(home+dx,2.1).addScaledVector(f,dz)
       put('box',p,1.52,1.76,.18,0xf4deb4,yaw)
       put('box',p,1.32,1.57,.2,0x3e5962,yaw)
       put('box',p,.08,1.57,.22,0xe4ccae,yaw)
     }
   }
-  for(let dz=-8;dz<9;dz+=2)put('box',at(-9,.47).addScaledVector(f,dz),.15,1,.15,0x69513c,yaw)
-  for(const y of [.36,.78])put('box',at(-9,y),.13,.14,16,0xa98158,yaw)
+  for(let dz=-8;dz<9;dz+=2)put('box',at(side*9,.47).addScaledVector(f,dz),.15,1,.15,0x69513c,yaw)
+  for(const y of [.36,.78])put('box',at(side*9,y),.13,.14,16,0xa98158,yaw)
+  for(const z of [-3,0,3]){
+    const p=at(home-side*4.04,2.1).addScaledVector(f,z)
+    put('box',p,.18,1.95,1.65,0xffefd2,yaw)
+    put('box',p,.22,1.64,1.36,0x486570,yaw)
+    put('box',p,.24,1.66,.08,0xffefd2,yaw)
+  }
   for(const sign of [-1,1]){
     const roof=new T.Matrix4().makeRotationY(yaw).multiply(new T.Matrix4().makeRotationZ(-sign*.51))
-    roof.scale(new V(5.3,.33,11)).setPosition(at(-15+sign*2.2,5.13))
+    roof.scale(new V(5.3,.33,11)).setPosition(at(home+sign*2.2,5.13))
     groupFor("box").push([roof,new T.Color(tiles)])
-    for(const z of [-3,0,3])put('box',at(-15+sign*4,2.1).addScaledVector(f,z),.14,1.7,1.4,0x345268,yaw)
+    if(sign===side)for(const z of [-3,0,3])put('box',at(home+sign*4,2.1).addScaledVector(f,z),.14,1.7,1.4,0x345268,yaw)
   }
-  put('box',at(-16,5.9),.75,2,.75,0x704237,yaw)
+  put('box',at(home-1,5.9),.75,2,.75,0x704237,yaw)
 }
 for(let s=-16;s<lengthM+48;s+=4){
   section=Math.floor(s/256)
@@ -250,18 +341,22 @@ for(let s=0;s<lengthM+50;s+=20){
   section=Math.floor(s/256)
   const {at,yaw}=frame(s)
   for(const x of [-5.7,5.7]){
-    put('box',at(x,.43),.17,1,.14,0xfffaeb,yaw)
-    put('box',at(x,.71),.18,.17,.16,0xdf4531,yaw)
+    if(x>0&&signs.some(a=>Math.abs(a.distance-s)<4))continue
+    put('box',at(x,.51),.14,1.15,.12,0xfffaeb,yaw)
+    put('box',at(x,.81),.15,.22,.13,0xc43429,yaw)
+    put('box',at(x,.81),.08,.085,.14,x>0?0xff7c4f:0xfffdfa,yaw)
   }
   for(const side of [-1,1]){
+    const kind=landscape(s,side)
+    if(shore(kind))continue
     const bank=at(side*(side===1&&!inland?106+random()*25:54+random()*12),-6)
     if(!nearOtherRoad(bank,s,48)){
-      put('ball',bank,39,12+random()*13,40,side===1?0x497e6b:0x648949)
+      put('ball',bank,39,7.5+random()*4,40,side===1?0x75914c:0x869953)
       const ridge=at(side*(132+random()*25),-18)
-      if(!nearOtherRoad(ridge,s,70))put('ball',ridge,54,34+random()*19,60,0x587e79)
+      if(!nearOtherRoad(ridge,s,70))put('ball',ridge,66,23+random()*7,75,0x64876a)
     }
   }
-  if(s%60===0)for(let j=0;j<4;j++)put('ball',at(120*Math.sin(s)+j*12,43+random()*8),21,6+random()*5,11,0xffffff)
+  if(s%120===0)for(let j=0;j<4;j++)put('ball',at(120*Math.sin(s)+j*12,43+random()*8),21,6+random()*5,11,0xffffff)
 }
 for(const s of [0,lengthM]){
   section=Math.floor(s/256)
@@ -275,7 +370,7 @@ for(const s of [0,lengthM]){
   }
 }
 for(const {type,center,items} of batches.values()){
-  const batch=new T.InstancedMesh(shapes[type],new T.MeshLambertMaterial({flatShading:true}),items.length)
+  const batch=new T.InstancedMesh(shapes[type],new T.MeshLambertMaterial({flatShading:true,map:paints[type]||null}),items.length)
   items.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,c)})
   scene.add(batch)
   clusters.push({batch,center,extent:type==='disk'?340:660})
