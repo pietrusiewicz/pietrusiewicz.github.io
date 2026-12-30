@@ -6,6 +6,9 @@
   <linearGradient id="water" x2="0" y2="1">
    <stop stop-color="#ac543d"/><stop offset=".37" stop-color="#592e26"/><stop offset="1" stop-color="#1c1716"/>
   </linearGradient>
+  <linearGradient id="dock-reflection" x1="0" y1="0" x2="0" y2="1">
+   <stop stop-color="#241916" stop-opacity=".35"/><stop offset="1" stop-color="#241916" stop-opacity="0"/>
+  </linearGradient>
   <radialGradient id="dusk"><stop stop-color="#ffab70" stop-opacity=".58"/><stop offset="1" stop-color="#e59471" stop-opacity="0"/></radialGradient>
   <pattern id="ripples" width="216" height="43" patternUnits="userSpaceOnUse">
    <path d="M4 4h65m14 13h109M51 31h52m45 8h19" stroke="#ffac80" stroke-opacity=".22" stroke-linecap="round"/>
@@ -30,8 +33,27 @@
  <g class="shore">
  <path fill="#50271e" d="M1600 225L1240 254L1600 266Z"/>
  <g color="#231917" data-reflection-role="woods-far" data-reflection-sampling="thinnable"><use href="#woods" transform="translate(1517 87) scale(.85 2.9)"/></g>
- <path fill="#241815" d="M1600 265L1460 298H1600Z"/>
- <path fill="#211715" d="M1600 364L1140 356L1120 367L1600 383Z"/>
- <path stroke="#271916" stroke-width="9" d="M1551 362v70M1459 362v57M1385 361v50M1190 355v44"/>
+ <!-- The wooded near bank reaches the dock landing at the right edge. -->
+ <path fill="#35261e" d="M1600 265L1460 298Q1490 303 1518 317Q1550 331 1572 355L1600 384Z"/>
+ <path fill="#241815" d="M1600 265L1460 298Q1521 295 1551 317Q1583 329 1600 345Z"/>
+ <path fill="#4d3a29" d="M1460 298Q1490 303 1518 317Q1550 331 1572 355L1600 384V378Q1578 351 1555 334Q1512 309 1460 298Z" opacity=".72"/>
+ <g data-structure-role="dock" pointer-events="none">
+  <!-- Pile reflections start at the waterline and fade, rather than hanging below an unsupported deck. -->
+  <path fill="url(#dock-reflection)" d="M1148 395H1154L1158 426H1145Z M1238 400H1244L1246 435H1235Z M1338 404H1345L1347 443H1335Z M1448 409H1455L1458 452H1445Z M1543 414H1551L1555 461H1539Z"/>
+  <!-- Rear and front timber piles are drawn behind the deck and land on evenly spaced rows. -->
+  <path stroke="#35271f" stroke-width="4" stroke-linecap="square" d="M1162 358V383 M1253 360V386 M1355 362V390 M1465 364V394 M1560 365V398"/>
+  <path fill="#39281f" d="M1147 367H1155V395H1147Z M1237 370H1245V400H1237Z M1337 372H1346V404H1337Z M1447 375H1456V409H1447Z M1542 377H1552V414H1542Z"/>
+  <path stroke="#846048" stroke-width="1.5" opacity=".76" d="M1148 373V394 M1238 375V399 M1338 378V403 M1448 380V408 M1543 382V413"/>
+  <!-- A low deck with a visible top, front fascia, end cap and planks. -->
+  <path fill="#72503b" d="M1140 355L1600 365V378L1120 367Z"/>
+  <path fill="#3e2a21" d="M1120 367L1600 378V383L1120 372Z"/>
+  <path fill="#513828" d="M1140 355L1120 367V372L1140 360Z"/>
+  <path fill="none" stroke="#a77b51" stroke-width="1.2" opacity=".86" d="M1141 356L1600 366M1121 367L1600 378"/>
+  <path fill="none" stroke="#38291f" stroke-width=".8" opacity=".72" d="M1156 356L1138 367M1181 356L1163 368M1206 357L1189 368M1231 357L1214 369M1257 358L1241 370M1284 358L1268 370M1312 359L1297 371M1341 360L1326 372M1371 360L1357 373M1401 361L1388 374M1432 361L1420 375M1464 362L1453 375M1497 363L1487 376M1531 364L1522 377M1566 364L1558 377"/>
+  <!-- Muted green marina guardrail, inspired by the documented reference photo. -->
+  <path fill="none" stroke="#344b3b" stroke-width="2.5" stroke-linejoin="round" d="M1124 367V344L1140 334V356 M1124 344L1600 355 M1124 354L1600 365 M1140 334L1600 344"/>
+  <path fill="none" stroke="#47604a" stroke-width="2" d="M1199 346V369 M1279 347V371 M1364 349V373 M1452 351V375 M1543 353V377 M1215 336V358 M1294 338V360 M1377 339V361 M1464 341V363 M1554 343V365 M1600 355V378"/>
+  <path fill="none" stroke="#819071" stroke-width=".8" opacity=".65" d="M1124 343L1600 354 M1140 333L1600 343"/>
+ </g>
  </g>
 </svg>
