@@ -13,7 +13,7 @@
       <div class="rr-map-region">
         <div class="rr-map-caption"><span>PUNKTY STARTOWE TRAS</span><span>N ↑</span></div>
         <div id="route-city-map" aria-label="Położenie geograficzne startów tras">
-          <svg viewBox="0 0 360 260" role="img" aria-label="Schemat geograficzny trzech startów, bez podkładu drogowego">
+          <svg viewBox="0 0 360 260" role="img" aria-label="Schemat geograficzny czterech startów, bez podkładu drogowego">
             <defs><pattern id="route-grid-pattern" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#435749" stroke-width=".7"/></pattern></defs>
             <rect width="360" height="260" fill="url(#route-grid-pattern)"/>
             <g id="route-map-scale" aria-hidden="true"/>
@@ -83,7 +83,7 @@
     lookup('route-map-finish').setAttribute('x',finish[0]-3.5);lookup('route-map-finish').setAttribute('y',finish[1]-3.5)
     lookup('route-map-preview-title').textContent='Oś drogi z OSM: '+item.city+', '+item.name
     // Same distance projection and smoothing as world.js, no fake length.
-    const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,0,p.y)));curve.arcLengthDivisions=4000
+    const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,0,p.y)));curve.arcLengthDivisions=item===northRoute?60000:4000
     const km=(curve.getLength()/1000).toFixed(2).replace('.',',')
     let time=0;try{const n=Number(localStorage.getItem(item.recordKey));if(Number.isFinite(n)&&n>0)time=n}catch{}
     lookup('route-map-stats').textContent=km+' km · '+(time?'rekord '+clock(time):'brak rekordu')

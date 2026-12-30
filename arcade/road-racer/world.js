@@ -21,7 +21,9 @@ scene.add(sun)
 const [,,lon,lat]=route.points[0]
 const points=route.points.map(([,,x,y])=>new V((x-lon)*111195*Math.cos(lat*Math.PI/180),0,(lat-y)*111195))
 const curve=new T.CatmullRomCurve3(points)
-curve.arcLengthDivisions=4000
+const crossCountry=route===northRoute
+const inland=route.custom||crossCountry
+curve.arcLengthDivisions=crossCountry?60000:4000
 const lengthM=curve.getLength()
 function frame(s){
   const u=T.MathUtils.clamp(s/lengthM,0,1), f=curve.getTangentAt(u)
@@ -60,11 +62,25 @@ function mesh(geo,options,parent=scene){
   const m=new T.Mesh(geo,new T.MeshLambertMaterial(options))
   parent.add(m);return m
 }
+// Limit road index ranges to a corridor around the car. Distances are
+// measured on the spline, so bends do not displace the active window.
+const surfaces=[],clusters=[]
+function updateScenery(distance){
+  for(const {g,offsets} of surfaces){
+    const first=offsets[Math.max(0,Math.floor(distance)-50)]
+    const last=offsets[Math.min(offsets.length-1,Math.ceil(distance)+535)]
+    g.setDrawRange(first,last-first)
+  }
+  for(const {batch,center,extent} of clusters){
+    batch.visible=Math.abs(center-distance)<extent
+  }
+}
 const samples=Array.from({length:Math.ceil(lengthM)+131},(_,i)=>frame(i-40))
 function ribbon(a,b,y,color,map,period=8,dashed=false,top=y){
-  const pos=[],uv=[],idx=[]
-  samples.forEach(({at},i)=>{
-    pos.push(...at(a,y).toArray(),...at(b,top).toArray())
+  const pos=[],uv=[],idx=[],offsets=[]
+  samples.forEach(({p,r},i)=>{
+    offsets.push(idx.length)
+    pos.push(p.x+r.x*a,y,p.z+r.z*a,p.x+r.x*b,top,p.z+r.z*b)
     uv.push(0,i/period,(b-a)/period,i/period)
     const k=2*i
     if(i && (!dashed || i%10<4)) idx.push(k-2,k-1,k,k,k-1,k+1)
@@ -73,6 +89,8 @@ function ribbon(a,b,y,color,map,period=8,dashed=false,top=y){
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   g.setIndex(idx);g.computeVertexNormals()
+  offsets.push(idx.length)
+  surfaces.push({g,offsets})
   mesh(g,{color,map:map||null,side:T.DoubleSide})
 }
 const railLimit=4.32
@@ -115,7 +133,7 @@ function terrainStrip(farX,y,color,map){
 }
 const worldWest=Math.min(...samples.map(v=>v.p.x))-180
 const worldEast=Math.max(...samples.map(v=>v.p.x))+180
-if(route.custom){
+if(inland){
   // Arbitrary orientations use a single flat terrain plane, not the narrow
   // north-to-south lake strips designed only for the three preset scenes.
   const minZ=Math.min(...samples.map(v=>v.p.z))-180,maxZ=Math.max(...samples.map(v=>v.p.z))+180
@@ -134,14 +152,22 @@ const shapes={
   box:new T.BoxGeometry(),pine:new T.ConeGeometry(1,1,7),
   ball:new T.DodecahedronGeometry(1,0),disk:new T.CylinderGeometry(1,1,.01,12)
 }
-const batches={}
+// Separate 256 m batches; cull fine detail before trees and terrain.
+let section=0
+const batches=new Map()
+function groupFor(type){
+  const key=section+':'+type
+  if(!batches.has(key))batches.set(key,{type,center:section*256+128,items:[]})
+  return batches.get(key).items
+}
 function put(type,p,x,y,z,color,yaw=0){
   const m=new T.Matrix4().makeRotationY(yaw).scale(new V(x,y,z)).setPosition(p)
-  ;(batches[type]??=[]).push([m,new T.Color(color)])
+  groupFor(type).push([m,new T.Color(color)])
 }
 function tree(s,x,h){
   const {at}=frame(s)
-  if(route.custom&&nearOtherRoad(at(x),s,7))return
+  if(x>0&&x<17&&signs.some(a=>s>=a.distance-24&&s<=a.distance+6))return
+  if(inland&&nearOtherRoad(at(x),s,7))return
   put('disk',at(x+1,-.044),h*.29,1,h*.22,0x558541)
   const birch=random()<.38
   put('box',at(x,h*.22),.29,h*.52,.29,birch?0xe2d6bb:0x614539)
@@ -152,26 +178,40 @@ function tree(s,x,h){
     for(let i=-1;i<=1;i++)put('ball',at(x+i*h*.13,h*(i?.56:.77)),h*.22,h*.29,h*.23,[0x579039,0x91b649,0x70aa38][i+1],random()*3)
   }
 }
+const cells=new Map()
+for(let i=0;i<samples.length;i+=3){
+  const p=samples[i].p,key=Math.floor(p.x/64)+':'+Math.floor(p.z/64)
+  if(!cells.has(key))cells.set(key,[])
+  cells.get(key).push(i)
+}
 function nearOtherRoad(p,s,radius){
-  for(let i=0;i<samples.length;i+=3){if(Math.abs(i-40-s)>24&&samples[i].p.distanceTo(p)<radius)return true}
+  for(let x=Math.floor((p.x-radius)/64);x<=Math.floor((p.x+radius)/64);x++){
+    for(let z=Math.floor((p.z-radius)/64);z<=Math.floor((p.z+radius)/64);z++){
+      const list=cells.get(x+':'+z)
+      if(list)for(const i of list)if(Math.abs(i-40-s)>24&&samples[i].p.distanceTo(p)<radius)return true
+    }
+  }
   return false
 }
-for(let s=-22;s<lengthM+65;s+=3+random()*6){
+const signs=generateSigns()
+for(let s=-22;s<lengthM+65;s+=(crossCountry?6:3)+random()*6){
+  section=Math.floor(s/256)
   const {at,yaw}=frame(s)
   tree(s,-20-random()*21,7+random()*11)
   if(s%135>30)tree(s,-7.8-random()*5,5+random()*8)
-  if(route.custom)tree(s,18+random()*18,6+random()*10)
+  if(inland)tree(s,18+random()*18,6+random()*10)
   if(random()<.34)tree(s,9+random()*4,5+random()*6)
-  if(!route.custom)put('box',at(18+random()*56,-.107),1+random()*7,.01,.16,0x8ddfec,yaw)
-  for(let i=0;i<5;i++){
+  if(!inland)put('box',at(18+random()*56,-.107),1+random()*7,.01,.16,0x8ddfec,yaw)
+  for(let i=0;i<(crossCountry?2:5);i++){
     const x=(random()>.5?1:-1)*(6+random()*7)
-    if(route.custom&&nearOtherRoad(at(x),s,5))continue
+    if(inland&&nearOtherRoad(at(x),s,5))continue
     for(let k=0;k<3;k++)put('pine',at(x+k*.21,.1),.16,.22+random()*.32,.18,k%2?0xc1ba62:0x739449)
     if(i===1)put('ball',at(x,.09),.56,.42,.49,0x597c38)
   }
 }
 for(let s=35;s<lengthM;s+=118){
-  if(route.custom&&nearOtherRoad(frame(s).at(-15),s,14))continue
+  section=Math.floor(s/256)
+  if(inland&&nearOtherRoad(frame(s).at(-15),s,14))continue
   const {at,yaw,f}=frame(s)
   const paint=[0xffe6bc,0xc3b192,0xf5e8d8,0xb87556][Math.floor(random()*4)]
   const tiles=random()>.36?0x9b472e:0x43515b
@@ -193,12 +233,13 @@ for(let s=35;s<lengthM;s+=118){
   for(const sign of [-1,1]){
     const roof=new T.Matrix4().makeRotationY(yaw).multiply(new T.Matrix4().makeRotationZ(-sign*.51))
     roof.scale(new V(5.3,.33,11)).setPosition(at(-15+sign*2.2,5.13))
-    batches.box.push([roof,new T.Color(tiles)])
+    groupFor("box").push([roof,new T.Color(tiles)])
     for(const z of [-3,0,3])put('box',at(-15+sign*4,2.1).addScaledVector(f,z),.14,1.7,1.4,0x345268,yaw)
   }
   put('box',at(-16,5.9),.75,2,.75,0x704237,yaw)
 }
 for(let s=-16;s<lengthM+48;s+=4){
+  section=Math.floor(s/256)
   const {at,yaw}=frame(s)
   for(const side of [-1,1]){
     put('box',at(side*(railX+.12),.23),.13,.62,.18,0x616969,yaw)
@@ -206,13 +247,14 @@ for(let s=-16;s<lengthM+48;s+=4){
   }
 }
 for(let s=0;s<lengthM+50;s+=20){
+  section=Math.floor(s/256)
   const {at,yaw}=frame(s)
   for(const x of [-5.7,5.7]){
     put('box',at(x,.43),.17,1,.14,0xfffaeb,yaw)
     put('box',at(x,.71),.18,.17,.16,0xdf4531,yaw)
   }
   for(const side of [-1,1]){
-    const bank=at(side*(side===1&&!route.custom?106+random()*25:54+random()*12),-6)
+    const bank=at(side*(side===1&&!inland?106+random()*25:54+random()*12),-6)
     if(!nearOtherRoad(bank,s,48)){
       put('ball',bank,39,12+random()*13,40,side===1?0x497e6b:0x648949)
       const ridge=at(side*(132+random()*25),-18)
@@ -222,6 +264,7 @@ for(let s=0;s<lengthM+50;s+=20){
   if(s%60===0)for(let j=0;j<4;j++)put('ball',at(120*Math.sin(s)+j*12,43+random()*8),21,6+random()*5,11,0xffffff)
 }
 for(const s of [0,lengthM]){
+  section=Math.floor(s/256)
   const {at,yaw}=frame(s)
   for(const x of [-5,5])put('box',at(x*1.12,3),.4,6,.45,0x142434,yaw)
   put('box',at(0,5.6),11.7,1.2,.56,0x142434,yaw)
@@ -231,8 +274,10 @@ for(const s of [0,lengthM]){
     put('box',at((i-9.5)*.44,.016).addScaledVector(frame(s).f,j*.44),.44,.009,.44,color,yaw)
   }
 }
-for(const [type,items] of Object.entries(batches)){
+for(const {type,center,items} of batches.values()){
   const batch=new T.InstancedMesh(shapes[type],new T.MeshLambertMaterial({flatShading:true}),items.length)
   items.forEach(([m,c],i)=>{batch.setMatrixAt(i,m);batch.setColorAt(i,c)})
   scene.add(batch)
+  clusters.push({batch,center,extent:type==='disk'?340:660})
 }
+batches.clear()

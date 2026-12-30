@@ -37,7 +37,7 @@ loft([
 ],bodyColor)
 // Side sills and bumpers are distinct pieces rather than a cuboid stack.
 loft([bodyRing(-2.13,.81,.55,.31,.09),bodyRing(-1.94,.92,.59,.30,.09)],trim)
-loft([bodyRing(1.92,.94,.55,.28,.09),bodyRing(2.15,.85,.58,.32,.09)],trim)
+const bumper=loft([bodyRing(1.92,.94,.55,.28,.09),bodyRing(2.15,.85,.58,.32,.09)],trim)
 for(const side of [-1,1])part(side*.93,.36,0,.10,.12,2.02,trim)
 // Glass cabin with the roof and pillars defined independently.
 const cabin=(z,width,bottom,top)=>[[-width,bottom,z],[width,bottom,z],[width*.91,top,z],[-width*.91,top,z]]
@@ -63,14 +63,35 @@ part(0,1.022,1.99,1.65,.035,.16,0x262b30).rotation.x=-.14
 for(let i=-2;i<=2;i++)part(i*.19,.321,2.13,.027,.115,.22,0x181e23)
 for(let i=1;i<=5;i++)part(0,1.50-.46*i/6,.635+.79*i/6,1.28,.009,.012,0x465b63)
 const stopLight=part(0,1.492,.671,.56,.035,.026,0x8e1816)
-const tires=[],lamps=[]
+const tires=[],lamps=[],corners=new Map()
 for(const side of [-1,1]){
+  const firstLight=car.children.length
   // Rear lamp housing with a warm red running light and brighter brake.
   part(side*.64,.759,2.151,.41,.186,.035,0x431d19)
   lamps.push(part(side*.64,.793,2.175,.37,.056,.026,0xee291b))
   part(side*.68,.718,2.175,.282,.027,.026,0xff4821)
   part(side*.494,.718,2.175,.073,.028,.026,0xf3dec8)
   part(side*.834,.75,2.175,.027,.133,.026,0xf53518)
+  const lightGroup=new T.Group()
+  lightGroup.position.set(side*.64,.75,2.15)
+  car.add(lightGroup)
+  for(const light of car.children.slice(firstLight,-1)){
+    light.position.sub(lightGroup.position)
+    lightGroup.add(light)
+  }
+  const scuffs=new T.Group()
+  car.add(scuffs)
+  // Jagged exposed metal and diagonal scores along the rear fascia.
+  for(let i=0;i<6;i++){
+    const scratch=part(side*(.64+.047*Math.sin(i*4)),.48+i*.078,2.202,
+      .21+.20*Math.abs(Math.cos(i*3.6)),.017+i%3*.008,.009,i%2?0xa9a498:0x372f2a,shapes.box,scuffs)
+    scratch.rotation.z=side*(.14+i*.047)
+  }
+  const fractured=part(.015*side,.025,.052,.25,.135,.014,0x231e21,shapes.box,lightGroup)
+  const crack=part(.014*side,.02,.062,.032,.17,.008,0xb7b9b4,shapes.box,lightGroup)
+  crack.rotation.z=side*.57
+  const flap=part(side*.68,.48,2.19,.47,.19,.09,0x464846)
+  corners.set(side,{lightGroup,scuffs,fractured,crack,flap,wear:0})
   part(side*.62,.70,-2.131,.39,.125,.029,0xd3c7a6)
   const exhaust=part(side*.61,.37,2.16,1,1,1,0x666a63,new T.CylinderGeometry(.075,.075,.18,12))
   exhaust.rotation.x=Math.PI/2
@@ -94,6 +115,33 @@ for(const side of [-1,1]){
     hub.rotation.z=Math.PI/2
   }
 }
+const bumperOriginal=bumper.geometry.attributes.position.array.slice()
+function updateBody(){
+  const pos=bumper.geometry.attributes.position
+  for(let i=0;i<pos.count;i++){
+    const [x,y,z]=bumperOriginal.subarray(i*3,i*3+3)
+    const deformation=corners.get(Math.sign(x)).wear*Math.abs(x)
+    pos.setXYZ(i,x*(1-.09*deformation),y-.17*deformation,z-.16*deformation)
+  }
+  pos.needsUpdate=true
+  bumper.geometry.computeVertexNormals()
+  for(const [side,c] of corners){
+    const w=c.wear
+    c.lightGroup.rotation.z=-side*w*.29
+    c.lightGroup.position.y=.75-w*.064
+    c.scuffs.visible=w>0
+    c.scuffs.scale.x=.32+.68*w
+    c.scuffs.children.forEach((scratch,i)=>scratch.visible=i<Math.ceil(w*7))
+    c.scuffs.position.x=side*.64*(1-c.scuffs.scale.x)
+    c.fractured.visible=w>.46
+    c.crack.visible=w>.21
+    c.flap.visible=w>.25
+    c.flap.position.y=.48-.115*w
+    c.flap.rotation.z=-side*w*.38
+    c.flap.rotation.x=w*.3
+  }
+}
+updateBody()
 const $=s=>document.querySelector(s), keys=new Set()
 let state='menu',s=0,v=0,x=0,angle=0,steer=0,t=0,best=0,gear=1,rpm=900
 // Keep the original Giżycko record key for lossless compatibility.
@@ -127,7 +175,7 @@ function requestRouteChange(id,from,to){
  location.assign(url.href);return true
 }
 selector.onchange=()=>{if(!requestRouteChange(selector.value))selector.value=route.id}
-$('#mini-title').textContent='Trasa przejazdu ul. '+route.name
+$('#mini-title').textContent=route.city+' · '+route.name
 syncSound()
 function clock(n){return Math.floor(Math.round(n*100)/6000)+':'+((Math.round(n*100)%6000)/100).toFixed(2).padStart(5,'0')}
 // North-up navigation from the exact same smoothed centreline as the road.
@@ -261,7 +309,7 @@ function menu(mode){
   $('#service').textContent='Stan '+condition+'%'
   $('#record').textContent=best?'Rekord '+clock(best):'Pierwsza próba'
   const goal={gizycko:50,goldap:42,olecko:28}[route.id]
-  $('#xp-goal').textContent=route.custom?'Trasa własna · rekord lokalny, bez XP':(best?best<=goal?'Trasa: 10/10 XP':'Trasa: 5/10 XP':'Trasa: 0/10 XP')+' · cel czasu: '+clock(goal)
+  $('#xp-goal').textContent=route===northRoute?'Długi odcinek · rekord lokalny, bez XP':route.custom?'Trasa własna · rekord lokalny, bez XP':(best?best<=goal?'Trasa: 10/10 XP':'Trasa: 5/10 XP':'Trasa: 0/10 XP')+' · cel czasu: '+clock(goal)
 }
 // A latched contact is cleared only once the car has left the rail.
 let condition=100,contact=0
@@ -269,7 +317,11 @@ function hitRail(side){
   const lateral=Math.abs(v*Math.sin(angle))
   if(contact!==side&&v>10&&lateral>2.5){
     const severity=(lateral-2.5)*v/10
-    condition=Math.max(0,condition-Math.round(severity*1.35))
+    const loss=Math.round(severity*1.35)
+    condition=Math.max(0,condition-loss)
+    const corner=corners.get(side)
+    corner.wear=Math.min(1,corner.wear+loss/25)
+    updateBody()
     v*=1-Math.min(.45,severity*.018)
   }
   contact=side
@@ -278,7 +330,11 @@ function hitRail(side){
 }
 let countdown=0
 function start(){
-  if(state!=='pause'){condition=100;contact=0;countdown=3;s=v=x=angle=steer=t=0;gear=1;rpm=900;gas=brake=load=shiftTime=blip=0}
+  if(state!=='pause'){
+    for(const c of corners.values())c.wear=0
+    updateBody()
+    condition=100;contact=0;countdown=3;s=v=x=angle=steer=t=0;gear=1;rpm=900;gas=brake=load=shiftTime=blip=0
+  }
   $('#race-best').textContent='Rekord '+(best?clock(best):'brak')
   last=performance.now();menu('drive');engine.unlock().then(syncSound)
 }
@@ -340,6 +396,7 @@ function step(dt){
 }
 let chaseOffset=null,chaseDistance=-1,chaseStamp=0
 function draw(){
+  updateScenery(s)
   const {at,f,yaw}=frame(s)
   car.position.copy(at(x))
   car.rotation.set(0,yaw-angle,-steer*v*.001,'YXZ')
@@ -357,11 +414,25 @@ function draw(){
     // Third-person chase: follow the road's curved frame, damping only lateral
     // motion so the camera never lags far behind the car at high speed.
     const now=performance.now(),dt=Math.min(.12,Math.max(0,(now-chaseStamp)/1000))
-    if(chaseOffset===null||s<chaseDistance||s-chaseDistance>12)chaseOffset=x*.85
-    else chaseOffset+=(x*.85-chaseOffset)*(1-Math.exp(-12*dt))
+    // Leave room for both rear corners between the portrait HUD instruments.
+    const portrait=1-T.MathUtils.smoothstep(camera.aspect,.5,.9)
+    const follow=x*(.85+.15*portrait)
+    if(chaseOffset===null||s<chaseDistance||s-chaseDistance>12)chaseOffset=follow
+    else chaseOffset+=(follow-chaseOffset)*(1-Math.exp(-(12+14*portrait)*dt))
     chaseDistance=s;chaseStamp=now
     camera.position.copy(frame(s-7.12-v*.012).at(chaseOffset,3.22+v*.006))
-    camera.lookAt(frame(s+10).at(chaseOffset,.94))
+    // On tight bends blend towards the camera-to-car chord. This keeps the
+    // coupe in view even where the OSM centreline traverses the roundabout.
+    const ahead=frame(s+10)
+    const target=ahead.at(chaseOffset,.94)
+    if(crossCountry){
+      const line=target.clone().sub(camera.position).setY(0).normalize()
+      const chord=at(chaseOffset).sub(camera.position).setY(0).normalize()
+      const blend=T.MathUtils.smoothstep(1-line.dot(chord),.001,.018)
+      target.lerp(camera.position.clone().addScaledVector(chord,17).setY(.94),blend)
+    }
+    target.y-=1.75*portrait
+    camera.lookAt(target)
   }
   drawMap(car.position)
   $('#gear').textContent=gear
