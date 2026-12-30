@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projekty infrastrukturalne | Kacper Pietrusiewicz</title>
+<meta name="description" content="Praktyka IT: administracja serwerem w OCI, diagnostyka SELinux, automatyzacja Ansible i Zabbix, VRRP oraz laboratorium wirtualizacyjne.">
+<meta name="theme-color" content="#161513">
+<link rel="icon" type="image/svg+xml" href="../assets/brand/kp.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#161513;--surface:#252321;--ink:#f5f4f2;--muted:#c0b9b2;--accent:#ff8d79;--line:#ffffff24}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.5 "Source Sans 3",system-ui,sans-serif}
+a{color:inherit;text-underline-offset:.2em}
+a:hover{color:var(--accent)}
+:focus-visible{outline:2px solid #ffcfa4;outline-offset:3px}
+.shell{max-width:1050px;margin:auto;padding:0 clamp(16px,4vw,48px)}
+header{border-bottom:1px solid var(--line);background:#201c1a}
+header .shell{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:16px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none}
+.brand img{width:36px;height:36px}
+.back{font-size:.92em;color:var(--muted)}
+main{padding-top:clamp(28px,6vw,64px);padding-bottom:40px}
+.eyebrow,.tag{font-size:.83rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(2rem,4.8vw,3rem);line-height:1.12;letter-spacing:-.03em;margin:8px 0}
+.lead{max-width:66ch;margin:12px 0 30px;color:var(--muted);font-size:1.1rem}
+h2{font-size:1.35rem;margin:0 0 6px;line-height:1.2}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+article{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:clamp(18px,3vw,27px);display:flex;flex-direction:column;gap:10px}
+article:first-child{grid-column:1/-1}
+article p{margin:0;color:var(--muted)}
+article ul{margin:0;padding-left:1.15rem;color:var(--muted)}
+article strong{color:var(--ink)}
+.links{display:flex;gap:9px 18px;flex-wrap:wrap;margin-top:auto;padding-top:5px}
+.links a{color:var(--accent);font-weight:600;overflow-wrap:anywhere;min-height:36px;display:inline-flex;align-items:center}
+.case-flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 0}
+.case-flow div{border-top:1px solid var(--line);padding-top:10px}
+.case-flow dt{font-weight:700;margin-bottom:3px}
+.case-flow dd{margin:0;color:var(--muted)}
+code{background:#ffffff0b;padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+footer .shell{padding-block:18px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px}
+@media(max-width:680px){
+  header .brand span{font-size:.9rem}
+  .grid,.case-flow{grid-template-columns:1fr}
+  .case-flow{gap:8px}
+  .back{flex-shrink:0}
+}
+</style>
+</head>
+<body>
+<header><div class="shell">
+<a class="brand" href="../"><img src="../assets/brand/kp.svg" width="36" height="36" alt=""><span>Kacper Pietrusiewicz</span></a>
+<a class="back" href="../">← Portfolio</a>
+</div></header>
+<main class="shell">
+  <p class="eyebrow">Sieci / Linux / Cloud Operations</p>
+  <h1>Praktyka infrastrukturalna</h1>
+  <p class="lead">Inżynier informatyki o specjalności sieciowej. Rozwijam kompetencje w administracji systemami, monitoringu, diagnostyce incydentów i chmurze. Poniżej przykłady własnych projektów oraz pracy inżynierskiej.</p>
+  <div class="grid">
+    <article>
+      <span class="tag">01 / Administracja i troubleshooting</span>
+      <h2>Beginner3D na Oracle Cloud Infrastructure</h2>
+      <p>Własna usługa uruchomiona na Oracle Linux w OCI. Jej zaplecze obejmuje Nginx jako reverse proxy, aplikację Django z Gunicornem, dostęp SSH i WireGuard oraz zadania systemd.</p>
+      <dl class="case-flow">
+        <div><dt>Objaw</dt><dd>Błąd HTTP 403 po przeniesieniu plików serwisu pod <code>/opt</code>.</dd></div>
+        <div><dt>Diagnoza</dt><dd>Przyczyną były nieprawidłowe konteksty bezpieczeństwa SELinux.</dd></div>
+        <div><dt>Rozwiązanie</dt><dd>Przywrócenie właściwych etykiet poleceniem <code>restorecon</code>. Dostęp przywrócony bez wyłączania trybu enforcing.</dd></div>
+      </dl>
+      <div class="links"><a href="https://beginner3d.duckdns.org/">Działająca usługa ↗</a></div>
+    </article>
+    <article>
+      <span class="tag">02 / Monitoring i automatyzacja</span>
+      <h2>Zabbix + Ansible</h2>
+      <p>Repozytorium własnych playbooków instalacyjnych i konfiguracyjnych dla środowiska monitoringu.</p>
+      <ul><li>Zabbix Server dla Debian 13</li><li>Zabbix Agent / Agent 2 dla Rocky Linux 9.6</li></ul>
+      <div class="links"><a href="https://github.com/pietrusiewicz/ansible_zabbix">Kod i wymagania ↗</a></div>
+    </article>
+    <article>
+      <span class="tag">03 / Sieci komputerowe</span>
+      <h2>VRRP - redundancja bramy domyślnej</h2>
+      <p>Praca inżynierska dotycząca administracji i konfiguracji Virtual Router Redundancy Protocol.</p>
+      <p>Tematyka: wysoka dostępność bramy domyślnej, przełączenie między routerami i podstawy redundancji sieci.</p>
+      <div class="links"><span class="tag">Projekt akademicki</span></div>
+    </article>
+    <article>
+      <span class="tag">04 / Laboratorium wirtualizacyjne</span>
+      <h2>Cloud Simulator</h2>
+      <p>Autorski projekt edukacyjny do budowania lokalnych środowisk testowych z maszynami wirtualnymi. Nie zastępuje prawdziwego dostawcy chmury.</p>
+      <div class="links"><a href="../cloud-simulator/">Strona projektu ↗</a><a href="https://github.com/pietrusiewicz/cloud-simulator">Repozytorium ↗</a></div>
+    </article>
+  </div>
+</main>
+<footer><div class="shell"><span>© Kacper Pietrusiewicz</span><a href="../">Pozostałe projekty</a></div></footer>
+</body>
+</html>
