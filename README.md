@@ -6,6 +6,10 @@
 
 A static portfolio for infrastructure, systems administration and personal projects. The illustrated landscapes are inspired by the Masurian lakes.
 
+## Certification
+
+- [Oracle Cloud Infrastructure Certified Architect Associate](https://catalog-education.oracle.com/ords/certview/sharebadge?id=022B78CFF8689E2927FAFB3B2254668ECF49269E22C8927D9BAE5F17809E0FC2) · Oracle · valid December 30, 2026 to December 30, 2028.
+
 ## Featured projects
 
 Select a card to open each project.
