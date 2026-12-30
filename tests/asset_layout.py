@@ -81,6 +81,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.title()=="Road Racer • Mazury"
         page.locator("#mouse").wait_for(state="visible")
         page.wait_for_function("document.querySelectorAll('#route-select option').length === 3")
+        page.locator("#tab-routes").click()
+        assert page.locator("#routes").is_visible()
         page.locator("#route-map-open").click()
         page.locator("#rr-custom-panel").wait_for(state="visible")
         page.locator("#rr-custom-start").select_option("1682532551")
@@ -89,6 +91,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         page.locator("#rr-custom-drive").click()
         page.wait_for_function("typeof route!=='undefined' && route.custom && route.start===1682532551 && typeof previous!=='undefined' && previous==='menu'")
         assert page.locator("#xp-goal").inner_text()=="Trasa własna · rekord lokalny, bez XP"
+        page.locator("#tab-routes").click()
         page.locator("#route-select").select_option("goldap")
         page.wait_for_url("**/arcade/road-racer/?route=goldap")
         page.wait_for_function("document.querySelector('#route-city')?.textContent.includes('Gołdap')")
