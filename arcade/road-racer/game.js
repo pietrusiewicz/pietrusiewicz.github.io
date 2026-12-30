@@ -1,4 +1,5 @@
 // Original low-poly road coupe. Forward is -Z; +Z is the rear.
+const roam=freeGraph?createFreeDrive(freeGraph):null
 const car=new T.Group()
 scene.add(car)
 const bodyColor=0xd44423,black=0x222522,glass=0x233d52,trim=0x343936
@@ -195,6 +196,15 @@ const selector=$('#route-select')
 for(const item of routes){const option=document.createElement('option');option.value=item.id;option.textContent=item.city+' · '+item.name;selector.append(option)}
 if(route.custom){const option=document.createElement("option");option.value=route.id;option.textContent=route.city+" · "+route.name;selector.append(option)}
 selector.value=route.id
+function switchDrive(area){
+  if(state==='pause'&&!confirm('Zakończyć bieżącą jazdę i zmienić tryb?'))return
+  const url=new URL(location.href)
+  if(area)url.searchParams.set('free',area)
+  else url.searchParams.delete('free')
+  location.assign(url.href)
+}
+document.querySelectorAll('[data-free]').forEach(button=>button.onclick=()=>switchDrive(button.dataset.free))
+$('#leave-free').onclick=()=>switchDrive(null)
 function requestRouteChange(id,from,to,area){
  if(id===route.id&&(id!=='custom'||from===route.start&&to===route.finish))return false
  if(state==='drive')return false
@@ -317,6 +327,7 @@ function showPanel(id){
   document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id)
   document.querySelectorAll('.pages button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='tab-'+id)))
   $(id==='settings'?'#settings-controls':'#quick-controls').append($('#controls'))
+  $('.strip').hidden=id==='free-panel'
   $('aside').scrollTop=0
   previous=''
 }
@@ -396,6 +407,16 @@ function menu(mode){
   $('#assist').disabled=mode==='pause'
   $('#record').textContent=(assisted?'Asysta · ':'Ręcznie · ')+(best?'Rekord '+clock(best):'Pierwsza próba')
   const overall=storedTime(route.recordKey)
+  if(roam){
+    $('#heading').textContent=mode==='pause'?'Pauza':freeGraph.city
+    $('#route-city').textContent='Free Drive · '+freeGraph.city
+    $('#road').textContent='Jazda swobodna'
+    $('#km').textContent=freeGraph.city
+    $('.overview small').textContent='Free Drive'
+    $('#record').textContent='Odkrywaj miasto'
+    $('#xp-goal').textContent='Ręczne sterowanie · bez mety i XP. Przytrzymaj hamulec, aby cofać. U lub ↶ zawraca.'
+    return
+  }
   const goal={gizycko:50,goldap:42,olecko:28}[route.id]
   $('#xp-goal').textContent=route===northRoute?'Długi odcinek · rekord lokalny, bez XP':route.custom?'Trasa własna · rekord lokalny, bez XP':(overall?overall<=goal?'Trasa: 10/10 XP':'Trasa: 5/10 XP':'Trasa: 0/10 XP')+' · cel czasu: '+clock(goal)
 }
@@ -423,6 +444,7 @@ function start(){
     updateBody()
     condition=100;contact=0;countdown=3;s=v=x=angle=steer=t=0;gear=1;rpm=900;gas=brake=load=shiftTime=blip=0
   }
+  if(roam&&state!=='pause'){roam.reset();countdown=0}
   $('#race-best').textContent='Rekord '+(best?clock(best):'brak')
   last=performance.now();menu('drive');engine.unlock().then(syncSound)
 }
@@ -432,6 +454,8 @@ $('#pause').onclick=()=>menu('pause')
 const codes={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'}
 addEventListener('keydown',e=>{
   if(e.repeat)return
+  if(state==='drive'&&roam&&e.code==='KeyU'){roam.turnBack();return}
+  if(state==='drive'&&roam&&e.code==='Space')e.preventDefault()
   if(e.code==='Escape'){
     if(state==='drive')menu('pause')
     else if(state==='pause')start()
@@ -449,6 +473,7 @@ for(const el of document.querySelectorAll('[data-key]')){
 // Assisted steering relaxes relative heading without changing the chosen lane.
 // Longitudinal metric accounts for the longer/shorter arc of an offset line.
 function step(dt){
+  if(roam)return roam.drive(dt)
   // Consume only the pre-start portion of this step. Pausing freezes both clocks.
   if(countdown>0){
     const wait=Math.min(dt,countdown)
@@ -494,63 +519,71 @@ function step(dt){
 }
 let chaseOffset=null,chaseDistance=-1,chaseStamp=0
 function draw(){
-  updateScenery(s)
-  const {at,f,yaw}=frame(s)
-  car.position.copy(at(x))
-  const pitch=Math.atan2(elevation(s+1.35)-elevation(s-1.35),2.7)
-  car.rotation.set(pitch*Math.cos(angle),yaw-angle,-steer*v*.001,'YXZ')
+  if(!roam){
+    updateScenery(s)
+    const {at,f,yaw}=frame(s)
+    car.position.copy(at(x))
+    const pitch=Math.atan2(elevation(s+1.35)-elevation(s-1.35),2.7)
+    car.rotation.set(pitch*Math.cos(angle),yaw-angle,-steer*v*.001,'YXZ')
+  }
   for(const wheel of tires){
     wheel.rotation.set(-s/.36,wheel.position.z<0?-steer*.32:0,0,'YXZ')
   }
   stopLight.material.emissive.setHex(braking()?0xff3820:0)
   for(const lamp of lamps)lamp.material.emissive.setHex(braking()?0xff4924:0x460d08)
   const intro=state==='menu'
-  if(intro){
-    chaseOffset=null
-    camera.position.copy(at(-3.65,2.25)).addScaledVector(f,-7.25)
-    camera.lookAt(at(-.5,1.10))
-  }else{
-    // Third-person chase: follow the road's curved frame, damping only lateral
-    // motion so the camera never lags far behind the car at high speed.
-    const now=performance.now(),dt=Math.min(.12,Math.max(0,(now-chaseStamp)/1000))
-    // Leave room for both rear corners between the portrait HUD instruments.
-    const portrait=1-T.MathUtils.smoothstep(camera.aspect,.5,.9)
-    const follow=x*(.85+.15*portrait)
-    if(chaseOffset===null||s<chaseDistance||s-chaseDistance>12)chaseOffset=follow
-    else chaseOffset+=(follow-chaseOffset)*(1-Math.exp(-(12+14*portrait)*dt))
-    chaseDistance=s;chaseStamp=now
-    camera.position.copy(frame(s-7.12-v*.012).at(chaseOffset,3.22+v*.006))
-    // On tight bends blend towards the camera-to-car chord. This keeps the
-    // coupe in view even where the OSM centreline traverses the roundabout.
-    const ahead=frame(s+10)
-    const target=ahead.at(chaseOffset,.94)
-    if(crossCountry){
-      const line=target.clone().sub(camera.position).setY(0).normalize()
-      const chord=at(chaseOffset).sub(camera.position).setY(0).normalize()
-      const blend=T.MathUtils.smoothstep(1-line.dot(chord),.001,.018)
-      target.lerp(camera.position.clone().addScaledVector(chord,17).setY(target.y),blend)
+  if(!roam){
+    const {at,f}=frame(s)
+    if(intro){
+      chaseOffset=null
+      camera.position.copy(at(-3.65,2.25)).addScaledVector(f,-7.25)
+      camera.lookAt(at(-.5,1.10))
+    }else{
+      // Third-person chase: follow the road's curved frame, damping only lateral
+      // motion so the camera never lags far behind the car at high speed.
+      const now=performance.now(),dt=Math.min(.12,Math.max(0,(now-chaseStamp)/1000))
+      // Leave room for both rear corners between the portrait HUD instruments.
+      const portrait=1-T.MathUtils.smoothstep(camera.aspect,.5,.9)
+      const follow=x*(.85+.15*portrait)
+      if(chaseOffset===null||s<chaseDistance||s-chaseDistance>12)chaseOffset=follow
+      else chaseOffset+=(follow-chaseOffset)*(1-Math.exp(-(12+14*portrait)*dt))
+      chaseDistance=s;chaseStamp=now
+      camera.position.copy(frame(s-7.12-v*.012).at(chaseOffset,3.22+v*.006))
+      // On tight bends blend towards the camera-to-car chord. This keeps the
+      // coupe in view even where the OSM centreline traverses the roundabout.
+      const ahead=frame(s+10)
+      const target=ahead.at(chaseOffset,.94)
+      if(crossCountry){
+        const line=target.clone().sub(camera.position).setY(0).normalize()
+        const chord=at(chaseOffset).sub(camera.position).setY(0).normalize()
+        const blend=T.MathUtils.smoothstep(1-line.dot(chord),.001,.018)
+        target.lerp(camera.position.clone().addScaledVector(chord,17).setY(target.y),blend)
+      }
+      target.y-=1.75*portrait
+      camera.lookAt(target)
     }
-    target.y-=1.75*portrait
-    camera.lookAt(target)
+    if(relief)$('#altitude').textContent=Math.round(relief.height(s))+' m n.p.m.'
+    drawMap(car.position)
   }
-  if(relief)$('#altitude').textContent=Math.round(relief.height(s))+' m n.p.m.'
-  drawMap(car.position)
   $('#gear').textContent=gear
+  if(roam)roam.render(intro)
   $('#rpm').textContent=Math.round(rpm/50)*50
   $('#rpm-needle').setAttribute('transform','rotate('+(-135+270*T.MathUtils.clamp(rpm,0,8000)/8000).toFixed(2)+' 60 54)')
   $('#tachometer').setAttribute('aria-valuenow',Math.round(rpm))
   $('#health').textContent='Auto '+condition+'%'
   $('#health').classList.toggle('damaged',condition<90)
   $('#speed').textContent=Math.round(v*3.6)
-  const signal=countdown>0?String(Math.ceil(countdown)):t<.75?'START':''
-  const banner=$('#countdown')
-  if(banner.textContent!==signal){
-    banner.textContent=signal
-    banner.classList.toggle('go',signal==='START')
+  if(!roam){
+    const signal=countdown>0?String(Math.ceil(countdown)):t<.75?'START':''
+    const banner=$('#countdown')
+    if(banner.textContent!==signal){
+      banner.textContent=signal
+      banner.classList.toggle('go',signal==='START')
+    }
+    $('#time').textContent=clock(t)
+    $('progress').value=s/lengthM
+    $('#distance').textContent=Math.abs(x)>3.85?'Pobocze':Math.ceil(lengthM-s)+' m do mety'
   }
-  $('#time').textContent=clock(t)
-  $('progress').value=s/lengthM
-  $('#distance').textContent=Math.abs(x)>3.85?'Pobocze':Math.ceil(lengthM-s)+' m do mety'
   if(state==='drive'){
     // The grid is static during countdown. Keep the DOM clock and audio live.
     if(countdown<=0||previous!=='drive')renderer.render(scene,camera)
@@ -572,4 +605,5 @@ function tick(now){
   requestAnimationFrame(tick)
 }
 addEventListener('resize',()=>{previous=''})
+if(roam)roam.mount()
 menu('menu');requestAnimationFrame(tick)

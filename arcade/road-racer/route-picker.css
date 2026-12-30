@@ -39,3 +39,10 @@
 #route-map-picker #rr-custom-drive{background:#d9bd87;color:#16221d;border-color:#d9bd87;min-height:42px}
 #route-map-picker #rr-custom-drive:disabled{background:#34463a;color:#aab8a7;border-color:#435749;cursor:default}
 @media(max-width:620px){#rr-custom-panel{grid-template-columns:1fr;gap:10px}#rr-custom-map{max-height:42vh}}
+#rr-custom-map{touch-action:none;overscroll-behavior:contain}
+#rr-custom-map:focus-visible{outline:2px solid #e0b679}
+#rr-custom-panel .rr-custom-caption{align-items:center}
+.rr-zoom{display:flex;gap:4px}
+#route-map-picker .rr-zoom button{padding:4px 7px;min-width:36px;min-height:36px;font-size:16px}
+#route-map-picker #rr-zoom-reset{min-width:60px;font-size:12px}
+#rr-custom-roads path,#rr-custom-line{vector-effect:non-scaling-stroke}
