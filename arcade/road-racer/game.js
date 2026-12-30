@@ -144,8 +144,38 @@ function updateBody(){
 updateBody()
 const $=s=>document.querySelector(s), keys=new Set()
 let state='menu',s=0,v=0,x=0,angle=0,steer=0,t=0,best=0,gear=1,rpm=900
-// Keep the original Giżycko record key for lossless compatibility.
-try{const saved=Number(localStorage.getItem(route.recordKey));best=Number.isFinite(saved)&&saved>0?saved:0}catch{}
+// Legacy best times still feed shared Arcade XP. Keep independent leaderboards.
+let assisted=false
+try{assisted=localStorage.getItem('rr-assist')==='1'}catch{}
+function storedTime(key){
+  try{const n=Number(localStorage.getItem(key));return Number.isFinite(n)&&n>0?n:0}catch{return 0}
+}
+function modeTime(key){
+  if(!assisted)return storedTime(key+'-manual')
+  return storedTime(key+'-assisted')||(!storedTime(key+'-manual')?storedTime(key):0)
+}
+function saveTime(key,time){
+  try{
+    const old=storedTime(key)
+    if(!assisted&&old&&!storedTime(key+'-manual')&&!storedTime(key+'-assisted'))localStorage.setItem(key+'-assisted',old)
+    localStorage.setItem(key+(assisted?'-assisted':'-manual'),time)
+    if(!old||time<old)localStorage.setItem(key,time)
+  }catch{}
+}
+function updateAssist(){
+  best=modeTime(route.recordKey)
+  $('#assist').textContent='Asysta zakrętów · '+(assisted?'włączona':'wyłączona')
+  $('#assist').setAttribute('aria-pressed',String(assisted))
+}
+$('#assist').onclick=()=>{
+  if(state==='pause'||state==='drive')return
+  assisted=!assisted
+  try{localStorage.setItem('rr-assist',assisted?'1':'0')}catch{}
+  updateAssist()
+  menu(state)
+  showPanel('settings')
+}
+updateAssist()
 const engine=new EngineAudio()
 function syncSound(){
   $('#sound-mute').textContent=engine.available?(engine.muted?'Włącz dźwięk':'Wycisz silnik'):'Dźwięk niedostępny'
@@ -165,11 +195,13 @@ const selector=$('#route-select')
 for(const item of routes){const option=document.createElement('option');option.value=item.id;option.textContent=item.city+' · '+item.name;selector.append(option)}
 if(route.custom){const option=document.createElement("option");option.value=route.id;option.textContent=route.city+" · "+route.name;selector.append(option)}
 selector.value=route.id
-function requestRouteChange(id,from,to){
+function requestRouteChange(id,from,to,area){
  if(id===route.id&&(id!=='custom'||from===route.start&&to===route.finish))return false
  if(state==='drive')return false
  if(state==='pause'&&!window.confirm('Zmiana trasy zakończy obecną próbę. Wybrać nową trasę?'))return false
  const url=new URL(location.href);url.searchParams.set('route',id)
+ url.searchParams.delete('area')
+ if(area==='wegorzewo')url.searchParams.set('area',area)
  if(id==='custom'){url.searchParams.set('start',from);url.searchParams.set('finish',to)}
  else{url.searchParams.delete('start');url.searchParams.delete('finish')}
  location.assign(url.href);return true
@@ -180,6 +212,43 @@ syncSound()
 function clock(n){return Math.floor(Math.round(n*100)/6000)+':'+((Math.round(n*100)%6000)/100).toFixed(2).padStart(5,'0')}
 // A 440 m diameter, heading-up view. Only rebuild a short path every 80 m.
 const mapScale=72/220
+// Index local OSM geometry by 100 m cells once. Limit SVG work to route chunks.
+function mapContext(){
+  const cells=new Map(),scaleX=111195*Math.cos(lat*Math.PI/180)
+  function register(path,layer,x,z){
+    const key=Math.floor(x/100)+':'+Math.floor(z/100)
+    if(!cells.has(key))cells.set(key,[new Set(),new Set()])
+    cells.get(key)[layer].add(path)
+  }
+  for(const [layer,items] of [mapOSM.blocks,mapOSM.road].entries()){
+    for(const [,coords] of items){
+      let d='',prev
+      const points=[]
+      for(let i=0;i<coords.length;i+=2){
+        const x=(coords[i]/1e7-lon)*scaleX,z=(lat-coords[i+1]/1e7)*111195
+        d+=(i?'L':'M')+(x*mapScale).toFixed(2)+' '+(z*mapScale).toFixed(2)
+        points.push([x,z])
+        if(layer&&prev){
+          const n=Math.ceil(Math.hypot(x-prev[0],z-prev[1])/75)
+          for(let j=1;j<n;j++)points.push([x+(prev[0]-x)*j/n,z+(prev[1]-z)*j/n])
+        }
+        prev=[x,z]
+      }
+      if(!layer)d+='Z'
+      for(const [x,z] of points)register(d,layer,x,z)
+    }
+  }
+  return p=>{
+    const paths=[new Set(),new Set()]
+    for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+      const box=cells.get((Math.floor(p.x/100)+i)+':'+(Math.floor(p.z/100)+j))
+      if(box)box.forEach((items,k)=>items.forEach(d=>paths[k].add(d)))
+    }
+    $('#mini-blocks').setAttribute('d',[...paths[0]].join(''))
+    $('#mini-streets').setAttribute('d',[...paths[1]].join(''))
+  }
+}
+const refreshContext=mapContext()
 let mapChunk=-1
 function mapPoint(p){
   const m=$('#mini-world').transform.baseVal.consolidate().matrix
@@ -191,6 +260,7 @@ function drawMap(at){
   const past=$('#mini-progress')
   if(bucket!==mapChunk){
     mapChunk=bucket
+    refreshContext(frame(bucket*80+40).p)
     let d=''
     for(let i=start;i<end;i+=3){
       const p=samples[i+40].p
@@ -323,9 +393,11 @@ function menu(mode){
   $('#road').textContent=route.name
   $('#km').textContent=(lengthM/1000).toFixed(2).replace('.',',')+' km'
   $('#service').textContent='Stan '+condition+'%'
-  $('#record').textContent=best?'Rekord '+clock(best):'Pierwsza próba'
+  $('#assist').disabled=mode==='pause'
+  $('#record').textContent=(assisted?'Asysta · ':'Ręcznie · ')+(best?'Rekord '+clock(best):'Pierwsza próba')
+  const overall=storedTime(route.recordKey)
   const goal={gizycko:50,goldap:42,olecko:28}[route.id]
-  $('#xp-goal').textContent=route===northRoute?'Długi odcinek · rekord lokalny, bez XP':route.custom?'Trasa własna · rekord lokalny, bez XP':(best?best<=goal?'Trasa: 10/10 XP':'Trasa: 5/10 XP':'Trasa: 0/10 XP')+' · cel czasu: '+clock(goal)
+  $('#xp-goal').textContent=route===northRoute?'Długi odcinek · rekord lokalny, bez XP':route.custom?'Trasa własna · rekord lokalny, bez XP':(overall?overall<=goal?'Trasa: 10/10 XP':'Trasa: 5/10 XP':'Trasa: 0/10 XP')+' · cel czasu: '+clock(goal)
 }
 // A latched contact is cleared only once the car has left the rail.
 let condition=100,contact=0
@@ -342,7 +414,7 @@ function hitRail(side){
   }
   contact=side
   x=side*railLimit
-  angle=0
+  angle=assisted?0:-side*.085
 }
 let countdown=0
 function start(){
@@ -374,7 +446,7 @@ for(const el of document.querySelectorAll('[data-key]')){
   el.onpointerup=el.onlostpointercapture=el.onpointercancel=()=>keys.delete(el.dataset.key)
 }
 // Arcade lane-relative dynamics: the road frame carries the car through bends.
-// Neutral steering relaxes relative heading without changing the chosen lane.
+// Assisted steering relaxes relative heading without changing the chosen lane.
 // Longitudinal metric accounts for the longer/shorter arc of an offset line.
 function step(dt){
   // Consume only the pre-start portion of this step. Pausing freezes both clocks.
@@ -394,8 +466,14 @@ function step(dt){
   if(!input&&Math.abs(steer)<1e-5)steer=0
   // Limit lateral speed at high road speeds and settle promptly on release.
   const lock=Math.min(.43,7.6/Math.max(1,v))
-  angle=approach(angle,steer*lock,input?7:13,dt)
-  if(!steer&&Math.abs(angle)<1e-5)angle=0
+  if(assisted){
+    angle=approach(angle,steer*lock,input?7:13,dt)
+    if(!steer&&Math.abs(angle)<1e-5)angle=0
+  }else{
+    // Vehicle yaw is road yaw minus angle. Steering controls yaw rate,
+    // straight wheels preserve the world heading through a bend.
+    angle+=steer*Math.min(v*.115,1.35,15/Math.max(1,v))*dt
+  }
   const before=frame(s-2).yaw,after=frame(s+2).yaw
   const curvature=Math.atan2(Math.sin(after-before),Math.cos(after-before))/4
   const metric=T.MathUtils.clamp(1+x*curvature,.7,1.3)
@@ -403,10 +481,14 @@ function step(dt){
   x+=v*Math.sin(angle)*dt
   if(Math.abs(x)>railLimit)hitRail(Math.sign(x))
   else if(Math.abs(x)<railLimit-.35)contact=0
+  if(!assisted){
+    const delta=frame(s+ds).yaw-frame(s).yaw
+    angle=T.MathUtils.clamp(angle+Math.atan2(Math.sin(delta),Math.cos(delta)),-1.23,1.23)
+  }
   s+=ds
   if(s>=lengthM){
     s=lengthM
-    if(!best||t<best){best=t;try{localStorage.setItem(route.recordKey,best)}catch{}}
+    if(!best||t<best){best=t;saveTime(route.recordKey,best)}
     menu('finish')
   }
 }
@@ -415,7 +497,8 @@ function draw(){
   updateScenery(s)
   const {at,f,yaw}=frame(s)
   car.position.copy(at(x))
-  car.rotation.set(0,yaw-angle,-steer*v*.001,'YXZ')
+  const pitch=Math.atan2(elevation(s+1.35)-elevation(s-1.35),2.7)
+  car.rotation.set(pitch*Math.cos(angle),yaw-angle,-steer*v*.001,'YXZ')
   for(const wheel of tires){
     wheel.rotation.set(-s/.36,wheel.position.z<0?-steer*.32:0,0,'YXZ')
   }
@@ -445,11 +528,12 @@ function draw(){
       const line=target.clone().sub(camera.position).setY(0).normalize()
       const chord=at(chaseOffset).sub(camera.position).setY(0).normalize()
       const blend=T.MathUtils.smoothstep(1-line.dot(chord),.001,.018)
-      target.lerp(camera.position.clone().addScaledVector(chord,17).setY(.94),blend)
+      target.lerp(camera.position.clone().addScaledVector(chord,17).setY(target.y),blend)
     }
     target.y-=1.75*portrait
     camera.lookAt(target)
   }
+  if(relief)$('#altitude').textContent=Math.round(relief.height(s))+' m n.p.m.'
   drawMap(car.position)
   $('#gear').textContent=gear
   $('#rpm').textContent=Math.round(rpm/50)*50

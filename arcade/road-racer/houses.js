@@ -1,0 +1,110 @@
+// OSM plan in the road's tangent plane. Architectural details are illustrative.
+function blockedByHouse(p,r){
+  return buildings.some(b=>p.x>b.minX-r&&p.x<b.maxX+r&&p.z>b.minZ-r&&p.z<b.maxZ+r)
+}
+function windowTexture(){
+  const c=document.createElement('canvas')
+  c.width=c.height=128
+  const g=c.getContext('2d')
+  g.fillStyle='#fff';g.fillRect(0,0,128,128)
+  g.fillStyle='#b8b2a7';g.fillRect(30,25,72,78)
+  g.fillStyle='#fff';g.fillRect(32,27,68,74)
+  g.fillStyle='#43647c';g.fillRect(36,30,60,67)
+  g.fillStyle='#65869e';g.fillRect(37,32,58,25)
+  g.fillStyle='#eef1ed';g.fillRect(64,30,3,68);g.fillRect(36,55,60,3)
+  g.fillStyle='#aaa49a';g.fillRect(25,100,81,5)
+  const map=new T.CanvasTexture(c)
+  map.wrapS=map.wrapT=T.RepeatWrapping;map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  return map
+}
+function buildHouses(){
+  const outlines=new Map(mapOSM.blocks),groups=new Map(),placed=[],windows=windowTexture()
+  const kx=111195*Math.cos(lat*Math.PI/180)
+  for(const [id,height,levels,type,roof] of mapOSM.pilot){
+    const coords=outlines.get(id),ring=[]
+    for(let i=0;i<coords.length;i+=2)ring.push(new T.Vector2((coords[i]/1e7-lon)*kx,(lat-coords[i+1]/1e7)*111195))
+    const bounds=new T.Box2().setFromPoints(ring),center=bounds.getCenter(new T.Vector2())
+    if(Math.abs(T.ShapeUtils.area(ring))<5)continue
+    let distance=Infinity,d=0
+    for(let i=40;i<samples.length-90;i+=5){
+      const p=samples[i].p,r=(p.x-center.x)**2+(p.z-center.y)**2
+      if(r<distance){distance=r;d=i-40}
+    }
+    const heights=[],edges=[]
+    let clearance=Infinity
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length],delta=b.clone().sub(a)
+      const length=delta.length()
+      if(length<.01)continue
+      edges.push({a,b,length})
+      const steps=Math.ceil(length/3)
+      for(let j=0;j<steps;j++){
+        const point=a.clone().lerp(b,j/steps)
+        heights.push(ground(point.x,point.y))
+      }
+      for(let j=Math.max(0,d-130);j<Math.min(lengthM,d+130);j++){
+        const p=samples[j+40].p
+        const u=T.MathUtils.clamp(((p.x-a.x)*delta.x+(p.z-a.y)*delta.y)/(length*length),0,1)
+        clearance=Math.min(clearance,Math.hypot(p.x-a.x-u*delta.x,p.z-a.y-u*delta.y))
+      }
+    }
+    if(clearance<7||heights.includes(null)||edges.length<3)continue
+    const base=Math.max(...heights),bottom=Math.min(...heights)-.45
+    const utility=/garage|shed|barn|farm_auxiliary|industrial|warehouse|roof/.test(type)
+    const floors=Math.max(1,Math.min(12,levels||Math.round(height/3.2)||1))
+    const h=height||floors*3.1+(utility?.45:1.55)
+    const ridge=ring.length===4&&roof!=='flat'&&floors<4&&h>=4?Math.min(h*.29,2.4):0
+    const convex=edges.every(({a,b})=>edges.every(({a:p})=>
+      Math.sign(T.ShapeUtils.area(ring))*((b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x))>=-.05))
+    const hip=!ridge&&convex&&!utility&&roof!=='flat'&&h>4&&floors<4?1.2:0
+    const eave=base+h-ridge-hip
+    const tile=[0xa34b35,0x844430,0x52606b,0x713528][id%4]
+    const paint=[0xf2e5cf,0xffefd7,0xf3cb98,0xe5dcce,0xd39872][id%5]
+    const block=Math.floor(d/256)
+    function triangle(a,b,c,color,glass=false){
+      const key=block+':'+glass
+      if(!groups.has(key))groups.set(key,{block,glass,pos:[],colors:[],uv:[]})
+      const {pos,colors,uv}=groups.get(key),rgb=new T.Color(color)
+      for(const [p,y,u=0,v=0] of [a,b,c]){
+        pos.push(p.x,y,p.y);colors.push(rgb.r,rgb.g,rgb.b);uv.push(u,v)
+      }
+    }
+    function quad(a,b,c,d,col,glass){
+      triangle(a,b,c,col,glass);triangle(a,c,d,col,glass)
+    }
+    for(const {a,b,length} of edges){
+      const w=Math.max(1,Math.round(length/3.8)),sill=base+.28
+      quad([a,bottom],[b,bottom],[b,sill],[a,sill],0x897e70)
+      quad([a,sill],[b,sill,w],[b,eave-.15,w,floors],[a,eave-.15,0,floors],paint,!utility&&length>2)
+    }
+    for(const {a,b} of edges){
+      quad([a,eave-.15],[b,eave-.15],[b,eave+.025],[a,eave+.025],tile)
+    }
+    if(hip){
+      const peak=ring.reduce((p,a)=>p.add(a),new T.Vector2()).multiplyScalar(1/ring.length)
+      for(const {a,b} of edges)triangle([a,eave],[b,eave],[peak,base+h],tile)
+    }else if(ridge){
+      const k=ring[0].distanceTo(ring[1])<ring[1].distanceTo(ring[2])?0:1
+      const [a,b,c,d]=[0,1,2,3].map(i=>ring[(k+i)%4])
+      const r=[a.clone().lerp(b,.5),base+h],s=[c.clone().lerp(d,.5),base+h]
+      triangle([a,eave],[b,eave],r,paint);triangle([c,eave],[d,eave],s,paint)
+      quad([b,eave],[c,eave],s,r,tile);quad([d,eave],[a,eave],r,s,tile)
+    }else{
+      for(const face of T.ShapeUtils.triangulateShape(ring,[])){
+        const [a,b,c]=face.map(i=>[ring[i],eave])
+        triangle(a,b,c,utility?0x72787a:tile)
+      }
+    }
+    placed.push({id,d,height,levels,h,clearance,base,bottom,minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.y,maxZ:bounds.max.y})
+  }
+  for(const {block,glass,pos,colors,uv} of groups.values()){
+    const geometry=new T.BufferGeometry()
+    geometry.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+    geometry.computeVertexNormals()
+    const batch=mesh(geometry,{side:T.DoubleSide,vertexColors:true,map:glass?windows:null})
+    clusters.push({batch,center:block*256+128,extent:660})
+  }
+  return placed
+}

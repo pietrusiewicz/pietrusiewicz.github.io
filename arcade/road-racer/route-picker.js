@@ -85,7 +85,7 @@
     // Same distance projection and smoothing as world.js, no fake length.
     const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,0,p.y)));curve.arcLengthDivisions=item===northRoute?60000:4000
     const km=(curve.getLength()/1000).toFixed(2).replace('.',',')
-    let time=0;try{const n=Number(localStorage.getItem(item.recordKey));if(Number.isFinite(n)&&n>0)time=n}catch{}
+    let time=0;try{const n=modeTime(item.recordKey);if(Number.isFinite(n)&&n>0)time=n}catch{}
     lookup('route-map-stats').textContent=km+' km · '+(time?'rekord '+clock(time):'brak rekordu')
     lookup('route-map-apply').textContent=item.id===route.id?'Wróć do bieżącej trasy':'Wybierz trasę'
   }

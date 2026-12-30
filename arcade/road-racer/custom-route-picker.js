@@ -10,7 +10,7 @@
  const panel=document.createElement('div');panel.id='rr-custom-panel'
  panel.innerHTML=`
  <div class="rr-custom-map-wrap">
-   <div class="rr-custom-caption"><span>GOŁDAP / PILOTAŻ</span><span>N ↑</span></div>
+   <div class="rr-custom-caption"><span>WYCINEK OSM</span><span>N ↑</span></div>
    <svg id="rr-custom-map" viewBox="0 0 360 420" role="img" aria-labelledby="rr-custom-map-title">
      <title id="rr-custom-map-title">Rzeczywista sieć dróg OSM. Kliknij punkt startu i mety, albo wybierz z list.</title>
      <g id="rr-custom-roads"></g><g id="rr-custom-nodes"></g>
@@ -20,7 +20,7 @@
    <p>Szare linie: rzeczywiste odcinki dróg z wycinka OSM. Kliknięcia przypinają się do najbliższego węzła drogowego. Zielone punkty wskazują możliwe mety.</p><p id="rr-custom-available" aria-live="polite"></p>
  </div>
  <div class="rr-custom-controls">
-   <small>1 / WYZNACZ POCZĄTEK I KONIEC</small>
+   <label for="rr-area">Obszar pilotażowy</label><select id="rr-area"><option value="goldap">Gołdap · 1,3 × 1,8 km</option><option value="wegorzewo">Węgorzewo · 1,4 × 1,8 km</option></select>
    <div class="rr-custom-phases"><button id="rr-set-start" type="button" aria-pressed="true">● Start</button><button id="rr-set-finish" type="button" aria-pressed="false">■ Meta</button></div>
    <label for="rr-custom-start">Start</label><select id="rr-custom-start"><option value="">Wybierz na mapie lub z listy</option></select>
    <label for="rr-custom-finish">Meta</label><select id="rr-custom-finish"><option value="">Wybierz na mapie lub z listy</option></select>
@@ -31,31 +31,45 @@
    <button id="rr-custom-drive" type="button" disabled>Jedź tą trasą</button>
  </div>`
  preset.before(panel)
- const $=id=>dialog.querySelector('#'+id),ns='http://www.w3.org/2000/svg',graph=RR_OSM_GRAPH
- const {nodes,names}=CustomRoutes.index(graph)
- const [west,south,east,north]=graph.bbox,lat0=(south+north)/2,lon0=(west+east)/2
- const metresX=(east-west)*111195*Math.cos(lat0*Math.PI/180),metresY=(north-south)*111195
- const scale=Math.min(326/metresX,372/metresY)
- const project=n=>[180+(n[2]-lon0)*111195*Math.cos(lat0*Math.PI/180)*scale,202+(lat0-n[3])*111195*scale]
+ const $=id=>dialog.querySelector('#'+id),ns='http://www.w3.org/2000/svg'
+ const roadGroup=$('rr-custom-roads'),nodeGroup=$('rr-custom-nodes'),markerGroup=$('rr-custom-markers')
+ const startSelect=$('rr-custom-start'),finishSelect=$('rr-custom-finish')
+ let graph,nodes,scale,pts
  function elem(tag,attrs={},text){
   const n=document.createElementNS(ns,tag)
   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v)
   if(text)n.textContent=text;return n
  }
- const pts=new Map([...nodes].map(([id,n])=>[id,project(n)]))
- const roadGroup=$('rr-custom-roads'),nodeGroup=$('rr-custom-nodes'),markerGroup=$('rr-custom-markers')
+ function loadArea(area){
+ $('rr-area').value=area
+ graph=area==='wegorzewo'?WEG_GRAPH:RR_OSM_GRAPH
+ roadGroup.replaceChildren();nodeGroup.replaceChildren();$('rr-custom-scale').replaceChildren()
+ startSelect.length=finishSelect.length=1
+ let names
+ ;({nodes,names}=CustomRoutes.index(graph))
+ const [west,south,east,north]=graph.bbox,lat0=(south+north)/2,lon0=(west+east)/2
+ const metresX=(east-west)*111195*Math.cos(lat0*Math.PI/180),metresY=(north-south)*111195
+ scale=Math.min(326/metresX,372/metresY)
+ const project=n=>[180+(n[2]-lon0)*111195*Math.cos(lat0*Math.PI/180)*scale,202+(lat0-n[3])*111195*scale]
+ pts=new Map([...nodes].map(([id,n])=>[id,project(n)]))
  for(const w of graph.ways){
   const d=w.segments.map(([a,b])=>'M'+pts.get(a).map(x=>x.toFixed(2)).join(' ')+'L'+pts.get(b).map(x=>x.toFixed(2)).join(' ')).join(' ')
   roadGroup.append(elem('path',{d,fill:'none',stroke:'#81917e','stroke-width':w.name?2:1.4,'stroke-linecap':'round'}))
  }
  for(const [id,p] of pts)nodeGroup.append(elem('circle',{cx:p[0],cy:p[1],r:1.35,fill:'#aab8a7','data-node':id}))
  const sb=$('rr-custom-scale');sb.append(elem('path',{d:'M14 400v-5h'+(250*scale).toFixed(2)+'v5',stroke:'#aab8a7',fill:'none'}),elem('text',{x:14,y:412,fill:'#aab8a7','font-size':9},'250 m'))
- const startSelect=$('rr-custom-start'),finishSelect=$('rr-custom-finish')
  const candidates=[...nodes.values()].sort((a,b)=>(names.get(a[0])||'').localeCompare(names.get(b[0])||'','pl')||a[3]-b[3]||a[2]-b[2])
  for(const n of candidates){
   const option=document.createElement('option');option.value=String(n[0])
   option.textContent=(names.get(n[0])||'Droga bez nazwy')+' · '+n[3].toFixed(4)+', '+n[2].toFixed(4)
   startSelect.append(option);finishSelect.append(option.cloneNode(true))
+ }
+ }
+ $('rr-area').onchange=()=>{
+   loadArea($('rr-area').value)
+   start=finish=scannedStart=null;scanGeneration++
+   $('rr-custom-available').textContent=''
+   setPhase('start');refresh()
  }
  let start=null,finish=null,phase='start',planned=null,scanGeneration=0,scannedStart=null
  function setPhase(value){phase=value;$('rr-set-start').setAttribute('aria-pressed',String(value==='start'));$('rr-set-finish').setAttribute('aria-pressed',String(value==='finish'))}
@@ -95,7 +109,7 @@
   planned=CustomRoutes.build(graph,start,finish,THREE)
   if(!planned.ok){status(planned.reason);return}
   $('rr-custom-line').setAttribute('d',planned.ids.map((id,i)=>(i?'L':'M')+pts.get(id).map(v=>v.toFixed(2)).join(' ')).join(' '))
-  let best=0;try{const n=Number(localStorage.getItem(planned.route.recordKey));if(Number.isFinite(n)&&n>0)best=n}catch{}
+  let best=0;try{const n=modeTime(planned.route.recordKey);if(Number.isFinite(n)&&n>0)best=n}catch{}
   status((planned.length/1000).toFixed(2).replace('.',',')+' km · '+planned.ways.length+' odc. OSM · '+(best?'rekord '+clock(best):'bez rekordu'))
   $('rr-custom-drive').disabled=false
  }
@@ -117,7 +131,7 @@
  })
  $('rr-custom-clear').onclick=()=>{start=finish=null;setPhase('start');refresh()}
  $('rr-custom-drive').onclick=()=>{
-  if(planned?.ok&&requestRouteChange('custom',start,finish))dialog.close()
+  if(planned?.ok&&requestRouteChange('custom',start,finish,$('rr-area').value))dialog.close()
  }
  function mode(custom){
   panel.hidden=!custom;preset.hidden=custom
@@ -126,6 +140,7 @@
  $('rr-custom-tab').onclick=()=>mode(true);$('rr-preset-tab').onclick=()=>mode(false)
  open.addEventListener('click',()=>{
   mode(true)
+  loadArea(route.custom&&route.city==='Węgorzewo'?'wegorzewo':'goldap')
   start=route.custom?route.start:null;finish=route.custom?route.finish:null
   setPhase(start?'finish':'start');refresh();$('rr-set-start').focus()
  })

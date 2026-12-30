@@ -25,11 +25,20 @@ const crossCountry=route===northRoute
 const inland=route.custom||crossCountry
 curve.arcLengthDivisions=crossCountry?60000:4000
 const lengthM=curve.getLength()
+const relief=crossCountry?elevationModel(dkTerrain):null
+let ground=null
+const elevation=s=>relief?relief.height(s)-120:0
 function frame(s){
   const u=T.MathUtils.clamp(s/lengthM,0,1), f=curve.getTangentAt(u)
   const p=curve.getPointAt(u).addScaledVector(f,s-u*lengthM)
   const r=new V(-f.z,0,f.x)
-  return {p,f,r,yaw:Math.atan2(-f.x,-f.z),at:(x,y=0)=>p.clone().addScaledVector(r,x).setY(y)}
+  p.y=elevation(s)
+  return {p,f,r,yaw:Math.atan2(-f.x,-f.z),at:(x,y=0)=>{
+    const point=p.clone().addScaledVector(r,x)
+    if(ground&&Math.abs(x)>6.1)point.y=ground(point.x,point.z)??p.y
+    point.y+=y
+    return point
+  }}
 }
 let seed=902
 function random(){seed=seed*16807%2147483647;return seed/2147483647}
@@ -80,7 +89,8 @@ function ribbon(a,b,y,color,map,period=8,dashed=false,top=y){
   const pos=[],uv=[],idx=[],offsets=[]
   samples.forEach(({p,r},i)=>{
     offsets.push(idx.length)
-    pos.push(p.x+r.x*a,y,p.z+r.z*a,p.x+r.x*b,top,p.z+r.z*b)
+    const edge=typeof top==='function'?top(p.x+r.x*b,p.z+r.z*b):p.y+top
+    pos.push(p.x+r.x*a,p.y+y,p.z+r.z*a,p.x+r.x*b,edge,p.z+r.z*b)
     uv.push(0,i/period,(b-a)/period,i/period)
     const k=2*i
     if(i && (!dashed || i%10<4)) idx.push(k-2,k-1,k,k,k-1,k+1)
@@ -133,7 +143,9 @@ function terrainStrip(farX,y,color,map){
 }
 const worldWest=Math.min(...samples.map(v=>v.p.x))-180
 const worldEast=Math.max(...samples.map(v=>v.p.x))+180
-if(inland){
+if(crossCountry){
+  // Built below, after the land cover index.
+}else if(inland){
   // Arbitrary orientations use a single flat terrain plane, not the narrow
   // north-to-south lake strips designed only for the three preset scenes.
   const minZ=Math.min(...samples.map(v=>v.p.z))-180,maxZ=Math.max(...samples.map(v=>v.p.z))+180
@@ -166,9 +178,10 @@ function put(type,p,x,y,z,color,yaw=0){
 }
 function tree(s,x,h){
   const {at}=frame(s)
+  if(crossCountry&&blockedByHouse(at(x),h*.18))return
   if(x>0&&x<17&&signs.some(a=>s>=a.distance-55&&s<=a.distance+8))return
   if(inland&&nearOtherRoad(at(x),s,7))return
-  put('disk',at(x+1,-.044),h*.29,1,h*.22,0x558541)
+  if(!crossCountry)put('disk',at(x+1,-.044),h*.29,1,h*.22,0x558541)
   const birch=random()<.38
   put('box',at(x,h*.22),.29,h*.52,.29,birch?0xe2d6bb:0x614539)
   if(birch)for(let k=1;k<=3;k++)put('box',at(x,h*.09*k),.30,.09,.30,0x595745)
@@ -188,7 +201,7 @@ function nearOtherRoad(p,s,radius){
   for(let x=Math.floor((p.x-radius)/64);x<=Math.floor((p.x+radius)/64);x++){
     for(let z=Math.floor((p.z-radius)/64);z<=Math.floor((p.z+radius)/64);z++){
       const list=cells.get(x+':'+z)
-      if(list)for(const i of list)if(Math.abs(i-40-s)>24&&samples[i].p.distanceTo(p)<radius)return true
+      if(list)for(const i of list)if(Math.abs(i-40-s)>24&&Math.hypot(samples[i].p.x-p.x,samples[i].p.z-p.z)<radius)return true
     }
   }
   return false
@@ -230,40 +243,22 @@ function shore(kind){return kind==='water'||kind==='wetland'}
 function grove(kind){return kind==='forest'||kind==='wood'}
 function field(kind){return kind==='farmland'||kind==='meadow'}
 if(crossCountry){
-  // The paint is horizontal. The asphalt and gravel remain above it.
+  ground=makeLand()
+  for(const side of [-1,1]){
+    ribbon(side*6,side*10,-.04,0xffffff,grass,5,false,(x,z)=>ground(x,z)-.06)
+  }
   for(const [side,a,b,kind] of sceneryOSM.land){
     if(!shore(kind)&&kind!=='farmland')continue
     for(let d=a;d<b;d+=10){
       section=Math.floor(d/256)
-      const {at,yaw}=frame(d+5),wet=shore(kind)
-      const color=wet?(kind==='water'?0x408fa1:0x688e76):[0xc0ad62,0xa7a546,0xc39b54][a%3]
-      put(wet?'lake':'crop',at(side*61,-.039),102,1,14,wet?(kind==='water'?0xffffff:0x9ab983):color,yaw)
-      if(wet){
-        if(d%40===0&&!nearOtherRoad(at(side*119),d,40)){
-          put('ball',at(side*119,-5),21,9,47,0x597c52,yaw)
-          for(let j=0;j<6;j++){
-            const p=at(side*(115+j),5).addScaledVector(frame(d+5).f,6*j-15)
-            put('pine',p,4,7+j%3,4,0x38694c,yaw)
-          }
-        }
-        for(let i=0;i<11;i++){
-          const x=13+random()*74
-          put('box',at(side*x,-.032).addScaledVector(frame(d+5).f,random()*10-5),.16,.006,1+random()*5,i%2?0x9ec8c1:0x568f9c,yaw)
-        }
-        for(let i=0;i<7;i++){
-          const p=at(side*(9+random()*3),.31).addScaledVector(frame(d+5).f,random()*10-5)
-          put('pine',p,.17,.7+random()*.8,.15,i%2?0xa9a253:0x768944)
-        }
-      }else{
-        for(let i=0;i<10;i++)put('box',at(side*(12+i*3),-.031),.38,.012,11,0x948347,yaw)
-        if(random()<.18){
-          const p=at(side*(15+random()*20),.77)
-          put('bale',p,.83,1.58,.83,0xd4ae65,yaw)
-        }
-      }
+      const {at,yaw}=frame(d)
+      if(shore(kind)){
+        for(let i=0;i<6;i++)put('pine',frame(d+random()*9).at(side*(12+random()*4),.28),.16,.85,.16,i%2?0xa9a253:0x768944)
+      }else if(random()<.18)put('bale',at(side*(18+random()*15),.72),.83,1.58,.83,0xd4ae65,yaw)
     }
   }
 }
+const buildings=crossCountry?buildHouses():[]
 const signs=generateSigns()
 for(let s=-22;s<lengthM+65;s+=(crossCountry?6:3)+random()*6){
   section=Math.floor(s/256)
@@ -289,7 +284,7 @@ for(let s=-22;s<lengthM+65;s+=(crossCountry?6:3)+random()*6){
     if(i===1)put('ball',at(x,.09),.56,.42,.49,0x597c38)
   }
 }
-for(let s=35;s<lengthM;s+=crossCountry?34+random()*28:118){
+for(let s=35;!crossCountry&&s<lengthM;s+=118){
   const right=landscape(s,1)==='residential',left=landscape(s,-1)==='residential'
   if(!left&&!right)continue
   const side=inland&&right&&(!left||random()<.48)?1:-1
@@ -349,6 +344,7 @@ for(let s=0;s<lengthM+50;s+=20){
   for(const side of [-1,1]){
     const kind=landscape(s,side)
     if(shore(kind))continue
+    if(crossCountry)continue
     const bank=at(side*(side===1&&!inland?106+random()*25:54+random()*12),-6)
     if(!nearOtherRoad(bank,s,48)){
       put('ball',bank,39,7.5+random()*4,40,side===1?0x75914c:0x869953)

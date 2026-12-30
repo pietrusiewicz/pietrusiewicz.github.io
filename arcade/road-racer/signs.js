@@ -81,7 +81,7 @@ function generateSigns(){
     clusters.push({batch:group,center:distance,extent:340})
     signs.push(...rows)
   }
-  const markers=crossCountry?sceneryOSM.localities:route.custom||route.id==='goldap'?goldapSigns():[]
+  const markers=crossCountry?sceneryOSM.localities:route.city==='Gołdap'?goldapSigns():[]
   for(const distance of new Set(markers.map(m=>m.distance))){
     mount(distance,markers.filter(m=>m.distance===distance))
   }
