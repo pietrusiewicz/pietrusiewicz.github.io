@@ -1,7 +1,9 @@
 // Original low-poly stadium. Project the same world coordinates used by the shot model.
 function penaltyView(canvas) {
-  const M = PenaltyModel, ctx = canvas.getContext("2d");
-  const scenery = document.createElement("canvas");
+  const M=PenaltyModel, mainCtx=canvas.getContext("2d");
+  let ctx=mainCtx;
+  const scenery=document.createElement("canvas"), supportLayer=document.createElement("canvas");
+  let supportCache=null, reducedResolution=false;
   let w,h,mid,base,unit,near,eye,horizon,camera,ratio,cameraX=0,cameraZ=0,layout={kind:"penalty",origin:{x:0,z:0}};
   const scale = z => near*camera/(camera+z-cameraZ);
   const project = ([x,y,z]) => [mid+(x-cameraX)*scale(z), horizon+(eye-y)*scale(z)];
@@ -32,11 +34,18 @@ function penaltyView(canvas) {
       line(color,width,project(a),project(b));
     }
   }
+  const rings=new Map();
   function ring(color,x,y,r,n=10) {
-    poly(color,...Array.from({length:n},(_,i)=>[x+r*Math.sin(2*Math.PI*i/n),y-r*Math.cos(2*Math.PI*i/n)]));
+    // Cache unit-ring vertices; joints reuse the same few polygon sizes.
+    let vertices=rings.get(n);
+    if(!vertices){vertices=Array.from({length:n},(_,i)=>[Math.sin(2*Math.PI*i/n),-Math.cos(2*Math.PI*i/n)]);rings.set(n,vertices);}
+    ctx.fillStyle=color;ctx.beginPath();
+    for(const [a,b] of vertices)ctx.lineTo(x+r*a,y+r*b);
+    ctx.closePath();ctx.fill();
   }
   const simpleSelected=GoalAtlasStadium.controls(canvas);
-  let simple=false, currentClub=null, ground=null, dirty=true;
+  let simple=false, reducedActors=false, currentClub=null, ground=null, dirty=true;
+  let options=[];
   function stands() {
     const deck=project([0,0,16])[1];
     GoalAtlasStadium.backdrop({ctx,w,h,deck,unit,rect,poly,line,ring},ground,simple);
@@ -70,11 +79,9 @@ function penaltyView(canvas) {
     rect("#fffce1",x-near*.095,y,near*.19,near*.027);
   }
   function resize(nextLayout=layout) {
-    layout=nextLayout;cameraX=layout.origin.x*.55;cameraZ=layout.origin.z;
+    layout=nextLayout;options=M.passOptions(layout);cameraX=layout.origin.x*.55;cameraZ=layout.origin.z;
     w=canvas.clientWidth; h=canvas.clientHeight;
-    ratio=Math.min(2,devicePixelRatio);
-    canvas.width=w*ratio; canvas.height=h*ratio;
-    ctx.setTransform(ratio,0,0,ratio,0,0);
+    setResolution(reducedResolution);
     mid=w/2; base=h*.456; unit=Math.min(w*.103,h*.087);
     near=Math.min(h*.155,w*.29);
     if(layout.kind==="open"){cameraX=0;near=Math.min(near,w*.080);unit=Math.min(unit,near*.57);}
@@ -82,6 +89,14 @@ function penaltyView(canvas) {
     eye=(h*.685-base)/(near-unit);
     horizon=base-eye*unit;
     dirty=true;
+  }
+  function setResolution(reduced) {
+    reducedResolution=reduced;
+    const next=Math.min(reduced?1:2,devicePixelRatio);
+    if(ratio===next && canvas.width===Math.floor(w*next) && canvas.height===Math.floor(h*next))return;
+    ratio=next;canvas.width=w*ratio;canvas.height=h*ratio;
+    mainCtx.setTransform(ratio,0,0,ratio,0,0);
+    dirty=true;supportCache=null;
   }
   function prepareScenery(club) {
     if(currentClub!==club){
@@ -98,6 +113,7 @@ function penaltyView(canvas) {
     ctx.restore();
     scenery.width=canvas.width; scenery.height=canvas.height;
     scenery.getContext("2d").drawImage(canvas,0,0);
+    supportCache=null;
   }
   function shadow(x,z,r) {
     const [a,b]=project([x,0,z]),s=scale(z)*r;
@@ -110,7 +126,7 @@ function penaltyView(canvas) {
     r*=scale(a[2]); t*=scale(b[2]);
     const p=f=>[x+nx*r*f,y+ny*r*f], q=f=>[u+nx*t*f,v+ny*t*f];
     poly(color,p(-1),p(1),q(1),q(-1));
-    if(simple)return;
+    if(simple||reducedActors)return;
     poly("#04172a55",p(-1),p(-.36),q(.26),q(-1));
     poly("#fff4d329",p(.3),p(1),q(1));
   }
@@ -124,7 +140,7 @@ function penaltyView(canvas) {
   function head(center,front,tilt,turn=0) {
     const r=scale(center[2])*.119;
     ctx.save();
-    if(simple){
+    if(simple||reducedActors){
       ring(front?skin:"#251e29",...project(center),r*1.12,8);
       ctx.restore();
       return;
@@ -173,7 +189,7 @@ function penaltyView(canvas) {
     poly("#774436",[-.061,-.56],[-.056,-.68],[.056,-.68],[0,-.565]);
     poly(kit.primary,[-.19,.02],[-.17,-.16],[-.235,-.48],[-.202,-.535],
       [-.077,-.58],[.077,-.58],[.202,-.535],[.235,-.48],[.17,-.16],[.19,.02]);
-    if(!simple){
+    if(!simple&&!reducedActors){
       poly("#06152650",[-.235,-.48],[-.14,-.39],[-.09,-.09],[.09,.02],[-.19,.02],[-.17,-.16]);
       poly("#fff9d82e",[.20,-.52],[.228,-.46],[.17,-.16],[.19,.02],[.13,-.05]);
       poly("#08162933",[-.18,-.045],[.07,-.077],[.19,.02],[-.19,.02]);
@@ -334,17 +350,8 @@ function penaltyView(canvas) {
     limb(pos(0,hip-.075),pos(0,hip+.04),.204,.18,kit.secondary);
     shirt(pos(0,hip),pos(.022*step,hip+.57,front?-.07:.05),kit,number,front);
   }
-  function render(state) {
-    const {club,target,run,shot,flight,now,plan,approach,walk,walkBlend,heading=0,defender,opponent,passMode=false,passIndex=0,incomingBall,ballOrigin=layout.origin}=state;
-    prepareScenery(club);
-    ctx.drawImage(scenery,0,0,w,h);
-    const keeperTime=shot?(shot.kind==="pass"?(shot.follow?flight-shot.passDuration-shot.settle:-.2):flight):run*M.runTime-M.runTime;
-    goalie(plan,keeperTime,run===0?.12*Math.sin(now*3):0);
-    const ball=shot?M.ball(shot,flight):incomingBall||{x:ballOrigin.x,y:.11,z:ballOrigin.z};
-    shadow(ball.x,ball.z,.145);
-    if(layout.kind==="open"){
+  function supporters({club,shot,flight,now,defender,opponent,passMode,passIndex,incomingBall,ballOrigin}) {
       if(defender)fieldPlayer(defender,opponent||{primary:"#a6afb7",secondary:"#252321"},"4",now,"defender");
-      const options=M.passOptions(layout);
       options.forEach((option,i)=>{
         const chosen=shot?.optionId===option.id, progress=chosen?M.clamp(flight/Math.max(.01,shot.runnerDuration||shot.passDuration),0,1):0;
         const pos={x:option.position.x+(option.target.x-option.position.x)*progress,z:option.position.z+(option.target.z-option.position.z)*progress};
@@ -370,7 +377,52 @@ function penaltyView(canvas) {
           ctx.fillStyle=selected?"#16221d":"#fff7dd";ctx.fillText(label,tx,ty-4);
         }
       });
+  }
+  // Supporting players do not move while the user is executing a shot.
+  // On a slow device keep their last idle pose in a tight transparent layer;
+  // the striker, keeper and ball still redraw their real animation every frame.
+  function renderSupporters(state) {
+    if(!reducedActors||state.run<=0||state.passMode||state.shot?.kind==="pass"||state.shot?.result==="Tackled"){
+      supportCache=null;supporters(state);return;
     }
+    const labels=!state.shot&&!state.incomingBall;
+    const key=[labels,simple,state.club.name,state.defender?.x,state.defender?.z].join("|");
+    if(!supportCache||supportCache.key!==key){
+      const positions=options.map(o=>({x:o.position.x-.19,z:o.position.z-.32}));
+      if(state.defender)positions.push(state.defender);
+      if(!positions.length)return;
+      const corners=[];
+      for(const {x,z} of positions)for(const ox of [-1.25,1.25])for(const oz of [-.7,.7])for(const y of [0,2.4])corners.push(project([x+ox,y,z+oz]));
+      const left=Math.max(0,Math.floor(Math.min(...corners.map(p=>p[0]))-26));
+      const top=Math.max(0,Math.floor(Math.min(...corners.map(p=>p[1]))-26));
+      const right=Math.min(w,Math.ceil(Math.max(...corners.map(p=>p[0]))+26));
+      const bottom=Math.min(h,Math.ceil(Math.max(...corners.map(p=>p[1]))+26));
+      const width=right-left,height=bottom-top;
+      if(width<=0||height<=0)return;
+      supportLayer.width=Math.ceil(width*ratio);supportLayer.height=Math.ceil(height*ratio);
+      ctx=supportLayer.getContext("2d");
+      ctx.setTransform(ratio,0,0,ratio,-left*ratio,-top*ratio);
+      ctx.lineJoin="round";
+      try{supporters(state);}finally{ctx=mainCtx;}
+      supportCache={key,left,top,width:supportLayer.width/ratio,height:supportLayer.height/ratio};
+    }
+    const {left,top,width,height}=supportCache;
+    ctx.drawImage(supportLayer,left,top,width,height);
+  }
+  function render(state) {
+    const {club,target,run,shot,flight,now,plan,approach,walk,walkBlend,heading=0,defender,opponent,passMode=false,passIndex=0,incomingBall,ballOrigin=layout.origin}=state;
+    // Change pixel density outside the action, not at impact or during flight.
+    if(state.adjustResolution&&state.reducedActors&&!reducedResolution)setResolution(true);
+    prepareScenery(club);
+    reducedActors=Boolean(state.reducedActors);
+    const detail=simple||reducedActors?"reduced":"full";
+    if(canvas.dataset&&canvas.dataset.actorDetail!==detail)canvas.dataset.actorDetail=detail;
+    ctx.drawImage(scenery,0,0,w,h);
+    const keeperTime=shot?(shot.kind==="pass"?(shot.follow?flight-shot.passDuration-shot.settle:-.2):flight):run*M.runTime-M.runTime;
+    goalie(plan,keeperTime,run===0?.12*Math.sin(now*3):0);
+    const ball=shot?M.ball(shot,flight):incomingBall||{x:ballOrigin.x,y:.11,z:ballOrigin.z};
+    shadow(ball.x,ball.z,.145);
+    if(layout.kind==="open")renderSupporters(state);
     striker(club,run,flight,approach,walk,walkBlend,ballOrigin,heading,layout.kind==="open",state.trap||0,passMode);
     if(!shot&&!passMode&&!incomingBall){
       const [x,y]=project([target.x,target.y,11]);

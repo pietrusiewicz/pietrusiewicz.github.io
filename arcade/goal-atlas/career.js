@@ -101,7 +101,7 @@
   function renderTravel(match){
     const l=league(),map=$("travel-overlay"),canvas=$("travel-map"),title=$("travel-title"),type=$("travel-type"),note=$("travel-note"),detail=$("travel-detail");
     const latvia=l.countryCode==="LV",poland=l.countryCode==="PL",regional=poland&&l.id.startsWith("pl-wm-");
-    if(mapLeague!==l.id){mapLeague=l.id;regionZoom=false;}
+    if(mapLeague!==l.id){mapLeague=l.id;regionZoom=regional;}
     const zoom=regional&&regionZoom, box=zoom?POLAND_MAP.regionBox:[0,0,640,390], scale=box[2]/640;
     $("region-view").hidden=!regional;$("region-view").textContent=zoom?"Full Poland":"Regional zoom";
     $("region-view").setAttribute("aria-pressed",String(zoom));
