@@ -10,14 +10,14 @@
  const panel=document.createElement('div');panel.id='rr-custom-panel'
  panel.innerHTML=`
  <div class="rr-custom-map-wrap">
-   <div class="rr-custom-caption"><span>WYCINEK OSM</span><span>N ↑</span></div>
-   <svg id="rr-custom-map" viewBox="0 0 360 420" role="img" aria-labelledby="rr-custom-map-title">
+   <div class="rr-custom-caption"><span>WYCINEK OSM</span><div class="rr-zoom"><button id="rr-zoom-out" type="button" aria-label="Oddal">−</button><button id="rr-zoom-reset" type="button" aria-label="Przywróć cały obszar">100%</button><button id="rr-zoom-in" type="button" aria-label="Przybliż">+</button></div><span>N ↑</span></div>
+   <svg id="rr-custom-map" tabindex="0" aria-describedby="rr-pan-help" viewBox="0 0 360 420" role="img" aria-labelledby="rr-custom-map-title">
      <title id="rr-custom-map-title">Rzeczywista sieć dróg OSM. Kliknij punkt startu i mety, albo wybierz z list.</title>
      <g id="rr-custom-roads"></g><g id="rr-custom-nodes"></g>
      <path id="rr-custom-line" fill="none" stroke="#d9bd87" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
      <g id="rr-custom-markers"></g><g id="rr-custom-scale"></g>
    </svg>
-   <p>Szare linie: rzeczywiste odcinki dróg z wycinka OSM. Kliknięcia przypinają się do najbliższego węzła drogowego. Zielone punkty wskazują możliwe mety.</p><p id="rr-custom-available" aria-live="polite"></p>
+   <p id="rr-pan-help">Powiększ kółkiem, gestem lub +/−. Przeciągnij mapę lub użyj strzałek. 0 przywraca widok. Kliknij start, potem zieloną metę.</p><p id="rr-custom-available" aria-live="polite"></p>
  </div>
  <div class="rr-custom-controls">
    <label for="rr-area">Obszar pilotażowy</label><select id="rr-area"><option value="goldap">Gołdap · 1,3 × 1,8 km</option><option value="wegorzewo">Węgorzewo · 1,4 × 1,8 km</option></select>
@@ -58,6 +58,8 @@
  }
  for(const [id,p] of pts)nodeGroup.append(elem('circle',{cx:p[0],cy:p[1],r:1.35,fill:'#aab8a7','data-node':id}))
  const sb=$('rr-custom-scale');sb.append(elem('path',{d:'M14 400v-5h'+(250*scale).toFixed(2)+'v5',stroke:'#aab8a7',fill:'none'}),elem('text',{x:14,y:412,fill:'#aab8a7','font-size':9},'250 m'))
+ $('rr-custom-map').dataset.scale=scale
+ resetView()
  const candidates=[...nodes.values()].sort((a,b)=>(names.get(a[0])||'').localeCompare(names.get(b[0])||'','pl')||a[3]-b[3]||a[2]-b[2])
  for(const n of candidates){
   const option=document.createElement('option');option.value=String(n[0])
@@ -103,6 +105,7 @@
   scanEnds()
   startSelect.value=start||'';finishSelect.value=finish||''
   markerGroup.replaceChildren();showPoint(start,'START','#b6d59f');showPoint(finish,'META','#d9bd87')
+  layoutMarkers($('rr-custom-map'))
   $('rr-custom-line').setAttribute('d','');$('rr-custom-drive').disabled=true;planned=null
   if(!start){status('Kliknij drogę, aby wyznaczyć start.');return}
   if(!finish){status('Start wybrany. Kliknij inny punkt drogi, aby wyznaczyć metę.');return}
@@ -120,9 +123,7 @@
  $('rr-set-start').onclick=()=>setPhase('start');$('rr-set-finish').onclick=()=>setPhase('finish')
  startSelect.onchange=()=>{if(startSelect.value)choose(Number(startSelect.value),'start');else{start=finish=null;setPhase('start');refresh()}}
  finishSelect.onchange=()=>{if(finishSelect.value)choose(Number(finishSelect.value),'finish');else{finish=null;refresh()}}
- $('rr-custom-map').addEventListener('click',e=>{
-  const svg=$('rr-custom-map'),p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY
-  const c=p.matrixTransform(svg.getScreenCTM().inverse())
+ const resetView=mapViewport($('rr-custom-map'),c=>{
   let nearest=null,d=Infinity
   for(const [id,[x,y]] of pts){const ds=Math.hypot(c.x-x,c.y-y);if(ds<d){nearest=id;d=ds}}
   // Don't select an arbitrary distant point when clicking in blank space.

@@ -10,18 +10,18 @@ function resize(){
 }
 resize()
 addEventListener('resize',resize)
-scene.background=new T.Color(0x98c8e3)
+scene.background=new T.Color(0x8bc4e7)
 scene.fog=new T.FogExp2(0xe0e7dc,.0056)
-scene.add(new T.HemisphereLight(0xfffaff,0xb7c5df,1.74))
-const sun=new T.DirectionalLight(0xffebbc,2.1)
+scene.add(new T.HemisphereLight(0xfffaff,0xc3d1e6,1.97))
+const sun=new T.DirectionalLight(0xfff0d7,1.77)
 sun.position.set(-5,9,3)
 scene.add(sun)
 
 // Local tangent plane, north along -Z. Extend the road beyond both gates.
-const [,,lon,lat]=route.points[0]
-const points=route.points.map(([,,x,y])=>new V((x-lon)*111195*Math.cos(lat*Math.PI/180),0,(lat-y)*111195))
+const [,,lon,lat]=freeGraph?freeGraph.nodes[0]:route.points[0]
+const points=(freeGraph?freeGraph.nodes.slice(0,2):route.points).map(([,,x,y])=>new V((x-lon)*111195*Math.cos(lat*Math.PI/180),0,(lat-y)*111195))
 const curve=new T.CatmullRomCurve3(points)
-const crossCountry=route===northRoute
+const crossCountry=!freeGraph&&route===northRoute
 const inland=route.custom||crossCountry
 curve.arcLengthDivisions=crossCountry?60000:4000
 const lengthM=curve.getLength()
@@ -64,9 +64,9 @@ function texture(base,n,palette){
   map.anisotropy=4
   return map
 }
-const asphalt=texture('#55585a',78000,['#19253535','#eeeeff20','#171d3022'])
-const grass=texture('#82964e',38000,['#38762e45','#cde46566'])
-const gravel=texture('#b99b71',41000,['#745b4244','#ffedb958'])
+const asphalt=texture('#505660',78000,['#19253514','#eeeeff0c','#171d300f'])
+const grass=texture('#7c9f55',38000,['#38762e1e','#cde46522'])
+const gravel=texture('#b99b71',41000,['#745b4220','#ffedb926'])
 function mesh(geo,options,parent=scene){
   const m=new T.Mesh(geo,new T.MeshLambertMaterial(options))
   parent.add(m);return m
@@ -105,6 +105,7 @@ function ribbon(a,b,y,color,map,period=8,dashed=false,top=y){
 }
 const railLimit=4.32
 const railX=railLimit+1.08
+if(!freeGraph){
 const soil=texture('#917853',27000,['#493f2a66','#cfad7340'])
 ribbon(-6.1,6.1,-.03,0xffffff,soil,5)
 ribbon(-5.4,5.4,-.014,0xffffff,gravel)
@@ -123,6 +124,7 @@ for(const side of [-1,1]){
 }
 for(const x of [-4.16,4.16])ribbon(x-.07,x+.07,.012,0xfff9df)
 ribbon(-.08,.08,.013,0xfff9df,null,8,true)
+}
 // The road runs north to south. A wide normal-offset ribbon can fold when
 // its width exceeds a bend radius. Keep the shoreline tied to the route,
 // but extend terrain to a fixed world-X boundary instead of rotating its far edge.
@@ -143,7 +145,7 @@ function terrainStrip(farX,y,color,map){
 }
 const worldWest=Math.min(...samples.map(v=>v.p.x))-180
 const worldEast=Math.max(...samples.map(v=>v.p.x))+180
-if(crossCountry){
+if(crossCountry||freeGraph){
   // Built below, after the land cover index.
 }else if(inland){
   // Arbitrary orientations use a single flat terrain plane, not the narrow
@@ -178,7 +180,7 @@ function put(type,p,x,y,z,color,yaw=0){
 }
 function tree(s,x,h){
   const {at}=frame(s)
-  if(crossCountry&&blockedByHouse(at(x),h*.18))return
+  if(crossCountry&&blockedByHouse(at(x),h*.36))return
   if(x>0&&x<17&&signs.some(a=>s>=a.distance-55&&s<=a.distance+8))return
   if(inland&&nearOtherRoad(at(x),s,7))return
   if(!crossCountry)put('disk',at(x+1,-.044),h*.29,1,h*.22,0x558541)
@@ -186,9 +188,9 @@ function tree(s,x,h){
   put('box',at(x,h*.22),.29,h*.52,.29,birch?0xe2d6bb:0x614539)
   if(birch)for(let k=1;k<=3;k++)put('box',at(x,h*.09*k),.30,.09,.30,0x595745)
   if(!birch&&random()<.76){
-    for(let i=0;i<3;i++)put('pine',at(x,h*(.42+.2*i)),h*(.25-i*.049),h*.49,h*(.25-i*.049),[0x15564a,0x21775a,0x379060][i])
+    for(let i=0;i<3;i++)put('pine',at(x,h*(.42+.2*i)),h*(.25-i*.049),h*.49,h*(.25-i*.049),[0x285e4a,0x398259,0x67a15b][i])
   }else{
-    for(let i=-1;i<=1;i++)put('ball',at(x+i*h*.13,h*(i?.56:.77)),h*.22,h*.29,h*.23,[0x579039,0x91b649,0x70aa38][i+1],random()*3)
+    for(let i=-1;i<=1;i++)put('ball',at(x+i*h*.135,h*(i<0?.54:i?.62:.78)),h*.22,h*.29,h*.23,[0x407541,0x93b94e,0x619c46][i+1],random()*3)
   }
 }
 const cells=new Map()
@@ -259,7 +261,8 @@ if(crossCountry){
   }
 }
 const buildings=crossCountry?buildHouses():[]
-const signs=generateSigns()
+const signs=freeGraph?[]:generateSigns()
+if(!freeGraph){
 for(let s=-22;s<lengthM+65;s+=(crossCountry?6:3)+random()*6){
   section=Math.floor(s/256)
   const {at,yaw}=frame(s)
@@ -282,6 +285,21 @@ for(let s=-22;s<lengthM+65;s+=(crossCountry?6:3)+random()*6){
     if(inland&&nearOtherRoad(at(x),s,5))continue
     for(let k=0;k<3;k++)put('pine',at(x+k*.21,.1),.16,.22+random()*.32,.18,k%2?0xc1ba62:0x739449)
     if(i===1)put('ball',at(x,.09),.56,.42,.49,0x597c38)
+  }
+}
+// Sparse garden boundaries only on settled verges close to mapped buildings.
+if(crossCountry)for(let s=10;s<lengthM-10;s+=4){
+  section=Math.floor(s/256)
+  for(const side of [-1,1]){
+    if(landscape(s,side)!=='residential'||s%32===2)continue
+    const {at,yaw}=frame(s),x=side*8.6,p=at(x)
+    if(!blockedByHouse(p,22)||blockedByHouse(p,2.4)||nearOtherRoad(p,s,9))continue
+    if(signs.some(a=>Math.abs(a.distance-s)<7))continue
+    const ends=[frame(s-2).at(x),frame(s+2).at(x)]
+    if(ends.some(q=>Math.abs(q.y-p.y)>.24||q.distanceTo(p)>2.25))continue
+    put('box',at(x,.36),.17,1.32,.17,0x87573a,yaw)
+    for(const y of [.35,.78])put('box',at(x,y),.11,.16,4,0xb88454,yaw)
+    if(!blockedByHouse(at(x+side),2.5))put('box',at(x+side,.31),1,1.27,3.98,0x56813c,yaw)
   }
 }
 for(let s=35;!crossCountry&&s<lengthM;s+=118){
@@ -372,3 +390,4 @@ for(const {type,center,items} of batches.values()){
   clusters.push({batch,center,extent:type==='disk'?340:660})
 }
 batches.clear()
+}
