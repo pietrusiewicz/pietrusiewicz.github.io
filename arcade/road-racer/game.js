@@ -127,7 +127,6 @@ function requestRouteChange(id,from,to){
  location.assign(url.href);return true
 }
 selector.onchange=()=>{if(!requestRouteChange(selector.value))selector.value=route.id}
-$('#route-city').textContent='Mazury · '+route.city
 $('#mini-title').textContent='Trasa przejazdu ul. '+route.name
 syncSound()
 function clock(n){return Math.floor(Math.round(n*100)/6000)+':'+((Math.round(n*100)%6000)/100).toFixed(2).padStart(5,'0')}
@@ -172,21 +171,46 @@ function transmission(dt){
   rpm=approach(rpm,Math.min(7400,target),shiftTime?21:13,dt)
   const torque=1-.23*((rpm-4350)/3700)**2
   const drag=.32+.0022*v*v+(1-gas)*(.4+rpm/5100)
-  return load*thrust[gear-1]*torque-drag-brake*14.8
+  const powerFactor=1-.4*Math.max(0,90-condition)/90
+  return load*thrust[gear-1]*torque*powerFactor-drag-brake*14.8
 }
 const canvas=renderer.domElement
 let mouseMode=false, lastX=null, wheel=0, pedals=0, idle=0
 function releaseMouse(){
   lastX=null;wheel=pedals=idle=0
 }
-function chooseMouse(enabled){
-  mouseMode=enabled
-  $('#mouse').setAttribute('aria-pressed',String(enabled))
-  $('#keyboard').setAttribute('aria-pressed',String(!enabled))
-  menu(state)
+function showPanel(id){
+  document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id)
+  document.querySelectorAll('.pages button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='tab-'+id)))
+  $(id==='settings'?'#settings-controls':'#quick-controls').append($('#controls'))
+  $('aside').scrollTop=0
+  previous=''
 }
-$('#mouse').onclick=()=>chooseMouse(true)
-$('#keyboard').onclick=()=>chooseMouse(false)
+document.querySelectorAll('.pages button,[data-show]').forEach(b=>{
+  b.onclick=()=>showPanel(b.dataset.show||b.getAttribute('aria-controls'))
+})
+const modes={
+  keyboard:['Klawiatura','W i S sterują gazem i hamulcem. Skręcaj A i D lub użyj strzałek. Esc włącza pauzę.'],
+  mouse:['Mysz','Przesuwaj mysz w lewo i prawo. Zatrzymaj ruch, by wyprostować koła. LPM lub W dodaje gazu, PPM lub S hamuje. Esc włącza pauzę.'],
+  'touch-mode':['Dotyk','Przytrzymaj ▲, aby dodać gazu, lub ▼, aby hamować. Skręcaj strzałkami po lewej. Przycisk Ⅱ włącza pauzę.']
+}
+function setControls(id){
+  mouseMode=id==='mouse'
+  document.body.classList.toggle('touch-enabled',id==='touch-mode')
+  for(const key in modes)$('#'+key).setAttribute('aria-pressed',String(key===id))
+  $('#input-label').textContent=modes[id][0]+' →'
+  $('#help').textContent=modes[id][1]
+}
+for(const id in modes)$('#'+id).onclick=()=>{
+  setControls(id)
+  try{localStorage.setItem('rr-controls',id)}catch{}
+}
+let controls=matchMedia('(pointer:coarse)').matches?'touch-mode':'keyboard'
+try{
+  const saved=localStorage.getItem('rr-controls')
+  if(Object.hasOwn(modes,saved))controls=saved
+}catch{}
+setControls(controls)
 const drivingMouse=()=>mouseMode&&state==='drive'
 canvas.addEventListener('pointermove',e=>{
   if(!drivingMouse()||e.pointerType!=='mouse')return
@@ -225,17 +249,37 @@ function menu(mode){
   window.ArcadeXP?.refresh?.()
   $('#reset').hidden=mode!=='pause'
   $('#go').textContent=mode==='pause'?'Wznów ▶':mode==='finish'?'Jeszcze raz ▶':'Start ▶'
-  $('p').innerHTML=(mode==='finish'?'<b>Meta · '+clock(t)+'</b>':mode==='pause'?'Pauza · '+clock(t):route.name+' · '+(lengthM/1000).toFixed(2).replace('.',',')+' km')+
-    (mouseMode?'<br>Ruszaj myszą w lewo lub prawo. Zatrzymaj, by wyprostować.<br>Gaz · LPM lub W &nbsp; Hamulec · PPM lub S &nbsp; Esc · pauza':
-    '<br>W / S &nbsp; gaz i hamulec &nbsp; · &nbsp; A / D &nbsp; skręt<br>Strzałki lub dotyk &nbsp; · &nbsp; Esc &nbsp; pauza')
-  $('#record').textContent=best?'Rekord lokalny · '+clock(best):'Przejedź od bramki do bramki'
+  if(mode==='drive')document.body.append(canvas)
+  else{
+    $('#preview').append(canvas)
+    showPanel('garage')
+  }
+  $('#heading').textContent=mode==='finish'?'Meta · '+clock(t):mode==='pause'?'Pauza · '+clock(t):route.city
+  $('#route-city').textContent=route.custom?'Mazury · Własny odcinek':mode==='menu'?'Mazury · Odcinek '+String(routes.indexOf(route)+1).padStart(2,'0'):'Mazury · '+route.city
+  $('#road').textContent=route.name
+  $('#km').textContent=(lengthM/1000).toFixed(2).replace('.',',')+' km'
+  $('#service').textContent='Stan '+condition+'%'
+  $('#record').textContent=best?'Rekord '+clock(best):'Pierwsza próba'
   const goal={gizycko:50,goldap:42,olecko:28}[route.id]
   $('#xp-goal').textContent=route.custom?'Trasa własna · rekord lokalny, bez XP':(best?best<=goal?'Trasa: 10/10 XP':'Trasa: 5/10 XP':'Trasa: 0/10 XP')+' · cel czasu: '+clock(goal)
 }
+// A latched contact is cleared only once the car has left the rail.
+let condition=100,contact=0
+function hitRail(side){
+  const lateral=Math.abs(v*Math.sin(angle))
+  if(contact!==side&&v>10&&lateral>2.5){
+    const severity=(lateral-2.5)*v/10
+    condition=Math.max(0,condition-Math.round(severity*1.35))
+    v*=1-Math.min(.45,severity*.018)
+  }
+  contact=side
+  x=side*railLimit
+  angle=0
+}
 let countdown=0
 function start(){
-  if(state!=='pause'){countdown=3;s=v=x=angle=steer=t=0;gear=1;rpm=900;gas=brake=load=shiftTime=blip=0}
-  $('#race-best').textContent='Rekord '+(best?clock(best):'—')
+  if(state!=='pause'){condition=100;contact=0;countdown=3;s=v=x=angle=steer=t=0;gear=1;rpm=900;gas=brake=load=shiftTime=blip=0}
+  $('#race-best').textContent='Rekord '+(best?clock(best):'brak')
   last=performance.now();menu('drive');engine.unlock().then(syncSound)
 }
 $('#go').onclick=start
@@ -269,9 +313,8 @@ function step(dt){
     if(dt<=0)return
   }
   t+=dt
-  const off=Math.abs(x)>3.85
   const accel=transmission(dt)
-  v=T.MathUtils.clamp(v+(accel-(off?1.45*v:0))*dt,0,46)
+  v=T.MathUtils.clamp(v+accel*dt,0,46)
   if(!v&&!s)return
   const input=steering(dt)
   const reversing=input*steer<0
@@ -286,7 +329,8 @@ function step(dt){
   const metric=T.MathUtils.clamp(1+x*curvature,.7,1.3)
   const ds=v*Math.cos(angle)*dt/metric
   x+=v*Math.sin(angle)*dt
-  if(Math.abs(x)>4.32){x=Math.sign(x)*4.32;angle=0}
+  if(Math.abs(x)>railLimit)hitRail(Math.sign(x))
+  else if(Math.abs(x)<railLimit-.35)contact=0
   s+=ds
   if(s>=lengthM){
     s=lengthM
@@ -307,8 +351,8 @@ function draw(){
   const intro=state==='menu'
   if(intro){
     chaseOffset=null
-    camera.position.copy(at(-3.8,2.45)).addScaledVector(f,-7.25)
-    camera.lookAt(at(-2.2,1.08))
+    camera.position.copy(at(-3.65,2.25)).addScaledVector(f,-7.25)
+    camera.lookAt(at(-.5,1.10))
   }else{
     // Third-person chase: follow the road's curved frame, damping only lateral
     // motion so the camera never lags far behind the car at high speed.
@@ -324,6 +368,8 @@ function draw(){
   $('#rpm').textContent=Math.round(rpm/50)*50
   $('#rpm-needle').setAttribute('transform','rotate('+(-135+270*T.MathUtils.clamp(rpm,0,8000)/8000).toFixed(2)+' 60 54)')
   $('#tachometer').setAttribute('aria-valuenow',Math.round(rpm))
+  $('#health').textContent='Auto '+condition+'%'
+  $('#health').classList.toggle('damaged',condition<90)
   $('#speed').textContent=Math.round(v*3.6)
   const signal=countdown>0?String(Math.ceil(countdown)):t<.75?'START':''
   const banner=$('#countdown')
@@ -334,7 +380,16 @@ function draw(){
   $('#time').textContent=clock(t)
   $('progress').value=s/lengthM
   $('#distance').textContent=Math.abs(x)>3.85?'Pobocze':Math.ceil(lengthM-s)+' m do mety'
-  renderer.render(scene,camera)
+  if(state==='drive'){
+    // The grid is static during countdown. Keep the DOM clock and audio live.
+    if(countdown<=0||previous!=='drive')renderer.render(scene,camera)
+  }
+  else{
+    // Compose for the garage card, independent of the device orientation.
+    const view=camera.clone()
+    view.aspect=1.75;view.fov=55;view.updateProjectionMatrix()
+    renderer.render(scene,view)
+  }
 }
 let last=performance.now(), previous=''
 function tick(now){

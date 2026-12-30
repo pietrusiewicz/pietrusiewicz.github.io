@@ -40,8 +40,8 @@
   `
   document.body.append(article)
   const open=document.createElement('button')
-  open.id='route-map-open';open.type='button';open.textContent='Mapa tras';open.setAttribute('aria-haspopup','dialog')
-  selector.after(open)
+  open.id='route-map-open';open.type='button';open.textContent='Otwórz mapę →';open.setAttribute('aria-haspopup','dialog')
+  document.getElementById('planner').append(open)
   const cityMap=article.querySelector('#route-city-map'), preview=article.querySelector('#route-map-preview')
   const lookup=id=>article.querySelector('#'+id)
   const markers=new Map()

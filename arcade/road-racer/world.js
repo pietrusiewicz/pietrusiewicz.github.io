@@ -6,12 +6,12 @@ function resize(){
   camera.fov=camera.aspect<1?75:61
   camera.updateProjectionMatrix()
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))
-  renderer.setSize(innerWidth,innerHeight)
+  renderer.setSize(innerWidth,innerHeight,false)
 }
 resize()
 addEventListener('resize',resize)
-scene.background=new T.Color(0x86cef6)
-scene.fog=new T.FogExp2(0xc7e6f4,.0055)
+scene.background=new T.Color(0x85bee3)
+scene.fog=new T.FogExp2(0xd3e5e3,.005)
 scene.add(new T.HemisphereLight(0xfffaff,0xb7c5df,1.74))
 const sun=new T.DirectionalLight(0xffebbc,2.1)
 sun.position.set(-5,9,3)
@@ -40,24 +40,31 @@ function texture(base,n,palette){
     g.fillStyle=palette[i%palette.length]
     g.fillRect(random()*512,random()*512,1+random()*3,1+random()*4)
   }
+  // Multi-scale painted patches break up the fine-grained aggregate.
+  for(let i=0;i<420;i++){
+    g.fillStyle=palette[i%palette.length]
+    g.globalAlpha=.16
+    g.fillRect(random()*512,random()*512,4+random()*25,10+random()*59)
+  }
+  g.globalAlpha=1
   const map=new T.CanvasTexture(c)
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
   return map
 }
-const asphalt=texture('#505665',78000,['#19253535','#eeeeff20','#171d3022'])
-const grass=texture('#86b753',38000,['#38762e45','#cde46566'])
-const gravel=texture('#c9aa76',41000,['#745b4244','#ffedb958'])
+const asphalt=texture('#55585a',78000,['#19253535','#eeeeff20','#171d3022'])
+const grass=texture('#84a554',38000,['#38762e45','#cde46566'])
+const gravel=texture('#b99b71',41000,['#745b4244','#ffedb958'])
 function mesh(geo,options,parent=scene){
   const m=new T.Mesh(geo,new T.MeshLambertMaterial(options))
   parent.add(m);return m
 }
 const samples=Array.from({length:Math.ceil(lengthM)+131},(_,i)=>frame(i-40))
-function ribbon(a,b,y,color,map,period=8,dashed=false){
+function ribbon(a,b,y,color,map,period=8,dashed=false,top=y){
   const pos=[],uv=[],idx=[]
   samples.forEach(({at},i)=>{
-    pos.push(...at(a,y).toArray(),...at(b,y).toArray())
+    pos.push(...at(a,y).toArray(),...at(b,top).toArray())
     uv.push(0,i/period,(b-a)/period,i/period)
     const k=2*i
     if(i && (!dashed || i%10<4)) idx.push(k-2,k-1,k,k,k-1,k+1)
@@ -68,8 +75,24 @@ function ribbon(a,b,y,color,map,period=8,dashed=false){
   g.setIndex(idx);g.computeVertexNormals()
   mesh(g,{color,map:map||null,side:T.DoubleSide})
 }
+const railLimit=4.32
+const railX=railLimit+1.08
+const soil=texture('#917853',27000,['#493f2a66','#cfad7340'])
+ribbon(-6.1,6.1,-.03,0xffffff,soil,5)
 ribbon(-5.4,5.4,-.014,0xffffff,gravel)
 ribbon(-4.45,4.45,0,0xffffff,asphalt)
+for(const side of [-1,1]){
+  const edge=side*railX
+  ribbon(edge,edge,.29,0x59666b,null,8,false,.55)
+  ribbon(edge,edge+side*.16,.55,0xd3d5cb)
+  ribbon(edge,edge-side*.025,.39,0xa9b3b0,null,8,false,.46)
+  ribbon(side*4.29,side*4.45,.005,0xb7af9a,asphalt)
+  ribbon(side*4.51,side*4.68,-.009,0xffe6c6,gravel,4)
+  for(const lane of [1.25,3.05]){
+    const x=side*lane
+    ribbon(x-.18,x+.18,.003,0xe9e9ea,asphalt,8)
+  }
+}
 for(const x of [-4.16,4.16])ribbon(x-.07,x+.07,.012,0xfff9df)
 ribbon(-.08,.08,.013,0xfff9df,null,8,true)
 // The road runs north to south. A wide normal-offset ribbon can fold when
@@ -102,7 +125,7 @@ if(route.custom){
   base.rotation.x=-Math.PI/2;base.position.set((worldWest+worldEast)/2,-.06,(minZ+maxZ)/2)
 }else{
   terrainStrip(worldEast,-.06,0xffffff,grass)
-  terrainStrip(worldWest,-.12,0x33a7be,null)
+  terrainStrip(worldWest,-.12,0xffffff,texture('#318ba0',20000,['#9bdada44','#29697728']))
   ribbon(14.15,15.1,-.052,0xf5d694)
 }
 
@@ -120,11 +143,13 @@ function tree(s,x,h){
   const {at}=frame(s)
   if(route.custom&&nearOtherRoad(at(x),s,7))return
   put('disk',at(x+1,-.044),h*.29,1,h*.22,0x558541)
-  put('box',at(x,h*.22),.36,h*.5,.36,0x614539)
-  if(random()<.53){
+  const birch=random()<.38
+  put('box',at(x,h*.22),.29,h*.52,.29,birch?0xe2d6bb:0x614539)
+  if(birch)for(let k=1;k<=3;k++)put('box',at(x,h*.09*k),.30,.09,.30,0x595745)
+  if(!birch&&random()<.76){
     for(let i=0;i<3;i++)put('pine',at(x,h*(.42+.2*i)),h*(.25-i*.049),h*.49,h*(.25-i*.049),[0x15564a,0x21775a,0x379060][i])
   }else{
-    for(let i=-1;i<=1;i++)put('ball',at(x+i*h*.13,h*(i?.56:.77)),h*.22,h*.29,h*.23,[0x579039,0x91bf39,0x70aa38][i+1],random()*3)
+    for(let i=-1;i<=1;i++)put('ball',at(x+i*h*.13,h*(i?.56:.77)),h*.22,h*.29,h*.23,[0x579039,0x91b649,0x70aa38][i+1],random()*3)
   }
 }
 function nearOtherRoad(p,s,radius){
@@ -135,23 +160,50 @@ for(let s=-22;s<lengthM+65;s+=3+random()*6){
   const {at,yaw}=frame(s)
   tree(s,-20-random()*21,7+random()*11)
   if(s%135>30)tree(s,-7.8-random()*5,5+random()*8)
+  if(route.custom)tree(s,18+random()*18,6+random()*10)
   if(random()<.34)tree(s,9+random()*4,5+random()*6)
   if(!route.custom)put('box',at(18+random()*56,-.107),1+random()*7,.01,.16,0x8ddfec,yaw)
   for(let i=0;i<5;i++){
     const x=(random()>.5?1:-1)*(6+random()*7)
-    put('pine',at(x,.13),.18,.55,.16,0x84a82c)
+    if(route.custom&&nearOtherRoad(at(x),s,5))continue
+    for(let k=0;k<3;k++)put('pine',at(x+k*.21,.1),.16,.22+random()*.32,.18,k%2?0xc1ba62:0x739449)
+    if(i===1)put('ball',at(x,.09),.56,.42,.49,0x597c38)
   }
 }
-for(let s=14;!route.custom&&s<lengthM;s+=135){
+for(let s=35;s<lengthM;s+=118){
+  if(route.custom&&nearOtherRoad(frame(s).at(-15),s,14))continue
   const {at,yaw,f}=frame(s)
-  put('box',at(-15,2),8,4,10,0xffe6bc,yaw)
+  const paint=[0xffe6bc,0xc3b192,0xf5e8d8,0xb87556][Math.floor(random()*4)]
+  const tiles=random()>.36?0x9b472e:0x43515b
+  put('box',at(-15,2),8,4,10,paint,yaw)
+  put('box',at(-15,.25),8.1,.55,10.1,0x7d7462,yaw)
+  for(const dz of [-5,5]){
+    for(let row=0;row<8;row++){
+      put('box',at(-15,4+row*.25).addScaledVector(f,dz),7.8-row*.94,.26,.16,paint,yaw)
+    }
+    for(const dx of [-2,2]){
+      const p=at(-15+dx,2.1).addScaledVector(f,dz)
+      put('box',p,1.52,1.76,.18,0xf4deb4,yaw)
+      put('box',p,1.32,1.57,.2,0x3e5962,yaw)
+      put('box',p,.08,1.57,.22,0xe4ccae,yaw)
+    }
+  }
+  for(let dz=-8;dz<9;dz+=2)put('box',at(-9,.47).addScaledVector(f,dz),.15,1,.15,0x69513c,yaw)
+  for(const y of [.36,.78])put('box',at(-9,y),.13,.14,16,0xa98158,yaw)
   for(const sign of [-1,1]){
     const roof=new T.Matrix4().makeRotationY(yaw).multiply(new T.Matrix4().makeRotationZ(-sign*.51))
     roof.scale(new V(5.3,.33,11)).setPosition(at(-15+sign*2.2,5.13))
-    batches.box.push([roof,new T.Color(0xb64932)])
+    batches.box.push([roof,new T.Color(tiles)])
     for(const z of [-3,0,3])put('box',at(-15+sign*4,2.1).addScaledVector(f,z),.14,1.7,1.4,0x345268,yaw)
   }
   put('box',at(-16,5.9),.75,2,.75,0x704237,yaw)
+}
+for(let s=-16;s<lengthM+48;s+=4){
+  const {at,yaw}=frame(s)
+  for(const side of [-1,1]){
+    put('box',at(side*(railX+.12),.23),.13,.62,.18,0x616969,yaw)
+    if(s%12===0)put('box',at(side*railX,.48),.06,.08,.28,side>0?0xff653c:0xfff1cf,yaw)
+  }
 }
 for(let s=0;s<lengthM+50;s+=20){
   const {at,yaw}=frame(s)
@@ -159,14 +211,20 @@ for(let s=0;s<lengthM+50;s+=20){
     put('box',at(x,.43),.17,1,.14,0xfffaeb,yaw)
     put('box',at(x,.71),.18,.17,.16,0xdf4531,yaw)
   }
-  put('ball',at(108+random()*35,-7),44,14+random()*14,43,0x447c65)
-  put('ball',at(-64,-4),37,18,40,0x467c4b)
-  for(let j=0;j<4;j++)put('ball',at(120*Math.sin(s)+j*12,43+random()*8),21,6+random()*5,11,0xffffff)
+  for(const side of [-1,1]){
+    const bank=at(side*(side===1&&!route.custom?106+random()*25:54+random()*12),-6)
+    if(!nearOtherRoad(bank,s,48)){
+      put('ball',bank,39,12+random()*13,40,side===1?0x497e6b:0x648949)
+      const ridge=at(side*(132+random()*25),-18)
+      if(!nearOtherRoad(ridge,s,70))put('ball',ridge,54,34+random()*19,60,0x587e79)
+    }
+  }
+  if(s%60===0)for(let j=0;j<4;j++)put('ball',at(120*Math.sin(s)+j*12,43+random()*8),21,6+random()*5,11,0xffffff)
 }
 for(const s of [0,lengthM]){
   const {at,yaw}=frame(s)
-  for(const x of [-5,5])put('box',at(x,3),.4,6,.45,0x142434,yaw)
-  put('box',at(0,5.6),10.5,1.2,.56,0x142434,yaw)
+  for(const x of [-5,5])put('box',at(x*1.12,3),.4,6,.45,0x142434,yaw)
+  put('box',at(0,5.6),11.7,1.2,.56,0x142434,yaw)
   for(let i=0;i<20;i++)for(let j=0;j<2;j++){
     const color=(i+j)%2?0x142434:0xd9ff46
     put('box',at((i-9.5)*.49,5.36+j*.48),.49,.48,.6,color,yaw)

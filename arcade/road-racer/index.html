@@ -101,16 +101,46 @@ aside{top:60px;bottom:25px;padding-top:2vh;padding-bottom:2vh;overflow:auto;min-
 @media(max-width:360px){.arcade-topbar{padding-inline:10px;gap:5px}.arcade-center{font-size:.92rem}}
 </style>
 <link rel="stylesheet" href="route-picker.css?v=1">
+<link rel="stylesheet" href="garage.css">
 <body>
 <header id="race-hud" hidden><div class="speed-stack"><section><span id="speed">0</span> <small>km/h</small></section><div id="transmission" aria-label="Automatyczna skrzynia biegów i obroty silnika"><div class="gear-row"><small>AUTO</small><output id="gear">1</output></div><svg id="tachometer" viewBox="0 0 120 106" role="meter" aria-label="Obroty silnika" aria-valuemin="0" aria-valuemax="8000" aria-valuenow="900"><circle cx="60" cy="54" r="51" fill="#222f27" stroke="#647263" stroke-width="1"/><path d="M27.47 86.53 A46 46 0 1 1 92.53 86.53" fill="none" stroke="#7f8e79" stroke-width="2"/><path id="rpm-redline" d="M105.78 49.49 A46 46 0 0 1 92.53 86.53" fill="none" stroke="#da5546" stroke-width="3"/><g fill="#e8e4d4" font-size="9" font-weight="650"><path d="M33.84 80.16 L28.89 85.11" stroke="#c7c7b2" stroke-width="1.6"/><text x="38.79" y="75.21" dominant-baseline="middle" text-anchor="middle">0</text><path d="M24.72 72.86 L21.20 74.74" stroke="#c7c7b2" stroke-width="0.8"/><path d="M23.71 61.22 L16.85 62.58" stroke="#c7c7b2" stroke-width="1.6"/><text x="30.58" y="59.85" dominant-baseline="middle" text-anchor="middle">1</text><path d="M20.19 50.08 L16.21 49.69" stroke="#c7c7b2" stroke-width="0.8"/><path d="M25.82 39.84 L19.35 37.16" stroke="#c7c7b2" stroke-width="1.6"/><text x="32.28" y="42.52" dominant-baseline="middle" text-anchor="middle">2</text><path d="M29.08 28.62 L25.99 26.09" stroke="#c7c7b2" stroke-width="0.8"/><path d="M39.44 23.24 L35.55 17.42" stroke="#c7c7b2" stroke-width="1.6"/><text x="43.33" y="29.06" dominant-baseline="middle" text-anchor="middle">3</text><path d="M48.39 15.72 L47.23 11.89" stroke="#c7c7b2" stroke-width="0.8"/><path d="M60.00 17.00 L60.00 10.00" stroke="#c7c7b2" stroke-width="1.6"/><text x="60.00" y="24.00" dominant-baseline="middle" text-anchor="middle">4</text><path d="M71.61 15.72 L72.77 11.89" stroke="#c7c7b2" stroke-width="0.8"/><path d="M80.56 23.24 L84.45 17.42" stroke="#c7c7b2" stroke-width="1.6"/><text x="76.67" y="29.06" dominant-baseline="middle" text-anchor="middle">5</text><path d="M90.92 28.62 L94.01 26.09" stroke="#c7c7b2" stroke-width="0.8"/><path d="M94.18 39.84 L100.65 37.16" stroke="#c7c7b2" stroke-width="1.6"/><text x="87.72" y="42.52" dominant-baseline="middle" text-anchor="middle">6</text><path d="M99.81 50.08 L103.79 49.69" stroke="#d95746" stroke-width="0.8"/><path d="M96.29 61.22 L103.15 62.58" stroke="#d95746" stroke-width="1.6"/><text x="89.42" y="59.85" dominant-baseline="middle" text-anchor="middle">7</text><path d="M95.28 72.86 L98.80 74.74" stroke="#d95746" stroke-width="0.8"/><path d="M86.16 80.16 L91.11 85.11" stroke="#d95746" stroke-width="1.6"/><text x="81.21" y="75.21" dominant-baseline="middle" text-anchor="middle">8</text></g><text x="60" y="79" text-anchor="middle" fill="#b9c3ae" font-size="7">×1000 rpm</text><g id="rpm-needle" transform="rotate(-104.625 60 54)"><path d="M58.2 58 L60 13 L61.8 58 Z" fill="#e9b674"/></g><circle cx="60" cy="54" r="4" fill="#d0c4aa" stroke="#222f27" stroke-width="1.5"/></svg><div class="rpm-readout"><output id="rpm">900</output> rpm</div></div></div>
 <div id="track"><small id="distance"></small><progress value="0" max="1"></progress></div>
-<div id="countdown" role="status"></div><button id="sound-indicator" aria-label="Wycisz silnik">♪</button><button id="pause" aria-label="Pauza">Ⅱ</button><section id="timing"><span id="time"></span><small id="race-best"></small></section></header>
+<div id="countdown" role="status"></div><button id="sound-indicator" aria-label="Wycisz silnik">♪</button><button id="pause" aria-label="Pauza">Ⅱ</button><span id="health" aria-label="Stan auta"></span><section id="timing"><span id="time"></span><small id="race-best"></small></section></header>
 <div id="minimap" hidden aria-label="Mapa trasy - północ u góry"><small>N ↑</small><svg viewBox="0 0 144 192" role="img" aria-labelledby="mini-title"><title id="mini-title">Trasa przejazdu ul. Stanisława Moniuszki</title><path id="mini-track" class="route-line"/><path id="mini-progress" class="route-progress" pathLength="1" stroke-dasharray="0 1"/><g id="mini-start"><circle r="4" fill="#e6edf2" stroke="#102239" stroke-width="1"/></g><g id="mini-finish"><rect x="-4" y="-4" width="8" height="8" fill="#fff"/><path d="M-4-4H0V0H-4ZM0 0H4V4H0Z" fill="#102239"/></g><g id="mini-player"><circle r="6" fill="#102239" stroke="#d2ff48" stroke-width="2"/><path d="M0-8 3.2 2 0 0-3.2 2Z" fill="#d2ff48"/></g></svg></div>
 <div id="touch" hidden><div><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button></div><div><button data-key="KeyS" aria-label="Hamulec">▼</button><button data-key="KeyW" aria-label="Gaz"><b>▲</b></button></div></div>
 <header id="arcade-header" class="arcade-topbar"><a class="arcade-back" data-arcade-back href="../" aria-label="Wróć do Arcade">← Arcade</a><div class="arcade-center">Road <span>Racer</span></div><div class="xp-badge" title="5 XP za ukończenie trasy i 5 XP za osiągnięcie celu czasowego. Każda nagroda tylko raz."><span aria-hidden="true">✦</span><strong id="arcade-xp" aria-live="polite">0 XP</strong></div></header>
-<aside><small id="route-city">Mazury · Giżycko</small>
-<h1>ROAD<br><em>RACER</em></h1>
-<div class="route-tools"><label for="route-select">TRASA</label><select id="route-select"></select></div><div class="sound-controls"><button id="sound-mute" aria-pressed="false">Wycisz silnik</button><label for="sound-volume">Głośność</label><input id="sound-volume" type="range" min="0" max="100" value="55"></div><nav aria-label="Sterowanie"><button id="keyboard" aria-pressed="true">Klawiatura / dotyk</button><button id="mouse" aria-pressed="false">Mysz</button></nav><p></p><small id="record"></small><small id="xp-goal"></small>
-<div><button id="go">Start &nbsp; ▶</button> <button id="reset" hidden>Od nowa</button></div></aside>
+<aside>
+<main>
+<nav class="pages" aria-label="Menu Road Racer">
+<button id="tab-garage" aria-controls="garage">Garaż</button>
+<button id="tab-routes" aria-controls="routes">Trasy</button>
+<button id="tab-settings" aria-controls="settings">Ustawienia</button>
+</nav>
+<div class="strip"><div><small id="route-city"></small><h1 id="heading"></h1></div>
+<div class="actions"><button id="reset" hidden>Od nowa</button><button id="go">Start ▶</button></div></div>
+<div class="panel" id="garage">
+<article class="hero"><div id="preview"></div>
+<div class="caption"><div><small>Aktualna trasa</small><h2 id="road"></h2></div><strong id="km"></strong></div></article>
+<article class="overview"><small>Próba czasu</small><h2 id="record"></h2><div id="xp-goal"></div>
+<div class="tiles">
+<button data-show="routes"><small>01</small>Wybór trasy <span>Mapa OSM ↗</span></button>
+<button data-show="settings"><small>02</small>Sterowanie <span id="input-label"></span></button>
+</div>
+<div id="quick-controls"></div>
+<div class="condition"><strong>Coupé · 5 biegów</strong><span id="service"></span></div>
+</article></div>
+<div class="panel" id="routes" hidden>
+<article><small>Gotowe odcinki</small><h2>Wybierz trasę</h2><div class="route-tools"><label for="route-select">Miasto i ulica</label><select id="route-select"></select></div></article>
+<article id="planner"><small>OpenStreetMap</small><h2>Własna trasa</h2><p>Wskaż start i metę na lokalnej mapie dróg. Własne trasy mają osobne rekordy, bez XP.</p></article>
+</div>
+<div class="panel" id="settings" hidden>
+<article><small>Sposób jazdy</small><h2>Sterowanie</h2>
+<div id="settings-controls"></div>
+<nav id="controls" aria-label="Sterowanie"><button id="keyboard">Klawiatura</button><button id="mouse">Mysz</button><button id="touch-mode">Dotyk</button></nav>
+<p id="help"></p></article>
+<article><small>Dźwięk</small><h2>Silnik</h2><div class="sound-controls"><label for="sound-volume">Głośność</label><input id="sound-volume" type="range" min="0" max="100" value="55"><button id="sound-mute" aria-pressed="false">Wycisz silnik</button></div></article>
+</div>
+<div class="note">Geometria dróg z OpenStreetMap · Ilustracyjny krajobraz</div>
+</main></aside>
 <footer><span>BEGINNER3D &nbsp; / &nbsp; Wirtualna próba czasu</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></footer>
-<script src="../assets/arcade-xp.js?v=racer-1"></script><script src="vendor/three.min.js"></script><script src="road-graph.js?v=1"></script><script src="custom-routes.js?v=1"></script><script src="route.js?v=custom-1"></script><script src="world.js?v=custom-1"></script><script src="engine-audio.js?v=rally-hud-2"></script><script src="game.js?v=integrated-1"></script><script src="route-picker.js?v=1"></script><script src="custom-route-picker.js?v=1"></script></body></html>
+<script src="../assets/arcade-xp.js?v=racer-1"></script><script src="vendor/three.min.js"></script><script src="road-graph.js?v=1"></script><script src="custom-routes.js?v=1"></script><script src="route.js?v=custom-1"></script><script src="world.js?v=garage-1"></script><script src="engine-audio.js?v=rally-hud-2"></script><script src="game.js?v=garage-1"></script><script src="route-picker.js?v=garage-1"></script><script src="custom-route-picker.js?v=garage-1"></script></body></html>

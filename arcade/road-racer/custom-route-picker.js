@@ -26,7 +26,7 @@
    <label for="rr-custom-finish">Meta</label><select id="rr-custom-finish"><option value="">Wybierz na mapie lub z listy</option></select>
    <small>2 / PRZEBIEG I DŁUGOŚĆ</small>
    <div id="rr-custom-status" role="status" aria-live="polite">Kliknij drogę, aby wyznaczyć start.</div>
-   <p id="rr-custom-limits">Pilot: 350 m – 2,4 km; tylko połączone, łagodne odcinki w wycinku. Kierunki jednokierunkowe z OSM. Nie jest to nawigacja drogowa.</p>
+   <p id="rr-custom-limits">Pilot: od 350 m do 2,4 km, tylko połączone, łagodne odcinki w wycinku. Kierunki jednokierunkowe z OSM. Nie jest to nawigacja drogowa.</p>
    <button id="rr-custom-clear" type="button">Wyczyść punkty</button>
    <button id="rr-custom-drive" type="button" disabled>Jedź tą trasą</button>
  </div>`

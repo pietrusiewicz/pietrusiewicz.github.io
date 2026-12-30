@@ -1,0 +1,61 @@
+/* Scoped Arcade dashboard. Game instruments keep their compact driving layout. */
+:root{--base:#16221d;--card:#24342b;--panel:#1c2a22;--line:#435749;--accent:#d9bd87;--ink:#f4ecda;--muted:#aab8a7}
+aside{display:block;background:var(--base);color:var(--ink);padding:0 4vw 24px;bottom:0}
+main{width:min(1080px,100%);margin:auto}
+aside button,aside #route-select,aside #sound-mute{font:650 14px system-ui;border:1px solid var(--line);border-radius:4px;padding:10px 14px;background:var(--panel);color:var(--ink)}
+aside button:hover,aside button:focus-visible{border-color:var(--accent)}
+aside nav{display:flex;flex-wrap:wrap;gap:4px}
+aside .pages{padding:14px 0;border-bottom:1px solid var(--line);margin:0}
+aside .pages button{background:transparent;color:var(--muted);border-color:transparent}
+aside nav button[aria-pressed=true]{background:#314538;border-color:var(--line);color:var(--accent)}
+.strip,.actions,.caption,.condition{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.strip{margin:clamp(16px,4vh,40px) 0 20px}
+aside h1,aside h2{font:750 clamp(28px,4vw,46px)/1.1 system-ui;letter-spacing:-.035em;margin:4px 0}
+aside h2{font-size:clamp(21px,2.4vw,28px)}
+aside small{color:var(--accent);font:800 11px system-ui;letter-spacing:.12em;text-transform:uppercase}
+#go{margin:0;background:var(--accent);color:var(--base);padding:14px 28px;border:none;font-weight:800;white-space:nowrap}
+.panel,.tiles{display:grid;grid-template-columns:1.15fr 1fr;gap:16px}
+aside article{background:var(--card);border:1px solid var(--line);border-radius:7px;min-width:0;padding:clamp(16px,2vw,26px)}
+.hero{padding:0;overflow:hidden}
+body>canvas{width:100vw;height:100dvh}
+#quick-controls nav{margin:0 0 16px}
+#quick-controls button{flex:1;padding:8px 4px;font-size:13px}
+#preview canvas{width:100%;height:100%}
+#preview{width:100%;aspect-ratio:1.75;border-bottom:2px solid var(--accent)}
+.caption{padding:16px 20px}.caption strong{white-space:nowrap;color:var(--accent)}
+.overview{display:flex;flex-direction:column}
+aside #xp-goal,aside p,.note{font:500 14px/1.5 system-ui;color:var(--muted);margin:8px 0}
+.tiles{grid-template-columns:1fr 1fr;gap:10px;flex:1;margin:18px 0}
+.tiles button{display:grid;align-content:space-between;gap:10px;text-align:left;font-size:17px}
+.tiles span{color:var(--muted);font-size:13px}
+.condition{border-top:1px solid var(--line);padding-top:16px;font-size:14px}
+#service{color:var(--accent)}
+.note{margin:16px 0 24px;font-size:12px}
+.route-tools,.sound-controls{display:grid;gap:10px;margin-top:18px}
+aside #route-select,aside #sound-volume{width:100%;max-width:100%;min-width:0}
+aside #route-map-open{margin-top:12px;background:var(--panel)}
+#arcade-header:not([hidden])~footer{background:var(--base);bottom:0;left:0;right:0;padding:6px 4vw;color:var(--muted);text-shadow:none}
+#health{background:#1b2b23;color:var(--ink);border:1px solid var(--line);border-radius:6px;font-size:13px;padding:8px 10px;white-space:nowrap}
+#health.damaged{background:#742e22;color:white}
+.touch-enabled #touch{display:flex}
+@media(min-width:761px) and (pointer:fine){.touch-enabled{--inset:calc(8vh + 82px);--dial:112px;--map:134px}.touch-enabled #track{bottom:7vh;width:40vw}}
+@media(max-width:760px){
+  .panel{grid-template-columns:1fr;gap:10px}
+  .strip{margin:14px 0;flex-wrap:wrap}
+  #go{padding:11px 16px}
+  aside .pages{padding:8px 0}
+  aside button,.tiles button{padding:9px;font-size:13px}
+  aside #preview{max-height:34vh;overflow:hidden}aside #preview canvas{height:auto;aspect-ratio:1.75;position:relative;top:50%;transform:translateY(-50%)}
+  .caption{padding:12px}
+  .tiles{margin:10px 0;gap:6px}
+  .condition{padding-top:10px}
+  aside h1{font-size:26px}
+  #health{font-size:11px;padding:7px 5px}
+}
+@media(max-height:500px){aside{padding:0 3vw 20px}.strip{margin:8px 0}.pages{padding:6px 0}}
+aside{bottom:26px}
+@media(max-width:760px){
+  aside #preview{max-height:22vh}
+  #quick-controls nav{margin-bottom:9px}
+  .note{font-size:11px;margin:9px 0}
+}
