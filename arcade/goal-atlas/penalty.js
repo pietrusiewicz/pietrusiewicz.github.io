@@ -242,14 +242,25 @@
     const c=activeCareer, data=MatchOverview.sample(visualTimeline,minute);
     request.disabled=called||phase!=="intro"||layout.kind!=="open"||minute<10||minute<(careerOutcome.at(-1)?.minute||0)+2||minute>=c.match.minute-1||data.goal!==null||data.team!==(c.state.club===c.match.home?"home":"away");
     request.hidden=phase!=="intro"||layout.kind!=="open";
-    screen.dataset.matchPhase=phase;
+    if(screen.dataset.matchPhase!==phase)screen.dataset.matchPhase=phase;
     screen.classList.add("overview");
     const teams={home:C.club(c.match.home),away:C.club(c.match.away)};
     if(phase!=="final"){const label=teams[data.goal||data.team].short+" - "+data.event;if(get("feedback").textContent!==label)get("feedback").textContent=label;}
     overview.render(data,teams);
   }
+  // Shot HUD values normally stay fixed throughout the run-up and flight.
+  // Avoid invalidating styles and replacing text nodes on every animation frame.
+  const needle=get("needle"), fill=get("fill"), track=fill.parentElement, percent=get("percent");
+  const hud={};
+  function updateHud(key,value,apply){if(hud[key]!==value){hud[key]=value;apply(value);}}
+  let frameInterval=1/60,reducedActors=false;
   function tick(){
-    const now=seconds(), delta=Math.min(.06,now-last);
+    const now=seconds(), rawDelta=Math.max(0,now-last),delta=Math.min(.06,rawDelta);
+    // Under sustained frame pressure only remove ornamental actor detail. Keep
+    // the same pose, contact/flight timings, kit, numbers and ball physics.
+    if(rawDelta>0 && rawDelta<1)frameInterval=frameInterval*.9+Math.min(rawDelta,.1)*.1;
+    if(frameInterval>.025)reducedActors=true;
+    else if(phase==="ready"&&frameInterval<.019)reducedActors=false;
     last=now;
     let elapsed=now-start;
     if(activeCareer && phase==="intro"){
@@ -289,11 +300,12 @@
       heading=M.turn(heading,wanted,delta,phase==="run"?M.clamp(elapsed/contactDuration(),0,1):0);
     }
     if(phase==="charge") strength=M.power(elapsed);
-    pressure.hidden=layout.kind!=="open"||phase!=="ready";
-    if(!pressure.hidden){
-      const remaining=Math.max(0,pressureStart-now);
-      pressure.textContent=remaining>0?"Time to decide · "+Math.ceil(remaining)+"s":"Defender closing!";
-      pressure.classList.toggle("urgent",remaining<1);
+    const hidePressure=layout.kind!=="open"||phase!=="ready";
+    if(pressure.hidden!==hidePressure)pressure.hidden=hidePressure;
+    if(!hidePressure){
+      const remaining=Math.max(0,pressureStart-now),label=remaining>0?"Time to decide · "+Math.ceil(remaining)+"s":"Defender closing!";
+      if(pressure.textContent!==label)pressure.textContent=label;
+      if(pressure.classList.contains("urgent")!==(remaining<1))pressure.classList.toggle("urgent",remaining<1);
     }
     if(phase==="run" && elapsed>=contactDuration()){
       const defender=defenderPosition;
@@ -325,22 +337,22 @@
       }
       else ready();
     }
-    get("needle").style.left=(50+accuracy*49)+"%";
-    get("fill").style.width=Math.round(strength*100)+"%";
+    updateHud("needle",50+accuracy*49,value=>{needle.style.left=value+"%";});
+    updateHud("power",Math.round(strength*100),value=>{fill.style.width=value+"%";percent.textContent=value+"%";});
     const ideal=passMode?M.passPower(ballOrigin,selectedPass().target):.675;
     const low=passMode?ideal-.24:.55,high=passMode?ideal+.23:.8;
-    get("fill").parentElement.style.setProperty("--low",low*100+"%");
-    get("fill").parentElement.style.setProperty("--range",(high-low)*100+"%");
-    get("fill").style.background=strength<low?"#d9bd87":strength>high?"#ff7651":"#a1ee6a";
-    get("percent").textContent=Math.round(strength*100)+"%";
+    updateHud("low",low,value=>track.style.setProperty("--low",value*100+"%"));
+    updateHud("range",high-low,value=>track.style.setProperty("--range",value*100+"%"));
+    updateHud("color",strength<low?"#d9bd87":strength>high?"#ff7651":"#a1ee6a",value=>{fill.style.background=value;});
     if(activeCareer&&["intro","outro"].includes(phase)){
       const minute=overviewMinute;
       renderOverview(minute);
     }else{
-      screen.classList.remove("overview");screen.dataset.matchPhase=phase;
+      if(screen.classList.contains("overview"))screen.classList.remove("overview");
+      if(screen.dataset.matchPhase!==phase)screen.dataset.matchPhase=phase;
       const receiving=layout.kind==="open"&&(phase==="receive"||phase==="waiting"), t=phase==="receive"?M.clamp(elapsed/.85,0,1):0;
       const incomingBall=receiving?{x:layout.incoming.x+(layout.origin.x-layout.incoming.x)*t,z:layout.incoming.z+(layout.origin.z-layout.incoming.z)*t,y:layout.scenario==="cross"?.11+1.6*Math.sin(t*Math.PI):.11}:null;
-      view.render({club,target,plan,shot,now:phase==="waiting"?frozenAt:now,approach,walk,walkBlend,heading,ballOrigin,defender:shot?.defender||defenderPosition,opponent,passMode,passIndex,incomingBall,
+      view.render({club,target,plan,shot,reducedActors,adjustResolution:phase==="ready"||phase==="waiting"||phase==="charge",now:phase==="waiting"?frozenAt:now,approach,walk,walkBlend,heading,ballOrigin,defender:shot?.defender||defenderPosition,opponent,passMode,passIndex,incomingBall,
         trap:receiving?M.clamp((t-.58)/.42,0,1):M.clamp(1-(now-receivedAt)/.38,0,1),
         run:shot&&shot.result!=="Tackled"?1:phase==="run"?elapsed/contactDuration():0,flight:shot?elapsed:0});
     }
