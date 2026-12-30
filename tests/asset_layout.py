@@ -94,8 +94,9 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         page.locator("#tab-routes").click()
         page.locator("#route-select").select_option("goldap")
         page.wait_for_url("**/arcade/road-racer/?route=goldap")
-        page.wait_for_function("document.querySelector('#route-city')?.textContent.includes('Gołdap')")
+        page.wait_for_function("document.querySelector('#heading')?.textContent.includes('Gołdap')")
         assert page.locator("#route-select").input_value()=="goldap"
+        assert page.locator("#service").inner_text()=="Stan 100%"
         assert page.locator("#sound-mute").count()==1
         page.locator("#arcade-header").wait_for(state="visible")
         assert page.locator("#arcade-xp").inner_text()=="0 XP"
