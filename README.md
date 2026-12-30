@@ -93,6 +93,53 @@ SVG scene elements use semantic data attributes to describe water, shorelines, v
 
 The home page is static and needs no server-side application. Source Sans 3 is loaded from Google Fonts; the geographic map loads OpenStreetMap tiles when opened, with attribution displayed in the panel. Illustration and reference-photo credits are available through the source panel.
 
+### File flow
+
+The diagrams below show the actual browser-side dependencies of the portfolio home page. Each arrow describes a browser-side dependency, an event or an effect on the rendered page. Arrows do not represent writes to source files. Paths are relative to the repository root.
+
+#### 1. Page loading and lake selection
+
+```mermaid
+flowchart TD
+    H["index.html"] -->|"loads layout and visual styles"| C["assets/css/portfolio.css"]
+    H -->|"loads interaction controller"| P["assets/js/portfolio.js"]
+    H -->|"loads lighting controller"| D["assets/js/daylight.js"]
+    H -->|"loads water surface API"| W["assets/js/water-engine.js"]
+    H -->|"loads optional game"| T["assets/js/tech2048.js"]
+    P -->|"imports and creates scene controller"| S["assets/js/lake-scene.mjs"]
+    D -->|"imports geographic map on startup"| M["assets/js/lake-map.mjs"]
+    M -->|"requests visible map tiles when opened"| O["OpenStreetMap"]
+    M -->|"changes lake picker and dispatches change event"| S
+    S -->|"fetches selected SVG and optional source photo"| L["assets/lakes/"]
+    S -->|"replaces the landscape SVG in the page"| H
+    D -->|"sets DOM variables used by the stylesheet"| C
+    T -->|"updates game board and controls"| H
+```
+
+#### 2. Landscape engines and user input
+
+```mermaid
+flowchart LR
+    U["Pointer, touch and keyboard"] -->|"input events"| P["assets/js/portfolio.js"]
+    P -->|"creates scene, passes water factory and camera reset"| S["assets/js/lake-scene.mjs"]
+    S -->|"generates shoreline reflections"| F["assets/js/reflection-engine.mjs"]
+    S -->|"creates surface through factory and disposes old surface"| W["assets/js/water-engine.js"]
+    S -->|"mounts SVG reeds and resets engines on change"| R["assets/js/reed-engine.mjs"]
+    S -->|"resets perched birds on lake change"| B["assets/js/bird-engine.mjs"]
+    P -->|"converts pointer movement to water impulses"| W
+    P -->|"brushes or taps the reeds"| R
+    P -->|"starts flight of selected perched bird"| B
+    P -->|"forwards zoom, pan and reset"| K["assets/js/camera-controller.mjs"]
+    S -->|"calls supplied reset callback on lake change"| K
+    R -->|"updates reed motion"| V["Rendered landscape"]
+    B -->|"animates bird flight"| V
+    W -->|"renders waves to canvas"| V
+    F -->|"adds reflections to SVG"| V
+    K -->|"transforms landscape viewport"| V
+```
+
+Lake selection is handled by the scene controller. The map updates the existing HTML picker instead of loading the landscape directly. The portfolio controller passes initialized engines to the scene and routes gestures to them. The diagrams describe the home page, not the independent games and application catalogue.
+
 ## Local development
 
 Serve the repository root over HTTP so that the landscape SVGs and modules load correctly:
