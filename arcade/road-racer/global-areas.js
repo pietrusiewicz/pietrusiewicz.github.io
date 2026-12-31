@@ -2,7 +2,7 @@
    Only public, bidirectional roads are included by the existing Free Drive engine. */
 (function(){
  'use strict'
- const SIZE=250,MIN=300,MAX_NODES=1800,MAX_WAYS=450,MAX_BUILDINGS=260,MAX_VERTICES=9000,TTL=12*60*60*1000,KEY='rr-online-area-v1';
+ const SIZE=250,MIN=300,MAX_NODES=1800,MAX_WAYS=450,MAX_BUILDINGS=260,MAX_VERTICES=9000,TTL=12*60*60*1000,KEY='rr-online-area-v1',PERSIST_KEY='rr-online-area-cache-v2',CACHE_COUNT=12,CACHE_CHARS=1000000;
  const kinds=new Set(['primary','secondary','tertiary','unclassified','residential','living_street','service'])
  const blocked=new Set(['no','private','destination','customers','delivery','permit','agricultural','forestry'])
  const distance=GlobalRoutes.distance
@@ -14,7 +14,20 @@
  }
  function inside(p,b){return GlobalRoutes.valid(p)&&p[0]>=b[1]&&p[0]<=b[3]&&p[1]>=b[0]&&p[1]<=b[2]}
  function accessible(t){return kinds.has(t.highway)&&!['construction','proposed'].includes(t.highway)&&!t.junction&&!t.bridge&&!t.tunnel&&!t['oneway:conditional']&&!t['access:conditional']&&!t['motor_vehicle:conditional']&&!t['motorcar:conditional']&&[undefined,'no','0','false'].includes(t.oneway)&&!['access','vehicle','motor_vehicle','motorcar'].some(k=>blocked.has(t[k]))&&!['parking_aisle','driveway','emergency_access','drive-through'].includes(t.service)}
- function cache(){try{return JSON.parse(sessionStorage.getItem(KEY)||'[]').filter(v=>v&&Date.now()-v.time<TTL).slice(0,2)}catch{return []}}
+ function cache(){
+  const rows=[];for(const [name,key] of [['localStorage',PERSIST_KEY],['sessionStorage',KEY]]){
+   try{const a=JSON.parse(globalThis[name]?.getItem(key)||'[]');if(Array.isArray(a))rows.push(...a.filter(v=>v&&typeof v.token==="string"&&GlobalRoutes.valid(v.center)&&Number.isFinite(v.time)&&Date.now()-v.time<TTL&&v.time<=Date.now()+60000))}catch{}
+  }
+  return [...new Map(rows.map(v=>[v.token,v])).values()].sort((a,b)=>(b.cachedAt||b.time)-(a.cachedAt||a.time)).slice(0,CACHE_COUNT)
+ }
+ function remember(data){
+  const rows=[{...data,cachedAt:Date.now()},...cache().filter(x=>x.token!==data.token)].slice(0,CACHE_COUNT);
+  while(rows.length>1&&JSON.stringify(rows).length>CACHE_CHARS)rows.pop();
+  if(JSON.stringify(rows).length>CACHE_CHARS)throw Error('Obszar przekracza limit cache.');
+  try{localStorage.setItem(PERSIST_KEY,JSON.stringify(rows))}catch{}
+  // Session fallback remains available if persistent storage is blocked or quota exhausted.
+  try{sessionStorage.setItem(KEY,JSON.stringify(rows))}catch{try{sessionStorage.setItem(KEY,JSON.stringify([data]))}catch{if(!cache().some(v=>v.token===data.token))throw Error('Brak miejsca na zapis obszaru w tej karcie.')}}
+ }
  function hash(p){let h=2166136261;for(const c of JSON.stringify(p)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
  function build(elements,center,connect=null){
   if(!Array.isArray(elements)||elements.length>3000)throw Error('Obszar zawiera zbyt wiele obiektów.')
@@ -86,13 +99,14 @@
  }
  async function generate(center,signal,connect=null){
   center=center.map(x=>+x.toFixed(5));const b=bounds(center),token=hash(center),hit=cache().find(x=>x.token===token);
-  if(hit){const cached=validate(hit);if(!connect||cached.graph.nodes.some(n=>connect.has(n[0])))return cached;throw Error("Zapisany obszar nie łączy się z obecnymi drogami.")}
+  if(hit){const cached=validate(hit);if(!connect||cached.graph.nodes.some(n=>connect.has(n[0]))){remember(cached);return cached}throw Error("Zapisany obszar nie łączy się z obecnymi drogami.")}
+  if(typeof navigator!=='undefined'&&navigator.onLine===false)throw Error('Brak sieci i zapisanej mapy tego obszaru.');
   if(Date.now()-last<5000)throw Error('Odczekaj 5 sekund przed następnym zapytaniem.')
   last=Date.now();const bbox=b.map(x=>x.toFixed(6)).join(','),query='[out:json][timeout:10][maxsize:10000000];(way('+bbox+')[highway~"^(primary|secondary|tertiary|unclassified|residential|living_street|service)$"];way('+bbox+')[building];node('+bbox+')[barrier];node('+bbox+')[access];node('+bbox+')[motor_vehicle];node('+bbox+')[motorcar];node('+bbox+')[place][name];node('+bbox+')[traffic_sign];way('+bbox+')[junction~"^(roundabout|circular)$"][highway];);out body geom;'
   const response=await GlobalRoutes.fetchBounded(GlobalRoutes.config.context,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query)},signal,24000)
   if(response.remark)throw Error('Dostawca przerwał zapytanie. Wybierz inny obszar.')
   const data=validate({...build(response.elements,center,connect),token,time:Date.now()});
-  try{sessionStorage.setItem(KEY,JSON.stringify([data,...cache().filter(x=>x.token!==token)].slice(0,2)))}catch{try{sessionStorage.setItem(KEY,JSON.stringify([data]))}catch{throw Error('Brak miejsca na zapis obszaru w tej karcie.')}}
+  remember(data);
   return data
  }
  function load(token){const data=cache().find(x=>x.token===token);if(!data)throw Error('Mapa online wygasła lub należy do innej karty. Wygeneruj obszar ponownie.');return validate(data)}
@@ -113,6 +127,16 @@
   if(params.get('stream')==='2'){await RoadRacerBoot.script('stream-graph.js');await RoadRacerBoot.script('stream-window.js');await RoadRacerBoot.script('stream-rolling-controller.js');return OnlineRollingController.init(data)}
   return data
  }
- async function adjacent(center,base,signal){return generate(center,signal,new Set(base.graph.nodes.map(n=>n[0])))}
- window.GlobalAreas={generate,load,build,bounds,runtime,adjacent}
+ function cachedAdjacent(center,base,seam){
+  if(seam==null)return null;
+  const loaded=new Set(base.active||[]),key=(id,a,b)=>id+':'+Math.min(a,b)+':'+Math.max(a,b),old=new Set(base.graph.ways.flatMap(w=>w.segments.map(([a,b])=>key(w.id,a,b))));
+  for(const stored of cache().filter(a=>!loaded.has(a.token)&&distance(a.center,center)<400).sort((a,b)=>distance(a.center,center)-distance(b.center,center))){
+   try{const tile=validate(stored);if(tile.graph.ways.some(w=>w.segments.some(([a,b])=>(a===seam||b===seam)&&!old.has(key(w.id,a,b))))){remember(tile);return tile}}catch{}
+  }
+  return null
+ }
+ async function adjacent(center,base,signal,seam=null){
+  return cachedAdjacent(center,base,seam)||generate(center,signal,new Set(seam==null?base.graph.nodes.map(n=>n[0]):[seam]))
+ }
+ window.GlobalAreas={generate,load,build,bounds,runtime,adjacent,cachedAdjacent}
 })();
