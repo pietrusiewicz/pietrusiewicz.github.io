@@ -1,12 +1,12 @@
 {
   "schema": "rr-shell-v1",
-  "version": "off-d3dab563e8444875",
+  "version": "off-b1dbbb9fc6cc0da9",
   "index": "index.html",
   "files": [
     {
       "path": "index.html",
-      "bytes": 20352,
-      "sha256": "2f1439cbaed260881d2b31f25e878c7a81a38c14fab9894f4e96975e3e25e449",
+      "bytes": 20357,
+      "sha256": "d3242c00805339dec8d364e55c30c189059c371fcc0af8927245963ad48d0127",
       "type": "text/html; charset=utf-8"
     },
     {
@@ -34,9 +34,9 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "bootstrap.js?v=nearby1",
-      "bytes": 5041,
-      "sha256": "6436d53bd266dfa80067cae946560faf1a2f80068cbd23dbc00003c403e84ce8",
+      "path": "bootstrap.js?v=nearby-gate1",
+      "bytes": 5046,
+      "sha256": "e146709b02de25aa3726a8a1c76d038ef532e9f9ea903e0022c268c2db991141",
       "type": "application/javascript; charset=utf-8"
     },
     {
@@ -64,7 +64,7 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "custom-route-picker.js?v=nearby1",
+      "path": "custom-route-picker.js?v=nearby-gate1",
       "bytes": 17374,
       "sha256": "8dabf7449e23bae1e813bdbff787654f11726eccd1dbc12679e3f84250923304",
       "type": "application/javascript; charset=utf-8"
@@ -76,27 +76,27 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "global-routes.js?v=nearby1",
+      "path": "global-routes.js?v=nearby-gate1",
       "bytes": 13896,
       "sha256": "8a9a5f5be0645b164f24a10bbd92dc5f485830b235f168b11392fa31c30c6b73",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "global-areas.js?v=nearby1",
-      "bytes": 23043,
-      "sha256": "5ca03d061a363249da616250f99c60a69eb7633c6b54b19585822fd6cebb12f3",
+      "path": "global-areas.js?v=nearby-gate1",
+      "bytes": 23731,
+      "sha256": "f010c22a9986d5e7fce465c60dd70e08afe1d3a4b865763353919e26f0c7f849",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "global-route-picker.js?v=nearby1",
+      "path": "global-route-picker.js?v=nearby-gate1",
       "bytes": 26798,
       "sha256": "dc443fe56acebb8b979719d773026acfcc4a83f3dbabc7b5b47ba80f0476f61a",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "offline-region-manager.js?v=nearby1",
-      "bytes": 24629,
-      "sha256": "813ea751d28ec2f03b4f70dc325ef0eb7e1311290ba99c25d1a23354d63b2df4",
+      "path": "offline-region-manager.js?v=nearby-gate1",
+      "bytes": 26073,
+      "sha256": "8666ba8b7157a378510c78fdd28fdde352ad0b91789b198abf28d813a7cabbfd",
       "type": "application/javascript; charset=utf-8"
     },
     {
@@ -106,7 +106,7 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "online-signs.js?v=nearby1",
+      "path": "online-signs.js?v=nearby-gate1",
       "bytes": 13821,
       "sha256": "90e74d73bc8878bb1f0552c1a67927f06c6ec7595d7295d508723e7601782bfb",
       "type": "application/javascript; charset=utf-8"
@@ -124,7 +124,7 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "route.js?v=nearby1",
+      "path": "route.js?v=nearby-gate1",
       "bytes": 12547,
       "sha256": "7278fb909fdf610f2d16786cfe9973a5387b9e74d4b0f8d21a49f760910781b2",
       "type": "application/javascript; charset=utf-8"
@@ -142,13 +142,13 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "free-city.js?v=nearby1",
+      "path": "free-city.js?v=nearby-gate1",
       "bytes": 13505,
       "sha256": "0107b88384266b63ebc6e898f0cd83ab6ca5bf7043a2c77f4c4d5dc2b0b58b37",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "free-drive.js?v=nearby1",
+      "path": "free-drive.js?v=nearby-gate1",
       "bytes": 13525,
       "sha256": "bc95ff44b7d6192e9dc470aee87a7ee410cea63efff6092bbd0f4614d349cdc6",
       "type": "application/javascript; charset=utf-8"
@@ -172,19 +172,19 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "stream-window.js?v=nearby1",
+      "path": "stream-window.js?v=nearby-gate1",
       "bytes": 3829,
       "sha256": "43c60361f073a51ed7a2062cb9da9d95f2e8d5ca233d246011650a6e71dc1b3a",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "stream-rolling-controller.js?v=nearby1",
-      "bytes": 7202,
-      "sha256": "8d2d4eaedb769779a05ae6923640d4898121409ac44a044efae9976c1e76b6ad",
+      "path": "stream-rolling-controller.js?v=nearby-gate1",
+      "bytes": 11164,
+      "sha256": "e4b7b4df5d8c67e419b5e0b48f18d8da2206e089c459b33a9a03176d2796a795",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "stream-controller.js?v=nearby1",
+      "path": "stream-controller.js?v=nearby-gate1",
       "bytes": 3272,
       "sha256": "4200c92886646ac476cbb13f63bca39ed32b5b8b1383c4eae1563c2a0576d31b",
       "type": "application/javascript; charset=utf-8"
@@ -220,7 +220,7 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "online-terrain.js?v=nearby1",
+      "path": "online-terrain.js?v=nearby-gate1",
       "bytes": 8817,
       "sha256": "f2d5a5defe77da396058897b772e63d0c0069d1cdf889258bfcda0541d63e71e",
       "type": "application/javascript; charset=utf-8"
