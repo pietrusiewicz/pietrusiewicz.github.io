@@ -46,8 +46,11 @@ function buildFreeCity(net,reuse=null){
   const grassTile=reuse?.grassTile||freeSurface('grass')
   grassTile.repeat.set(400,400);grassTile.needsUpdate=true
   const roadTile=reuse?.roadTile||freeSurface('road'),walkTile=reuse?.walkTile||freeSurface('walk'),roofTile=buildingRoofTexture()
-  const base=mesh(new T.PlaneGeometry(3600,3600),{map:grassTile})
-  base.rotation.x=-Math.PI/2;base.position.y=-.065
+  const grid=window.driveDEM?.grid
+  if(!grid){
+    const base=mesh(new T.PlaneGeometry(3600,3600),{map:grassTile})
+    base.rotation.x=-Math.PI/2;base.position.y=-.065
+  }
   // Every surface previously submitted the entire town in every frame.
   // Keep the same batches and all local triangles, indexing only nearby
   // geometry. A cell is retained until even its nearest vertex bounds
@@ -82,6 +85,12 @@ function buildFreeCity(net,reuse=null){
   function tri(key,a,b,c,y,map,color){
     if(!rows.has(key))rows.set(key,{pos:[],uv:[],map,color})
     const part=rows.get(key)
+    if(grid){
+      grid.drapeTriangle([a.x,a.z],[b.x,b.z],[c.x,c.z],(...vertices)=>{
+        for(const [x,h,z] of vertices){part.pos.push(x,h+y,z);part.uv.push(x/9,z/9)}
+      })
+      return
+    }
     for(const p of [a,b,c]){
       part.pos.push(p.x,y,p.z)
       part.uv.push(p.x/9,p.z/9)
@@ -123,14 +132,18 @@ function buildFreeCity(net,reuse=null){
     const a=line(t,-4),b=line(t,4),c=line(t+.32,4),d=line(t+.32,-4)
     tri('paint',a,b,c,.018,null,0xf7edd0);tri('paint',a,c,d,.018,null,0xf7edd0)
   }
-  for(const {pos,uv,map,color} of rows.values()){
+  for(const [key,{pos,uv,map,color}] of rows){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-    g.computeVertexNormals();localSurface(g);mesh(g,{side:T.DoubleSide,map,color})
+    g.computeVertexNormals();localSurface(g);const surface=mesh(g,{side:T.DoubleSide,map,color});if(grid&&key==='lane')surface.name='online-road'
   }
   const batches=new Map(),detail=[]
   function add(shape,p,w,h,d,yaw,color){
+    if(grid){
+      if(shape==='disk')return
+      p.y+=grid.sample(p.x,p.z)
+    }
     const key=shape+':'+Math.floor(p.x/144)+':'+Math.floor(p.z/144)
     if(!batches.has(key))batches.set(key,{shape,items:[]})
     const m=new T.Matrix4().makeRotationY(yaw).scale(new V(w,h,d)).setPosition(p)
@@ -164,6 +177,9 @@ function buildFreeCity(net,reuse=null){
       }
     }
     if(blocked)continue
+    const levels=grid?ring.map(p=>grid.sample(p.x,p.y)):[0]
+    const bottom=Math.min(...levels),baseY=Math.max(...levels)
+    const starts=[walls.length,roofs.length,trim.length]
     lots.push(b)
     if(net.catLots)net.catLots.push({ring,b})
     // No height/type metadata exists in these city extracts. This is a
@@ -205,6 +221,10 @@ function buildFreeCity(net,reuse=null){
       })
     }
     else for(const tri of T.ShapeUtils.triangulateShape(ring,[]))for(const i of tri)roofVertex(ring[i],h-.1)
+    // Keep façades vertical and extend foundations below the lowest footprint corner.
+    if(grid)[walls,roofs,trim].forEach((arr,k)=>{
+      for(let i=starts[k]+1;i<arr.length;i+=3)arr[i]+=k===0&&arr[i]<0?bottom-.15:baseY
+    })
   }
   for(const [arr,wall] of [[walls,true],[roofs,false],[trim,false]]){
     const g=new T.BufferGeometry()

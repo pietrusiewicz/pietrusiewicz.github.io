@@ -69,6 +69,9 @@ function freeNetwork(graph){
 
 function createFreeDrive(graph){
   let net=freeNetwork(graph)
+  const dem=graph.onlineArea&&window.driveDEM
+  if(dem)dem.mount(scene,camera)
+  const height=(x,z)=>dem?dem.grid.sample(x,z):0
   let cullCity,cityObjects=[],expanded=false
   const citySeed=seed
   function buildCity(target,reuse=null){
@@ -175,15 +178,24 @@ function createFreeDrive(graph){
   }
   function render(intro,fast){
     const p=pose
-    car.position.set(p.x,0,p.z)
+    const y=height(p.x,p.z)
+    car.position.set(p.x,y,p.z)
     cullCity(car.position)
     if(!intro&&graph.onlineArea){(window.RollingDemoController||window.OnlineRollingController||window.GlobalStreamController)?.tick(p,net,extend);window.GlobalGPS?.tick(p,net)}
     car.rotation.set(0,p.yaw,-steer*v*.0018,'YXZ')
+    if(dem){
+      const dx=-Math.sin(p.yaw),dz=-Math.cos(p.yaw)
+      car.rotation.x=Math.atan2(height(p.x+dx,p.z+dz)-height(p.x-dx,p.z-dz),2)
+      car.rotation.z+=Math.atan2(height(p.x-dz,p.z+dx)-height(p.x+dz,p.z-dx),2)
+    }
     const look=intro?p.yaw-.48:p.view
     const f=new V(-Math.sin(look),0,-Math.cos(look))
     const portrait=1-T.MathUtils.smoothstep(camera.aspect,.5,.9)
-    camera.position.copy(car.position).addScaledVector(f,intro?-7.7:-7.9+.55*fast).setY(intro?2.45:2.9-.3*fast+portrait*.35)
-    camera.lookAt(car.position.clone().addScaledVector(f,intro?-.5:8).setY(intro?1:1.04-1.25*portrait))
+    camera.position.copy(car.position).addScaledVector(f,intro?-7.7:-7.9+.55*fast)
+    camera.position.y=height(camera.position.x,camera.position.z)+(intro?2.45:2.9-.3*fast+portrait*.35)
+    const aim=car.position.clone().addScaledVector(f,intro?-.5:8)
+    aim.y=height(aim.x,aim.z)+(intro?1:1.04-1.25*portrait)
+    camera.lookAt(aim)
     const cell=Math.floor(p.x/100)+':'+Math.floor(p.z/100)
     if(lastCell!==cell){refreshContext(car.position);lastCell=cell}
     const deg=p.view*180/Math.PI
@@ -211,7 +223,7 @@ function createFreeDrive(graph){
     catch(e){dropCity(scene.children.filter(o=>!before.has(o)));window.mapOSM=previousMap;throw e}
     finally{seed=previousSeed}
     dropCity(cityObjects);cityObjects=built.objects;cullCity=built.cull;net=target;pose.edge=match;graph=next.graph;window.onlineAreaData=next;expanded=true;tx?.commit()
-    refreshContext=mapContext();lastCell='';lastStreet='';mount();cullCity(new V(pose.x,0,pose.z))
+    refreshContext=mapContext();lastCell='';lastStreet='';mount();cullCity(new V(pose.x,height(pose.x,pose.z),pose.z))
     return {added:next.added,ms:performance.now()-t0}
   }
   function mount(){
@@ -223,6 +235,12 @@ function createFreeDrive(graph){
     $('#free-turn').onclick=turnBack
     document.body.classList.add('freestyle')
     $('footer span').textContent='BEGINNER3D / Free Drive · '+graph.city
+    if(dem){
+      const credit=document.createElement('a')
+      credit.href='terrain-credits.html';credit.target='_blank';credit.rel='noopener'
+      credit.textContent=' · DEM Mapzen / AWS'
+      $('footer span').append(credit)
+    }else if(window.driveDEM===null)$('footer span').append(' · Brak DEM, teren płaski')
     $('#free-hud').hidden=false
     $('#leave-free').hidden=false
     $('#assist').hidden=true
