@@ -522,7 +522,7 @@ let chaseOffset=null,chaseDistance=-1,chaseStamp=0
 // the moving verge and widen the view without changing world coordinates.
 function speedView(intro){
   const fast=intro?0:T.MathUtils.smoothstep(v,8,roam?30:53)
-  const fov=camera.aspect<1?75+4*fast:61+8*fast
+  const fov=camera.aspect<1?75+4*fast:61+(roam?8:5)*fast
   if(Math.abs(camera.fov-fov)>.01){
     camera.fov=fov
     camera.updateProjectionMatrix()
@@ -559,11 +559,13 @@ function draw(){
       if(chaseOffset===null||s<chaseDistance||s-chaseDistance>12)chaseOffset=follow
       else chaseOffset+=(follow-chaseOffset)*(1-Math.exp(-(12+14*portrait)*dt))
       chaseDistance=s;chaseStamp=now
-      camera.position.copy(frame(s-7.12+(.32-.85*portrait)*fast).at(chaseOffset,3.22-.38*fast))
+      // Move down and forward together. Leave extra room for the portrait HUD.
+      const close=T.MathUtils.smoothstep(v,0,17)*(1-.83*portrait)
+      camera.position.copy(frame(s-7.12+(.32-.85*portrait)*fast+.65*close).at(chaseOffset,3.22-.38*fast-.51*close))
       // On tight bends blend towards the camera-to-car chord. This keeps the
       // coupe in view even where the OSM centreline traverses the roundabout.
       const ahead=frame(s+10)
-      const target=ahead.at(chaseOffset,.94)
+      const target=ahead.at(chaseOffset,.94-.35*close)
       if(crossCountry){
         const line=target.clone().sub(camera.position).setY(0).normalize()
         const chord=at(chaseOffset).sub(camera.position).setY(0).normalize()
