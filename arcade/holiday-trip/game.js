@@ -7,8 +7,8 @@ const transports={
  plane:{name:"Samolot",icon:"LOT",cost:25,arrival:575,detail:"Transfer i przesiadka"}
 };
 const points=HolidayMap.points;
-function activeWorld(){return state?.airport?AirportScene:HolidayMap;}
-function activePoints(){return state?.airport?AirportScene.points(state.airport):points;}
+function activeWorld(){return state?.ground?PassengerScene:state?.airport?AirportScene:HolidayMap;}
+function activePoints(){return state?.ground?PassengerScene.points(state.ground):state?.airport?AirportScene.points(state.airport):points;}
 const labels={map:"Poznaj mapę",museum:"Odwiedź muzeum (8 €)",photo:"Zrób pamiątkowe zdjęcie"};
 let mode="menu",trip=routes.liepaja,selected="coach",state,journeyTimer,renderer,scene,camera,player,legs=[],last=0,keys=new Set(),currentPoint=null,frame=0,cameraZoom=1,cameraTarget=1,heading=0,pitch=0,drag=null,lastUnlock=-Infinity,hudSignature="";
 function screen(name){mode=name;for(const x of ["menu","journey","play","summary"])$(x).hidden=x!==name;}
@@ -16,7 +16,7 @@ function choose(k){selected=k;document.querySelectorAll(".transport").forEach(b=
 for(const [k,v] of Object.entries(transports)){const b=document.createElement("button");b.className="transport";b.dataset.kind=k;b.innerHTML='<small>'+v.icon+'</small><strong>'+v.name+'</strong><span>'+v.cost+' € · '+time(v.arrival)+'</span><small>'+v.detail+'</small>';b.addEventListener("click",()=>choose(k));$("transport").append(b);}
 choose(selected);
 function time(m){m=Math.floor(m);return String(Math.floor(m/60)).padStart(2,"0")+":"+String(m%60).padStart(2,"0");}
-function start(){trip=routes[$("route-choice").value];const t=transports[selected];state={wallet:trip.budget-t.cost,minutes:t.arrival,done:{map:false,museum:false,photo:false},paused:false,airport:null,airportChecked:false,airportMilestones:0,x:points[0].x+10,z:points[0].z-2};if(selected==="plane"){beginAirport("departure");return;}$("journey-title").textContent=t.name+" do Lipawy";$("journey-route").textContent=selected==="plane"?trip.air:trip.land;$("journey-info").textContent="Koszt w grze: "+t.cost+" € · Przyjazd: "+time(t.arrival);$("vehicle").textContent=t.icon;screen("journey");clearTimeout(journeyTimer);journeyTimer=setTimeout(arrive,4100);}
+function start(){trip=routes[$("route-choice").value];const t=transports[selected];state={wallet:trip.budget-t.cost,minutes:t.arrival,done:{map:false,museum:false,photo:false},paused:false,airport:null,airportChecked:false,airportMilestones:0,x:points[0].x+10,z:points[0].z-2};if(selected==="plane"){beginAirport("departure");return;}beginGround(selected);}
 $("depart").addEventListener("click",start);$("skip").addEventListener("click",arrive);
 let mapStream=null;
 function clearWorld(){mapStream?.dispose();mapStream=null;if(document.pointerLockElement)document.exitPointerLock();drag=null;if(frame)cancelAnimationFrame(frame);frame=0;if(renderer){scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});renderer.dispose();renderer.domElement.remove();renderer=null;}}
@@ -25,12 +25,26 @@ function runScene(k,title,text,actions){
  try{build();hud();last=performance.now();frame=requestAnimationFrame(loop);open(k,title,text,actions);}
  catch(e){clearWorld();open("PROBLEM Z GRAFIKĄ","Nie można uruchomić 3D","Sprawdź, czy przeglądarka obsługuje WebGL. Możesz wrócić do wyboru podróży.",[["Powrót",()=>{close();screen("menu");}]]);}
 }
+function beginGround(k){
+ state.ground=k;state.groundChecked=false;state.ride=null;[state.x,state.z]=PassengerScene.stage(k).spawn;
+ runScene("PODRÓŻ TESTOWA",k==="coach"?"Zbiórka autokaru":"Samochod czeka","Podejdź do osoby czekającej, potwierdz gotowość i wejdź do pojazdu. Przejazd jest stylizowany i skrócony.",[["Zaczynam",close],["Pomiń podróż",arrive]]);
+}
+function beginRide(kind,next){
+ state.ground=null;state.airport=null;state.ride={kind,next,elapsed:0,duration:kind==="plane"?24:32};state.x=0;state.z=0;
+ runScene("PODRÓŻ TESTOWA","Na pokladzie",kind==="plane"?"Zobacz start, przelot oraz lądowanie z okna.":"Obserwuj mijane drogi, drzewa i zabudowania. Czas podróży jest skrócony.",[["Ruszamy",close],["Pomiń przejazd",completeRide]]);
+}
+function completeRide(){const next=state.ride?.next;if(!next)return;if(next==="transfer"){state.ride=null;beginAirport("transfer");}else arrive();}
+function groundInteract(id){
+ if(id==="pickup"){open("SPOTKANIE",state.ground==="coach"?"Opiekun grupy czeka":"Rodzina czeka",state.ground==="coach"?"Zbiórka zakończona, możesz podejsc do autokaru.":"Bagaż jest gotowy. Podejdź do drzwi pasażera.",[["Jestem gotowy",()=>{state.groundChecked=true;hud();close()}]]);return}
+ if(!state.groundChecked){open("PODRÓŻ","Najpierw potwierdz zbiórkę","Podejdź do czekającej osoby.",[["Wracam",close]]);return}
+ open("BOARDING","Wsiadasz do pojazdu","Zajmij miejsce i ruszaj w drogę.",[["Wsiadam",()=>beginRide(state.ground,"lipawa")],["Jeszcze chwila",close]]);
+}
 function beginAirport(stage){
- clearTimeout(journeyTimer);if($("dialog").open)close();state.airport=stage;state.airportChecked=false;[state.x,state.z]=AirportScene.stage(stage).spawn;
+ clearTimeout(journeyTimer);if($("dialog").open)close();state.ride=null;state.ground=null;state.airport=stage;state.airportChecked=false;[state.x,state.z]=AirportScene.stage(stage).spawn;
  const departure=stage==="departure";
  runScene("LOTNISKO · SYMULACJA",departure?"Terminal odlotów":"Przesiadka w Rydze",departure?"To fikcyjny terminal podróży testowej, nie prawdziwy plan lotniska. Podejdź do punktu odprawy, potwierdź kartę pokładową, a potem idź do bramki A12. Na komputerze kliknij widok raz i patrz myszą.":"Pierwszy lot zakończony. Przejdź do tablicy przesiadek, sprawdź bramkę B04, a następnie wejdź na pokład do Lipawy. To stylizowana scenka, nie rzeczywisty rozkład połączeń.",[["Zaczynam",close],["Pomiń podróż",arrive]]);
 }
-function arrive(){if(mode!=="journey"&&!(mode==="play"&&state?.airport))return;clearTimeout(journeyTimer);if($("dialog").open)close();state.airport=null;state.x=points[0].x+10;state.z=points[0].z-2;runScene("WITAJ W LIPAWIE","Dzień dobry, podróżniku!","Masz trzy atrakcje i czas do 17:00. Spacerujesz po fragmencie centrum Lipawy, z rzeczywistymi obrysami budynków i dróg z OpenStreetMap. Wysokości i wygląd są stylizowane. Ruszaj w stronę mapy, muzeum albo portu. Wróć do pomarańczowego punktu na mapie. Na komputerze kliknij raz w widok, potem ruszaj myszą bez przytrzymywania. Esc zwalnia kursor.",[["Zwiedzam",close]]);}
+function arrive(){if(mode!=="journey"&&!(mode==="play"&&(state?.airport||state?.ground||state?.ride)))return;clearTimeout(journeyTimer);if($("dialog").open)close();state.airport=null;state.ground=null;state.ride=null;state.x=points[0].x+10;state.z=points[0].z-2;runScene("WITAJ W LIPAWIE","Dzień dobry, podróżniku!","Masz trzy atrakcje i czas do 17:00. Spacerujesz po fragmencie centrum Lipawy, z rzeczywistymi obrysami budynków i dróg z OpenStreetMap. Wysokości i wygląd są stylizowane. Ruszaj w stronę mapy, muzeum albo portu. Wróć do pomarańczowego punktu na mapie. Na komputerze kliknij raz w widok, potem ruszaj myszą bez przytrzymywania. Esc zwalnia kursor.",[["Zwiedzam",close]]);}
 function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.92});}
 function mesh(g,c,x,y,z,parent=scene){const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);parent.add(m);return m;}
 function box(w,h,d,c,x,y,z,parent){return mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,parent);}
@@ -63,17 +77,28 @@ function animatePerson(g,dx,dz,dt){
 }
 function marker(p){cylinder(.25,.25,2.7,0x576369,p.x,1.35,p.z);mesh(new THREE.OctahedronGeometry(.63),p.color,p.x,3.05,p.z);cylinder(1.8,1.8,.045,p.color,p.x,.03,p.z);}
 function build(){
- clearWorld();legs=[];cameraZoom=state.airport?0:1;cameraTarget=cameraZoom;heading=0;pitch=0;lastUnlock=-Infinity;$("world").dataset.mouseLocked="false";$("look-help").textContent=idleHelp;scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd4e4);scene.fog=new THREE.Fog(0x9bd4e4,85,118);
+ clearWorld();legs=[];cameraZoom=(state.airport||state.ground||state.ride)?0:1;cameraTarget=cameraZoom;heading=state.ride?.kind==="plane"?1.05:0;pitch=0;lastUnlock=-Infinity;$("world").dataset.mouseLocked="false";$("look-help").textContent=idleHelp;scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd4e4);scene.fog=new THREE.Fog(0x9bd4e4,85,118);
  camera=new THREE.PerspectiveCamera(62,1,.1,500);
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"low-power"});renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.4));$("world").appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xffefd7,0x496b66,2));const sun=new THREE.DirectionalLight(0xffdfaf,2.2);sun.position.set(-30,60,-16);scene.add(sun);
- if(state.airport)AirportScene.render(scene,state.airport);else mapStream=HolidayMap.render(scene,state.x,state.z);activeWorld().minimap($("map-svg"),state.airport);activePoints().forEach(marker);$("world").dataset.stage=state.airport||"lipawa";$("map-svg").setAttribute("aria-label",state.airport?"Schemat fikcyjnego terminala":"Mapa centrum Lipawy z OpenStreetMap");document.querySelector(".osm-attribution").hidden=!!state.airport;$("airport-skip").hidden=!state.airport;
+ if(state.ride){PassengerScene.renderRide(scene,state.ride.kind);$("map-svg").replaceChildren();$("map-svg").setAttribute("viewBox","0 0 100 40");$("map-svg").setAttribute("aria-label","Postęp podróży");}
+ else{if(state.ground)PassengerScene.render(scene,state.ground);else if(state.airport)AirportScene.render(scene,state.airport);else mapStream=HolidayMap.render(scene,state.x,state.z);activeWorld().minimap($("map-svg"),state.ground||state.airport);activePoints().forEach(marker);}
+ $("world").dataset.stage=state.ride?"ride-"+state.ride.kind:state.ground?"pickup-"+state.ground:state.airport||"lipawa";
+ $("play").classList.toggle("riding",!!state.ride);document.querySelector(".osm-attribution").hidden=!!(state.airport||state.ground||state.ride);
+ $("airport-skip").hidden=!(state.airport||state.ground||state.ride);$("airport-skip").textContent=state.ride?"Pomiń etap":state.airport?"Pomiń terminale":"Pomiń podróż";
  player=person(state.x,state.z,0x2b6477,true);resize();
 }
 function resize(){if(!renderer||mode!=="play")return;const w=$("world").clientWidth,h=$("world").clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}window.addEventListener("resize",resize);
-function hud(){const signature=[state.airport||"lipawa",state.airportMilestones,state.airportChecked,Math.floor(state.minutes),state.wallet,...Object.values(state.done)].join("|");if(signature===hudSignature)return;hudSignature=signature;
+function hud(){const signature=[state.ride?Math.floor(state.ride.elapsed):state.ground||state.airport||"lipawa",state.groundChecked,state.airportMilestones,state.airportChecked,Math.floor(state.minutes),state.wallet,...Object.values(state.done)].join("|");if(signature===hudSignature)return;hudSignature=signature;
  $("wallet").textContent=state.wallet+" €";
- if(state.airport){
+ if(state.ride){
+  const r=state.ride,pct=Math.min(100,Math.floor(r.elapsed/r.duration*100));
+  $("hud-location").textContent=transports[r.kind].name.toUpperCase()+" / W DRODZE";$("clock").textContent=pct+"%";$("hud-goal").textContent="PODRÓŻ";$("progress").textContent=pct+"%";
+  $("guide-title").textContent=r.kind==="plane"?(pct<20?"START":pct<80?"PRZELOT":"LĄDOWANIE"):"PRZEJAZD";$("tasks").innerHTML="<li>Obserwuj widok z pojazdu</li><li>"+(r.next==="transfer"?"Następnie terminal transferowy":"Następnie Lipawa")+"</li>";$("guide-footer").textContent="Skrócona, fikcyjna podróż."; $("map-legend").textContent="Postęp etapu: "+pct+"%";
+ }else if(state.ground){
+  const st=PassengerScene.stage(state.ground);$("hud-location").textContent=st.label;$("clock").textContent="START";$("hud-goal").textContent="PODRÓŻ";$("progress").textContent=(state.groundChecked?1:0)+" / 2";
+  $("guide-title").textContent=st.label;$("tasks").innerHTML="<li>"+(state.groundChecked?"OK":"-")+" Potwierdz gotowość</li><li>Wejdz do pojazdu</li>";$("guide-footer").textContent="Fikcyjne miejsce odbioru.";$("map-legend").textContent="I spotkanie / B boarding";
+ }else if(state.airport){
   const st=AirportScene.stage(state.airport),departure=state.airport==="departure";
   $("hud-location").textContent=departure?"ODLOT / ETAP 1":"TRANSFER / ETAP 2";$("clock").textContent=st.gate;$("hud-goal").textContent="PODRÓŻ";$("progress").textContent=state.airportMilestones+" / 4";
   $("guide-title").textContent=st.label;$("tasks").innerHTML='<li class="'+(state.airportChecked?"done":"")+'">'+(state.airportChecked?"✓":"○")+(departure?" Potwierdź kartę pokładową":" Sprawdź bramkę transferu")+'</li><li>○ Idź do bramki '+st.gate+' i wejdź na pokład</li>';
@@ -84,15 +109,19 @@ function hud(){const signature=[state.airport||"lipawa",state.airportMilestones,
  }
 }
 function loop(now){if(mode!=="play"||!renderer)return;const dt=Math.min(.10,(now-last)/1000);last=now;
+ if(state.ride){
+  if(!state.paused){if(keys.has("look-left"))heading-=dt*1.65;if(keys.has("look-right"))heading+=dt*1.65;if(keys.has("look-up"))pitch=Math.min(.85,pitch+dt*1.2);if(keys.has("look-down"))pitch=Math.max(-.85,pitch-dt*1.2);state.ride.elapsed+=dt;if(state.ride.elapsed>=state.ride.duration){completeRide();return}}
+  player.visible=false;PassengerScene.updateRide(camera,state.ride.elapsed/state.ride.duration,cameraTarget>0,heading,pitch,state.paused?0:dt);$("world").dataset.camera=cameraTarget>0?"tpp":"fpp";$("world").dataset.avatar="false";$("camera-mode").textContent=cameraTarget>0?"TPP":"FPP";$("near").textContent="Jesteś pasażerem. Rozglądaj się lub pomiń etap.";$("interact").disabled=true;hud();renderer.render(scene,camera);frame=requestAnimationFrame(loop);return;
+ }
  if(!state.paused){
  if(keys.has("look-left"))heading-=dt*1.65;if(keys.has("look-right"))heading+=dt*1.65;
  if(keys.has("look-up"))pitch=Math.min(.85,pitch+dt*1.2);if(keys.has("look-down"))pitch=Math.max(-.85,pitch-dt*1.2);
  const dx=(keys.has("right")?1:0)-(keys.has("left")?1:0),dz=(keys.has("down")?1:0)-(keys.has("up")?1:0),length=Math.hypot(dx,dz);
  const fromX=state.x,fromZ=state.z;
- if(length){const fx=Math.sin(heading),fz=-Math.cos(heading),rx=Math.cos(heading),rz=Math.sin(heading);const mx=(rx*dx-fx*dz)/length,mz=(rz*dx-fz*dz)/length;const speed=state.airport?4.7:8.6;[state.x,state.z]=activeWorld().move(state.x,state.z,mx*speed*dt,mz*speed*dt);}
+ if(length){const fx=Math.sin(heading),fz=-Math.cos(heading),rx=Math.cos(heading),rz=Math.sin(heading);const mx=(rx*dx-fx*dz)/length,mz=(rz*dx-fz*dz)/length;const speed=(state.airport||state.ground)?4.7:8.6;[state.x,state.z]=activeWorld().move(state.x,state.z,mx*speed*dt,mz*speed*dt);}
  animatePerson(player,state.x-fromX,state.z-fromZ,dt);
- if(!state.airport){state.minutes+=dt*.78;if(state.minutes>=trip.deadline){finish(false);return;}}hud();player.position.set(state.x,0,state.z);
- currentPoint=activePoints().find(p=>Math.hypot(p.x-state.x,p.z-state.z)<(state.airport?3.2:9.0))||null;$("near").textContent=currentPoint?currentPoint.name:state.airport?"Idź do informacji albo bramki.":"Podejdź do punktu oznaczonego na mapie.";$("interact").disabled=!currentPoint;$("interact").textContent=currentPoint?"E · "+(currentPoint.id==="return"?"Zakończ dzień":currentPoint.id==="terminal-check"?"Sprawdź":currentPoint.id==="terminal-gate"?"Bramka":"Odwiedź"):"E · Interakcja";
+ if(!state.airport&&!state.ground){state.minutes+=dt*.78;if(state.minutes>=trip.deadline){finish(false);return;}}hud();player.position.set(state.x,0,state.z);
+ currentPoint=activePoints().find(p=>Math.hypot(p.x-state.x,p.z-state.z)<((state.airport||state.ground)?3.2:9.0))||null;$("near").textContent=currentPoint?currentPoint.name:state.ground?"Podejdź do osoby lub pojazdu.":state.airport?"Idź do informacji albo bramki.":"Podejdź do punktu oznaczonego na mapie.";$("interact").disabled=!currentPoint;$("interact").textContent=currentPoint?"E · "+(currentPoint.id==="return"?"Zakończ dzień":currentPoint.id==="terminal-check"?"Sprawdź":currentPoint.id==="terminal-gate"?"Bramka":"Odwiedź"):"E · Interakcja";
  const map=$("map-player");map.setAttribute("transform","translate("+state.x+" "+state.z+") rotate("+(heading*180/Math.PI)+")");map.dataset.x=state.x.toFixed(2);map.dataset.z=state.z.toFixed(2);HolidayMiniMap.update(state,heading);
  }
  cameraZoom+=(cameraTarget-cameraZoom)*Math.min(1,dt*9);if(Math.abs(cameraZoom-cameraTarget)<.015)cameraZoom=cameraTarget;
@@ -120,12 +149,12 @@ function airportInteract(id){
  }
  if(id==="terminal-gate"){
   if(!state.airportChecked){open("BRAMKA "+st.gate,"Najpierw sprawdź informacje",departure?"Wróć do odprawy, aby potwierdzić kartę pokładową.":"Najpierw sprawdź tablicę połączeń transferowych.",[["Wracam",close]]);return;}
-  open("BOARDING · "+st.gate,departure?"Gotowy do odlotu":"Gotowy do dalszego lotu",departure?"Wejdź na pokład. Następnym etapem będzie fikcyjny terminal przesiadkowy w Rydze.":"Wejdź na pokład połączenia testowego. Po tym etapie rozpoczniesz zwiedzanie Lipawy.",[["Wejdź na pokład",()=>{state.airportMilestones++;if(departure)beginAirport("transfer");else arrive();}],["Jeszcze chwilę",close]]);
+  open("BOARDING · "+st.gate,departure?"Gotowy do odlotu":"Gotowy do dalszego lotu",departure?"Wejdź na pokład. Następnym etapem będzie fikcyjny terminal przesiadkowy w Rydze.":"Wejdź na pokład połączenia testowego. Po tym etapie rozpoczniesz zwiedzanie Lipawy.",[["Wejdź na pokład",()=>{state.airportMilestones++;beginRide("plane",departure?"transfer":"lipawa");}],["Jeszcze chwilę",close]]);
  }
 }
-function skipAirport(){if(mode!=="play"||state.paused||!state.airport)return;open("POMIŃ PODRÓŻ","Przejść od razu do Lipawy?","Pominięcie terminali nie zmienia opłaconego transportu, budżetu ani godziny przyjazdu.",[["Tak, jedź do Lipawy",arrive],["Zostań",close]]);}
+function skipAirport(){if(mode!=="play"||state.paused||!(state.airport||state.ground||state.ride))return; if(state.ride){completeRide();return;} if(state.ground){arrive();return;}open("POMIŃ PODRÓŻ","Przejść od razu do Lipawy?","Pomińięcie terminali nie zmienia opłaconego transportu, budżetu ani godziny przyjazdu.",[["Tak, jedź do Lipawy",arrive],["Zostań",close]]);}
 function interact(){if(mode!=="play"||state.paused||!currentPoint)return;
- const id=currentPoint.id;if(state.airport){airportInteract(id);return;}
+ const id=currentPoint.id;if(state.ground){groundInteract(id);return;}if(state.airport){airportInteract(id);return;}
  if(id==="map")open("PUNKT INFORMACJI","Mapa nadmorskiej dzielnicy","Lipawa (Liepāja) leży w zachodniej Łotwie, nad Bałtykiem. Mapa pokazuje prawdziwy układ ulic. Muzeum znajduje się przy Kūrmājas prospekts, kanał na północ, a punkt powrotu na południowy zachód.",[["Zapisz w dzienniku",()=>{mark("map");close();}]]);
  if(id==="museum")open("MUZEUM","Liepājas muzejs",state.done.museum?"Bilet jest już opłacony. Porty łączą transport wodny z lądowym.":state.wallet<8?"Nie wystarczy pieniędzy na bilet.":"Bilet kosztuje w grze 8 €. Na wystawie dowiesz się, jak porty łączą transport morski i lądowy.",state.done.museum||state.wallet<8?[["Wróć",close]]:[["Kup bilet 8 €",()=>{if(!state.done.museum&&state.wallet>=8){state.wallet-=8;mark("museum");}close();}],["Nie teraz",close]]);
  if(id==="photo")open("PORT","Pamiątkowe zdjęcie","Widok w stronę Tirdzniecības kanāls (Kanału Handlowego). Zapisujesz pamiątkę w dzienniku gry, bez użycia kamery.",[["Zapisz zdjęcie",()=>{mark("photo");close();}]]);

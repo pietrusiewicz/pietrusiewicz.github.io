@@ -11,3 +11,5 @@
 @media(pointer:coarse),(max-width:700px){#airport-skip{font-size:.64rem;padding:6px 5px}}
 
 .summary-card .back{color:#d2e7e4;font-size:.88rem}
+
+.riding .touch,.riding .minimap,.riding #interact{display:none!important}.riding .camera-tools{bottom:105px}.riding .prompt{bottom:58px}
