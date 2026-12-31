@@ -51,36 +51,102 @@ function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.92})
 function mesh(g,c,x,y,z,parent=scene){const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);parent.add(m);return m;}
 function box(w,h,d,c,x,y,z,parent){return mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,parent);}
 function cylinder(r1,r2,h,c,x,y,z,parent,n=10){return mesh(new THREE.CylinderGeometry(r1,r2,h,n),c,x,y,z,parent);}
-// Articulated original low-poly avatar. Legs, shoes and arms share their joint
+// Articulated original avatar. Legs, shoes and arms share their joint
 // pivots; world displacement drives the gait, not elapsed time or held keys.
 function person(x,z,coat,hero=false){
- // The Goal Atlas player uses metre-sized anatomy: .89 m hips, .57 m
- // torso, tapered limbs and a small faceted head. Here the same silhouette
- // is built as real geometry with travel clothes instead of a football kit.
- const g=new THREE.Group(),rig=new THREE.Group(),body=new THREE.Group();g.position.set(x,0,z);scene.add(g);g.add(rig);rig.add(body);body.position.y=.88;
- const skin=0xc88359,hair=0x251e29,trim=0x20313d,denim=0x384d61,shoeColor=0xd5c5a9;
- const oval=(rx,ry,rz,color,x,y,z,parent=body)=>{const m=mesh(new THREE.SphereGeometry(1,8,6),color,x,y,z,parent);m.scale.set(rx,ry,rz);return m;};
- const taper=(top,bottom,h,depth,color,x,y,z,parent=body)=>{const m=cylinder(top,bottom,h,color,x,y,z,parent,8);m.scale.z=depth;return m;};
- // Tapered waist, broader shoulders; collar and undershirt keep the neck legible.
- taper(.223,.17,.48,.64,coat,0,.26,0);oval(.22,.09,.135,coat,0,.50,0);taper(.075,.085,.075,.94,trim,0,.55,0);
- taper(.058,.064,.10,.95,skin,0,.61,0);taper(.173,.196,.12,.65,denim,0,-.045,0);
- // Small angular jaw, close dark swept hair, ears and subtle facial detail.
- oval(.119,.143,.112,skin,0,.74,-.005);oval(.101,.090,.100,skin,0,.68,-.018);
- for(const n of [-1,1]){oval(.022,.035,.023,skin,n*.116,.742,-.005);box(.033,.010,.009,hair,n*.046,.766,-.106,body);box(.013,.012,.008,0x211c23,n*.046,.747,-.109,body);}
- oval(.023,.037,.025,0xb36a45,0,.725,-.102);box(.038,.008,.008,0x794437,0,.674,-.102,body);
- oval(.124,.077,.119,hair,0,.818,.005);oval(.116,.090,.077,hair,0,.765,.055);oval(.086,.042,.044,0x493842,-.023,.868,.01);
- const joints=[];
- for(const n of [-1,1]){
-  const hip=new THREE.Group(),knee=new THREE.Group(),shoe=new THREE.Group();rig.add(hip);hip.position.set(n*.105,.82,0);hip.add(knee);knee.position.y=-.36;knee.add(shoe);shoe.position.y=-.35;
-  taper(.101,.072,.37,.87,denim,0,-.17,0,hip);oval(.073,.076,.068,denim,0,0,0,knee);taper(.074,.05,.35,.88,denim,0,-.17,0,knee);
-  oval(.079,.075,.148,shoeColor,0,0,-.065,shoe);box(.15,.030,.26,0x3e3a34,0,-.062,-.06,shoe);
-  const shoulder=new THREE.Group(),elbow=new THREE.Group();body.add(shoulder);shoulder.position.set(n*.235,.48,0);shoulder.add(elbow);elbow.position.y=-.30;
-  oval(.088,.09,.083,coat,0,0,0,shoulder);taper(.091,.072,.17,.95,coat,0,-.072,0,shoulder);taper(.073,.070,.035,.95,trim,0,-.153,0,shoulder);taper(.060,.052,.14,.95,skin,0,-.225,0,shoulder);
-  oval(.053,.056,.053,skin,0,0,0,elbow);taper(.055,.037,.23,.96,skin,0,-.107,0,elbow);oval(.046,.060,.036,skin,0,-.254,0,elbow);
-  joints.push({hip,knee,shoe,shoulder,elbow});if(hero)legs.push(hip);
+ // Same dimensions in metres as the projected Goal Atlas player.
+ const {body:shape,palette}=ArcadeGait.figure
+ const g=new THREE.Group(),rig=new THREE.Group(),body=new THREE.Group()
+ g.position.set(x,0,z);scene.add(g);g.add(rig);rig.add(body);body.position.y=.88
+ const {skin,hair,trim,denim,shoe:shoeColor}=palette
+ function oval(rx,ry,rz,color,x,y,z,parent=body,n=10){
+  const m=mesh(new THREE.SphereGeometry(1,n,Math.ceil(n*.65)),color,x,y,z,parent)
+  m.scale.set(rx,ry,rz);return m
  }
- // Compact travel daypack, not a kit number; straps and contrasting flap.
- if(hero){box(.32,.44,.17,0xbb713c,0,.29,.19,body);box(.29,.12,.18,0xd78c45,0,.45,.20,body);box(.26,.021,.01,0x78503a,0,.33,.281,body);for(const n of [-1,1])box(.04,.40,.025,trim,n*.128,.33,-.148,body);}
+ // Elliptical sections, bottom to top. Last coordinate shifts the profile forward/back.
+ function form(parent,color,sections,count=14){
+  const pos=[],idx=[]
+  for(const [y,w,d,z=0] of sections)for(let j=0;j<count;j++){
+   const a=j*2*Math.PI/count,i=pos.length/3,k=i-j+(j+1)%count
+   pos.push(w*Math.sin(a),y,z+d*Math.cos(a))
+   if(i>=count)idx.push(i-count,k-count,k,i-count,k,i)
+  }
+  for(const base of [0,(sections.length-1)*count])for(let i=1;i<count-1;i++){
+   if(base)idx.push(base,base+i,base+i+1);else idx.push(0,i+1,i)
+  }
+  const geo=new THREE.BufferGeometry()
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals()
+  return mesh(geo,color,0,0,0,parent)
+ }
+ const {waist,chest,head,neck,hand}=shape
+ form(body,denim,[[-.107,.171,.101],[-.04,.186,.121],[.037,.165,.111]])
+ form(body,coat,[[0,.18,.122],[.042,.183,.126],[.15,waist,.114],[.29,.185,.132,-.01],
+  [.395,chest,.138,-.012],[.475,.218,.122],[.519,.189,.108],[.561,.087,.085]],20)
+ form(body,trim,[[.005,.186,.127],[.024,.188,.132]])
+ form(body,skin,[[.51,neck+.025,.08],[.583,neck,.063],[.67,neck,.07,-.009]])
+ form(body,trim,[[.539,.122,.095],[.565,.094,.084],[.579,.089,.075]])
+ for(const n of [-1,1]){
+  const lapel=box(.058,.093,.017,trim,n*.057,.516,-.105,body)
+  lapel.rotation.z=-n*.53;lapel.rotation.x=.45
+ }
+ for(const y of [.43,.457])oval(.006,.006,.006,0xf6e7c7,0,y,-.143)
+ // Chin, cheekbones and temples share one continuous surface.
+ form(body,skin,[[.616,.036,.055,-.036],[.64,.072,.077,-.026],[.685,.094,.095,-.014],
+  [.735,head,.104,-.009],[.791,head,.102],[.842,.089,.083],[.866,.045,.045]],20)
+ for(const n of [-1,1]){
+  oval(.018,.031,.019,skin,n*head,.729,-.002)
+  oval(.009,.019,.008,0xb36a45,n*(head+.003),.73,-.015)
+  const x=n*shape.eye
+  oval(.023,.006,.007,hair,x,.765,-.103).rotation.z=-n*.12
+  oval(.016,.008,.006,0xf7e5d0,x,.745,-.105)
+  oval(.007,.008,.005,0x382622,x,.745,-.11)
+  oval(.012,.036,.027,hair,n*.099,.784,-.024)
+ }
+ oval(.016,.03,.017,0xc17a52,0,.722,-.11)
+ oval(.023,.006,.006,0x874838,0,.672,-.108)
+ oval(.113,.079,.114,hair,0,.821,.007,body,16)
+ oval(.106,.092,.063,hair,0,.77,.055,body,14)
+ oval(.09,.043,.058,hair,-.019,.838,-.061,body,14).rotation.z=.22
+ oval(.071,.018,.032,0x483538,-.012,.857,-.085).rotation.z=.24
+ const joints=[]
+ for(const n of [-1,1]){
+  const hip=new THREE.Group(),knee=new THREE.Group(),shoe=new THREE.Group()
+  rig.add(hip);hip.position.set(n*.105,.82,0);hip.add(knee);knee.position.y=-.36;knee.add(shoe);shoe.position.y=-.35
+  form(hip,denim,[[-.36,.068,.07],[-.29,.074,.081],[-.16,.093,.101],[.008,.097,.106]])
+  oval(.072,.071,.074,denim,0,0,0,knee)
+  form(knee,denim,[[-.344,.054,.06],[-.28,.052,.055],[-.12,.071,.075,.011],[-.04,.068,.069],[.001,.066,.065]])
+  form(knee,trim,[[-.336,.057,.061],[-.309,.056,.061]])
+  form(shoe,shoeColor,[[-.053,.081,.142,-.057],[-.014,.078,.141,-.058],[.025,.072,.116,-.037],[.058,.061,.077,-.007]])
+  form(shoe,trim,[[-.078,.078,.141,-.057],[-.051,.083,.145,-.057]])
+  for(let i=0;i<3;i++)box(.072,.01,.012,0xf5eddc,0,.026+i*.009,-.14+i*.021,shoe)
+  const shoulder=new THREE.Group(),elbow=new THREE.Group()
+  body.add(shoulder);shoulder.position.set(n*.235,.48,0);shoulder.add(elbow);elbow.position.y=-.30
+  form(shoulder,coat,[[-.162,.073,.077],[-.052,.079,.089],[.004,.073,.08],[.04,.051,.056],[.052,.018,.026]]).position.x=-n*.014
+  form(shoulder,trim,[[-.17,.074,.079],[-.147,.076,.08]])
+  form(shoulder,skin,[[-.303,.047,.049],[-.221,.06,.062],[-.15,.06,.062]])
+  oval(.048,.051,.049,skin,0,0,0,elbow)
+  form(elbow,skin,[[-.225,.032,.034],[-.155,.038,.041],[-.064,.052,.053],[0,.047,.048]])
+  oval(.036,.054,hand,skin,0,-.251,0,elbow)
+  oval(.02,.037,.017,skin,-n*.021,-.251,-.036,elbow).rotation.x=.32
+  for(let i=0;i<4;i++)oval(.017,.036-.003*Math.abs(i-1),.012,skin,-n*.006,-.291,(i-1.5)*.018,elbow,8).rotation.z=-n*.2
+  if(n===-1){
+   form(elbow,trim,[[-.205,.038,.041],[-.177,.039,.043]])
+   oval(.009,.022,.021,0xbfc6b6,-.036,-.19,0,elbow)
+  }
+  joints.push({hip,knee,shoe,shoulder,elbow});if(hero)legs.push(hip)
+ }
+ if(hero){
+  form(body,palette.pack,[[.074,.12,.07,.161],[.102,.164,.099,.173],[.333,.166,.098,.175],
+   [.451,.148,.085,.168],[.494,.09,.06,.15]])
+  oval(.141,.094,.044,0xb75c31,0,.204,.259)
+  oval(.13,.009,.014,trim,0,.254,.293)
+  oval(.085,.044,.008,0xe9a954,0,.386,.267)
+  for(const n of [-1,1]){
+   oval(.026,.214,.026,trim,n*.131,.329,-.115).rotation.z=-n*.036
+   oval(.027,.048,.118,trim,n*.132,.512,-.021)
+   box(.048,.03,.024,0xc3b590,n*.131,.302,-.138,body)
+  }
+ }
  // Batch static details on each joint into one vertex-coloured mesh. The
  // articulated groups remain independent; this saves draws on mobile.
  const paletteMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92});
@@ -89,6 +155,14 @@ function person(x,z,coat,hero=false){
    for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));normal.push(n.getX(i),n.getY(i),n.getZ(i));colors.push(c.r,c.g,c.b);}geom.dispose();piece.geometry.dispose();piece.material.dispose();part.remove(piece);}
   const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geom.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));geom.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));part.add(new THREE.Mesh(geom,paletteMaterial));
  };
+ if(!hero){
+  // Waiting travellers are stationary. Bake all joint transforms in local space.
+  const parts=[]
+  for(const j of joints)j.elbow.rotation.x=.115
+  rig.traverse(m=>{if(m.isMesh)parts.push(m)})
+  for(const m of parts)g.attach(m)
+  g.remove(rig);batch(g);return g
+ }
  batch(body);for(const j of joints)for(const part of [j.hip,j.knee,j.shoe,j.shoulder,j.elbow])batch(part);
  g.userData.gait=ArcadeGait.create();g.userData.rig=rig;g.userData.body=body;g.userData.joints=joints;return g;
 }
@@ -99,7 +173,7 @@ function animatePerson(g,dx,dz,dt){
  for(let i=0;i<2;i++){
   const j=joints[i],leg=i?gait.legRight:gait.legLeft,knee=i?gait.kneeRight:gait.kneeLeft,arm=i?gait.armRight:gait.armLeft;
   j.hip.rotation.x=leg;j.knee.rotation.x=knee;j.shoe.rotation.x=-(leg+knee)*.72;
-  j.shoulder.rotation.x=arm;j.elbow.rotation.x=-(.12+.18*Math.abs(arm))*gait.weight;
+  j.shoulder.rotation.x=arm;j.elbow.rotation.x=.115-(.235+.18*Math.abs(arm))*gait.weight;
  }
 }
 function marker(p){const y=groundHeight(p.x,p.z);cylinder(.25,.25,2.7,0x576369,p.x,y+1.35,p.z);mesh(new THREE.OctahedronGeometry(.63),p.color,p.x,y+3.05,p.z);cylinder(1.8,1.8,.045,p.color,p.x,y+.03,p.z);}
@@ -109,7 +183,7 @@ function build(){
  renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"low-power"});renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.4));$("world").appendChild(renderer.domElement);
  scene.add(new THREE.HemisphereLight(0xffefd7,0x496b66,2));const sun=new THREE.DirectionalLight(0xffdfaf,2.2);sun.position.set(-30,60,-16);scene.add(sun);
  if(state.ride){PassengerScene.renderRide(scene,state.ride.kind);$("map-svg").replaceChildren();$("map-svg").setAttribute("viewBox","0 0 100 40");$("map-svg").setAttribute("aria-label","Postęp podróży");}
- else{if(state.ground)PassengerScene.render(scene,state.ground);else if(state.airport)AirportScene.render(scene,state.airport);else mapStream=HolidayMap.render(scene,state.x,state.z);activeWorld().minimap($("map-svg"),state.ground||state.airport);activePoints().forEach(marker);}
+ else{if(state.ground)PassengerScene.render(scene,state.ground,person);else if(state.airport)AirportScene.render(scene,state.airport);else mapStream=HolidayMap.render(scene,state.x,state.z);activeWorld().minimap($("map-svg"),state.ground||state.airport);activePoints().forEach(marker);}
  $("world").dataset.stage=state.ride?"ride-"+state.ride.kind:state.ground?"pickup-"+state.ground:state.airport||"lipawa";
  $("play").classList.toggle("riding",!!state.ride);document.querySelector(".osm-attribution").hidden=!!(state.airport||state.ground||state.ride);$("terrain-attribution").hidden=!cityStage();if(!cityStage())$("hud-location").removeAttribute("title");
  $("airport-skip").hidden=!(state.airport||state.ground||state.ride);$("airport-skip").textContent=state.ride?"Pomiń etap":state.airport?"Pomiń terminale":"Pomiń podróż";
