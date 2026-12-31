@@ -169,7 +169,7 @@ function person(x,z,coat,hero=false){
  g.userData.gait=ArcadeGait.create();g.userData.rig=rig;g.userData.body=body;g.userData.joints=joints;return g;
 }
 function animatePerson(g,dx,dz,dt){
- if(g.userData.human){const human=g.userData.human;human.pose(dx,dz,dt);if(Math.hypot(dx,dz)>1e-5)g.rotation.y=human.gait.direction;return;}
+ if(g.userData.human){const human=g.userData.human;const direction=Math.hypot(dx,dz)>1e-5?Math.atan2(dx,dz):g.rotation.y;const floor=groundHeight(state.x,state.z);const terrain=cityStage()?(x,z)=>groundHeight(state.x+x*Math.cos(direction)+z*Math.sin(direction),state.z-x*Math.sin(direction)+z*Math.cos(direction))-floor:null;HolidayHeroGait.apply(human,dx,dz,dt,terrain);if(Math.hypot(dx,dz)>1e-5)g.rotation.y=human.gait.direction;return;}
 
  const {gait,rig,body,joints}=g.userData;ArcadeGait.advance(gait,dx,dz,dt);
  if(Math.hypot(dx,dz)>1e-5)g.rotation.y=gait.direction-Math.PI;
