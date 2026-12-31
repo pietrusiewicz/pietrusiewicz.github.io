@@ -81,10 +81,16 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.title()=="Road Racer • Mazury"
         page.locator("#mouse").wait_for(state="visible")
         page.wait_for_function("document.querySelectorAll('#route-select option').length === 4 && !!document.querySelector('#route-select option[value=wegorzewo]')")
+        page.locator("#rr-loading").wait_for(state="hidden",timeout=120000)
+        assert page.locator(".rr-menu-preview").is_visible()
+        assert page.locator("canvas").count()==0
         page.locator("#tab-routes").click()
         assert page.locator("#routes").is_visible()
         page.locator("#route-map-open").click()
+        page.locator("#rr-custom-tab").click()
         page.locator("#rr-custom-panel").wait_for(state="visible")
+        page.select_option("#rr-area","goldap")
+        page.wait_for_function("!document.querySelector('#rr-custom-start').disabled")
         page.locator("#rr-custom-start").select_option("1682532551")
         page.locator("#rr-custom-finish").select_option("11827449458")
         page.wait_for_function("document.querySelector('#rr-custom-status')?.textContent.includes('1,47 km')")
@@ -94,6 +100,8 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         page.locator("#tab-routes").click()
         page.locator("#route-select").select_option("goldap")
         page.wait_for_url("**/arcade/road-racer/?route=goldap")
+        page.locator("#rr-loading").wait_for(state="hidden",timeout=120000)
+        page.wait_for_function("typeof previous!=='undefined' && previous==='menu'")
         page.wait_for_function("document.querySelector('#heading')?.textContent.includes('Gołdap')")
         assert page.locator("#route-select").input_value()=="goldap"
         assert page.locator("#service").inner_text()=="Stan 100%"
