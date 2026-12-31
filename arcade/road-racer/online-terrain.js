@@ -45,7 +45,8 @@
    }finally{clearTimeout(timer);abort.abort()}
   }
   current=await mosaic(0,0);
-  function mount(scene,camera){camera.far=12500;camera.near=.32;camera.updateProjectionMatrix();scene.background.setHex(0xb5d8ed);scene.fog.color.copy(scene.background);const material=new THREE.MeshBasicMaterial({vertexColors:true,fog:false});material.onBeforeCompile=shader=>{shader.vertexShader='varying float rangeM;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nrangeM=length(mvPosition.xyz);');shader.fragmentShader='varying float rangeM;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight=mix(outgoingLight,vec3(.39,.58,.76),.67*smoothstep(220.,6900.,rangeM));`)};sceneMesh=new THREE.Mesh(current.geometry,material);scene.add(sceneMesh)}
+  function mount(scene,camera){camera.far=12500;camera.near=.32;camera.updateProjectionMatrix();scene.background.setHex(0xb5d8ed);scene.fog.color.copy(scene.background);const material=new THREE.MeshBasicMaterial({vertexColors:true,fog:false});material.onBeforeCompile=shader=>{shader.vertexShader='varying float rangeM;\n'+shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nrangeM=length(mvPosition.xyz);');shader.fragmentShader='varying float rangeM;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`outgoingLight=mix(outgoingLight,vec3(.39,.58,.76),.67*smoothstep(220.,6900.,rangeM));
+#include <opaque_fragment>`)};sceneMesh=new THREE.Mesh(current.geometry,material);scene.add(sceneMesh)}
   async function ensure(nodes,pose=null){
    // Current plus proposed roads, with margin for scenery. New anchor is aligned to the same global 40 m lattice.
    const xs=nodes.map(q=>(q[2]-lon)*k),zs=nodes.map(q=>(lat-q[3])*111195),minX=Math.min(...xs),maxX=Math.max(...xs),minZ=Math.min(...zs),maxZ=Math.max(...zs),pad=320;
