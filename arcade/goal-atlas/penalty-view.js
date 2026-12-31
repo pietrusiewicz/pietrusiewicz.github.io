@@ -4,6 +4,17 @@ function penaltyView(canvas) {
   let ctx=mainCtx;
   const scenery=document.createElement("canvas"), supportLayer=document.createElement("canvas");
   let supportCache=null, reducedResolution=false;
+  // Reuse a single visual gait state per player. Measured positions, not held
+  // keys or animation wall-clock, determine phase. Shot/ball state is untouched.
+  const motion=()=>({gait:ArcadeGait.create(),valid:false,x:0,z:0,now:0});
+  const strikerMotion=motion(),actorMotions={4:motion(),7:motion(),10:motion()};
+  function measure(tracker,x,z,now,active=true){
+    const dt=tracker.valid?now-tracker.now:0,dx=tracker.valid&&active?x-tracker.x:0,dz=tracker.valid&&active?z-tracker.z:0;
+    if(dt<0||dt>.25||Math.hypot(dx,dz)>Math.max(.5,dt*15))ArcadeGait.reset(tracker.gait);
+    else ArcadeGait.advance(tracker.gait,dx,dz,dt);
+    tracker.valid=true;tracker.x=x;tracker.z=z;tracker.now=now;return tracker.gait;
+  }
+  function resetMotion(){for(const tracker of [strikerMotion,...Object.values(actorMotions)]){tracker.valid=false;ArcadeGait.reset(tracker.gait);}}
   let w,h,mid,base,unit,near,eye,horizon,camera,ratio,cameraX=0,cameraZ=0,layout={kind:"penalty",origin:{x:0,z:0}};
   const scale = z => near*camera/(camera+z-cameraZ);
   const project = ([x,y,z]) => [mid+(x-cameraX)*scale(z), horizon+(eye-y)*scale(z)];
@@ -79,7 +90,7 @@ function penaltyView(canvas) {
     rect("#fffce1",x-near*.095,y,near*.19,near*.027);
   }
   function resize(nextLayout=layout) {
-    layout=nextLayout;options=M.passOptions(layout);cameraX=layout.origin.x*.55;cameraZ=layout.origin.z;
+    resetMotion();layout=nextLayout;options=M.passOptions(layout);cameraX=layout.origin.x*.55;cameraZ=layout.origin.z;
     w=canvas.clientWidth; h=canvas.clientHeight;
     setResolution(reducedResolution);
     mid=w/2; base=h*.456; unit=Math.min(w*.103,h*.087);
@@ -260,8 +271,8 @@ function penaltyView(canvas) {
     boot(ankle,toe,shoe);
   }
 
-  function striker(club,progress,flight,approach,walk,walkBlend,origin,heading,dribbling,trap,passing) {
-    const pose=M.kickPose(progress,flight,w<h,approach,walk,walkBlend,origin,heading,dribbling,trap,passing);
+  function striker(club,progress,flight,approach,walk,walkBlend,origin,heading,dribbling,trap,passing,gait) {
+    const pose=M.kickPose(progress,flight,w<h,approach,gait.phase,gait.weight,origin,heading,dribbling,trap,passing,gait);
     const [x,hip,z]=pose.hip, [leanX,leanZ]=pose.lean;
     const cs=Math.cos(pose.yaw), sn=Math.sin(pose.yaw);
     const pos=(dx,y,dz=0)=>[x+dx*cs+dz*sn,y,z-dx*sn+dz*cs];
@@ -314,41 +325,27 @@ function penaltyView(canvas) {
     shirt(point(x,y),neck,keeperKit,null,true);
   }
 
-  // Only measure distance for the animation. Do not write to the simulation.
-  let previousDefender=null, stridePhase=0, strideWeight=0;
-  function defenderStride(p,now){
-    const previous=previousDefender;
-    previousDefender={x:p.x,z:p.z,now};
-    const dt=previous ? now-previous.now : 0;
-    const distance=previous ? Math.hypot(p.x-previous.x,p.z-previous.z) : 0;
-    if(dt<=0 || dt>.25 || distance>.5){
-      stridePhase=strideWeight=0;
-    } else {
-      stridePhase+=distance*6;
-      strideWeight=M.clamp(strideWeight+(distance>.0001?1:-1)*dt*10,0,1);
-    }
-    return Math.sin(stridePhase)*strideWeight;
-  }
-
   function fieldPlayer(p,kit,number,now,role,follow=0){
     const {x,z}=p, front=role==="defender";
-    const step=front ? defenderStride(p,now) : 0;
-    const hip=.89+.017*Math.sin(now*6)+.02*Math.abs(step);
+    const tracker=actorMotions[number]||(actorMotions[number]=motion()),gait=measure(tracker,x,z,now);
+    const step=gait.stepLeft*gait.weight,hip=.89+gait.bob,fwdX=Math.sin(gait.direction),fwdZ=Math.cos(gait.direction);
     const pos=(dx,y,dz=0)=>[x+dx,y,z+dz];
     const kick=Math.sin(Math.min(1,follow)*Math.PI);
     shadow(x,z,.43);
     for(const side of [-1,1]){
-      const stride=side*step, striking=side===1?kick:0;
-      const knee=pos(side*(front ? .20 : .14),.48+.07*Math.max(0,stride)+.12*striking,front ? -.15 : .1);
-      const foot=pos(side*(front?.23:.19),.07+.10*Math.max(0,stride)+.32*striking,
-        front ? -.18*stride : side*.19+.11*striking);
+      const stride=(side===-1?gait.stepLeft:gait.stepRight)*gait.weight,striking=side===1?kick:0;
+      const lift=(side===-1?gait.liftLeft:gait.liftRight)*gait.weight;
+      const knee=pos(side*(front ? .20 : .14)+fwdX*.07*stride,.48+.07*lift+.12*striking,(front?-.15:.1)+fwdZ*.07*stride);
+      const foot=pos(side*(front?.23:.19)+fwdX*.18*stride,.07+.10*lift+.32*striking,
+        (front?0:side*.19+.11*striking)+fwdZ*.18*stride);
       leg(pos(side*.10,hip),knee,foot,[foot[0]+.06*side,foot[1]-.03,foot[2]+(front?-.13:.13)],kit,"#e7d4be");
-      const elbow=pos(side*(.31+.12*kick),hip+.2,-.07+.15*stride);
-      const hand=pos(side*(.385+.21*kick),hip+.02+.1*Math.abs(step)+.29*kick,-.13+.28*stride);
+      const swing=side===-1?gait.armLeft:gait.armRight;
+      const elbow=pos(side*(.31+.12*kick)+fwdX*.18*swing,hip+.2,-.07+fwdZ*.18*swing);
+      const hand=pos(side*(.385+.21*kick)+fwdX*.32*swing,hip+.02+.1*Math.abs(step)+.29*kick,-.13+fwdZ*.32*swing);
       arm(pos(side*.20,hip+.48),elbow,hand,kit);
     }
     limb(pos(0,hip-.075),pos(0,hip+.04),.204,.18,kit.secondary);
-    shirt(pos(0,hip),pos(.022*step,hip+.57,front?-.07:.05),kit,number,front);
+    shirt(pos(0,hip),pos(gait.torsoRoll*.4,hip+.57,front?-.07:.05),kit,number,front);
   }
   function supporters({club,shot,flight,now,defender,opponent,passMode,passIndex,incomingBall,ballOrigin}) {
       if(defender)fieldPlayer(defender,opponent||{primary:"#a6afb7",secondary:"#252321"},"4",now,"defender");
@@ -423,7 +420,8 @@ function penaltyView(canvas) {
     const ball=shot?M.ball(shot,flight):incomingBall||{x:ballOrigin.x,y:.11,z:ballOrigin.z};
     shadow(ball.x,ball.z,.145);
     if(layout.kind==="open")renderSupporters(state);
-    striker(club,run,flight,approach,walk,walkBlend,ballOrigin,heading,layout.kind==="open",state.trap||0,passMode);
+    const gait=measure(strikerMotion,ballOrigin.x+(approach?.x||0),ballOrigin.z+(approach?.z||0),now,!shot&&!incomingBall&&run===0);
+    striker(club,run,flight,approach,walk,walkBlend,ballOrigin,heading,layout.kind==="open",state.trap||0,passMode,gait);
     if(!shot&&!passMode&&!incomingBall){
       const [x,y]=project([target.x,target.y,11]);
       const r=Math.max(10,unit*.21);

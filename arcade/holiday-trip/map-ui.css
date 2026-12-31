@@ -1,0 +1,37 @@
+/* Holiday Trip city navigation. Keep airport/other stages on their own map layout. */
+.minimap.map-city{width:242px;padding:7px;bottom:15px;text-align:left;background:#102d38f4}
+.minimap.map-city>small{display:none}
+.minimap.map-city #map-svg{display:block;width:100%;height:auto;max-height:none;aspect-ratio:240/174;overflow:hidden;background:#dce4d9}
+.map-nav-tools{display:flex;align-items:center;gap:4px;margin-bottom:6px}
+.map-nav-tools button{flex:1;min-width:32px;min-height:31px;padding:3px 6px;font-size:.73rem;font-weight:800;line-height:1.15;background:#284d59}
+.map-nav-tools button[aria-pressed=true]{background:#ffbc65;color:#15313c}
+.map-nav-status{margin:5px 1px 0;min-width:0}
+.map-nav-status p{margin:0;color:#ffe1ad;font-size:.86rem;font-weight:800;line-height:1.3}
+.map-nav-status small{display:block;letter-spacing:0;color:#c5dcd5;font-size:.68rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-nav-status p:after{content:" (prosto)";font-size:.57rem;font-weight:500;color:#b8d4cd}
+.minimap.map-city .osm-attribution{font-size:.58rem;margin-top:3px}
+#map-svg [data-point]{cursor:pointer;outline:none}
+#map-svg [data-point]:focus-visible circle{stroke:#132e35;stroke-width:3}
+.minimap.map-city.map-wide{width:min(520px,calc(100vw - 24px));z-index:5;bottom:15px}
+.minimap.map-city.map-wide #map-svg{max-height:min(350px,calc(100dvh - 230px));width:100%;aspect-ratio:240/174}
+.minimap.map-city.map-wide .map-nav-tools button{min-height:38px}
+.minimap.map-city~.camera-tools{bottom:288px}
+@media(pointer:coarse),(max-width:700px){
+ .minimap.map-city{width:168px;bottom:128px;right:9px;padding:5px}
+ .map-nav-tools{gap:2px;margin-bottom:4px}
+ .map-nav-tools button{padding:3px 4px;min-width:25px;min-height:30px;font-size:.66rem}
+ .map-nav-status p{font-size:.73rem}
+ .map-nav-status p:after{font-size:.49rem}
+ .map-nav-status small{font-size:.59rem}
+ .minimap.map-city .osm-attribution{font-size:.49rem}
+ .minimap.map-city~.camera-tools{bottom:342px}
+ .minimap.map-city.map-wide{width:min(420px,calc(100vw - 20px));bottom:126px;right:10px}
+ .minimap.map-city.map-wide #map-svg{max-height:min(350px,calc(100dvh - 330px))}
+}
+@media(max-height:520px) and (pointer:coarse),(max-height:520px) and (max-width:700px){
+ .minimap.map-city{bottom:84px;width:144px}
+ .minimap.map-city #map-svg{max-height:91px}
+ .minimap.map-city~.camera-tools{bottom:246px}
+ .minimap.map-city.map-wide{bottom:80px;width:min(360px,calc(100vw - 20px))}
+ .minimap.map-city.map-wide #map-svg{max-height:calc(100dvh - 218px)}
+}

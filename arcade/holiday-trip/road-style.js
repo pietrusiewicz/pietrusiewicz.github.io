@@ -47,10 +47,19 @@ window.HolidayRoadStyle=(()=>{
   }
   g.putImageData(im,0,0);const map=new THREE.CanvasTexture(c);map.wrapS=map.wrapT=THREE.RepeatWrapping;map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;textures.set(kind,map);return map;
  }
- function render(scene,roads){
-  const batches=new Map(),junctions=new Map(),styles=roads.map(r=>[r,style(r)]);
-  const key=p=>p[0]+","+p[1];
-  for(const [road,s] of styles)if(!s.pedestrian)for(const [a,b] of road.s){for(const [p,q] of [[a,b],[b,a]]){let set=junctions.get(key(p));if(!set)junctions.set(key(p),set=new Set());set.add(key(q));}}
+ const key=p=>p[0]+","+p[1];
+ function topology(roads){
+  const junctions=new Map();
+  for(const road of roads)if(!style(road).pedestrian)for(const [a,b] of road.s){for(const [p,q] of [[a,b],[b,a]]){let set=junctions.get(key(p));if(!set)junctions.set(key(p),set=new Set());set.add(key(q));}}
+  return junctions;
+ }
+ function prepare(roads){
+  const kinds=new Set();
+  for(const road of roads){const s=style(road);kinds.add(s.kind);if(s.sidewalk.length)kinds.add("paving");}
+  kinds.forEach(texture);
+ }
+ function render(scene,roads,junctions=topology(roads)){
+  const batches=new Map(),styles=roads.map(r=>[r,style(r)]);
   const degree=p=>junctions.get(key(p))?.size||0;
   function tri(kind,a,b,c,y){let batch=batches.get(kind);if(!batch)batches.set(kind,batch={pos:[],uv:[]});for(const [x,z] of [a,b,c]){batch.pos.push(x,y,z);batch.uv.push(x/9,z/9);}}
   function quad(kind,a,b,c,d,y){tri(kind,a,b,c,y);tri(kind,a,c,d,y);}
@@ -93,5 +102,5 @@ window.HolidayRoadStyle=(()=>{
   const info={roads:roads.length,tagged:styles.filter(([,s])=>s.tagged).length,batches:batches.size,markedSegments,paintedPedestrianSegments,sidewalkSegments};
   scene.userData.holidayRoadStyle=info;return info;
  }
- return {metadata,style,render};
+ return {metadata,style,topology,prepare,render};
 })();
