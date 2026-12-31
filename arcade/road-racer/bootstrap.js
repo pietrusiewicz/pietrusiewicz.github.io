@@ -8,7 +8,7 @@
    if(scripts.has(name))return scripts.get(name)
    const promise=new Promise((resolve,reject)=>{
     const el=document.createElement('script')
-    el.src=["free-city.js","houses.js","world.js"].includes(name)?name+"?v=buildings1":name+(["custom-route-picker.js","custom-routes.js","dk63-graph.js","free-drive.js","game.js","map-viewport.js","regional-overview.js","relief.js","route.js","signs.js","world.js"].includes(name)?"?v=intercity1":["free-city.js","gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":name==="menu-shell.js"?"?v=visual1":"?v=lazy1");el.async=false
+    el.src=name+(name==="../assets/osm-scene-kit.js"?"?v=scene-kit-1":["free-city.js","houses.js"].includes(name)?"?v=scene-kit-rr1":name==="world.js"?"?v=buildings1":["custom-route-picker.js","custom-routes.js","dk63-graph.js","free-drive.js","game.js","map-viewport.js","regional-overview.js","relief.js","route.js","signs.js"].includes(name)?"?v=intercity1":["gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":name==="menu-shell.js"?"?v=visual1":"?v=lazy1");el.async=false
     el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
     document.head.append(el)
    }).catch(error=>{scripts.delete(name);throw error})
@@ -65,7 +65,7 @@
   await boot.script('context-'+region+'.js')
   await boot.script('scenery.js');await boot.script('signs.js')
   if(region==='dk63'){await boot.script('relief-data.js');await boot.script('relief.js')}
-  if(region==='dk63'||freeGraph)await boot.script('houses.js')
+  if(region==='dk63'||freeGraph){await boot.script('../assets/osm-scene-kit.js');await boot.script('houses.js')}
   show('Budowanie drogi, terenu i samochodu…')
   // Let the browser paint the loading phase before CPU-heavy world creation.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
