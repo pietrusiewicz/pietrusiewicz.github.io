@@ -6,7 +6,7 @@
    if(scripts.has(name))return scripts.get(name)
    const promise=new Promise((resolve,reject)=>{
     const el=document.createElement('script')
-    el.src=name+(["../assets/terrain-grid.js","relief.js"].includes(name)?"?v=terrain1":["custom-route-picker.js","game.js","global-route-picker.js","global-routes.js","menu-shell.js","route.js","world.js"].includes(name)?"?v=global-window2":["custom-routes.js","map-viewport.js","mazury-graph.js"].includes(name)?"?v=mazury1":["../assets/osm-scene-kit.js","free-city.js","houses.js"].includes(name)?"?v=windows1":["dk63-graph.js","free-drive.js","regional-overview.js","relief.js","signs.js"].includes(name)?"?v=intercity1":["gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":"?v=lazy1");el.async=false
+    el.src=name+"?v="+(/(terrain-grid|relief)\.js$/.test(name)?"terrain1":/^(cat-drive|free-city)\.js$/.test(name)?"cat-estate1":/^(custom-route-picker|game|global-route-picker|global-routes|menu-shell|route|world)\.js$/.test(name)?"global-window2":/(?:osm-scene-kit|houses)\.js$/.test(name)?"windows1":/^(custom-routes|map-viewport|mazury-graph)\.js$/.test(name)?"mazury1":/^(dk63-graph|free-drive|regional-overview|signs)\.js$/.test(name)?"intercity1":/^(gizycko-graph|regional-map-data|route-picker)\.js$/.test(name)?"regional2":"lazy1");el.async=false
     el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
     document.head.append(el)
    }).catch(error=>{scripts.delete(name);throw error})
@@ -32,7 +32,7 @@
  retry.onclick=()=>location.reload()
  document.querySelector('#rr-loading-back').onclick=()=>{
   const url=new URL(location.href)
-  for(const key of ['route','free','area','start','finish','global'])url.searchParams.delete(key)
+  for(const key of ['route','free','area','start','finish','global','cat'])url.searchParams.delete(key)
   location.assign(url.href)
  }
  const show=(phase)=>{status.hidden=false;message.textContent=phase}
@@ -48,7 +48,7 @@
    await picker()
    if(!failed)status.hidden=true;return
   }
-  show('Pobieranie wybranych danych…')
+  show('Pobieranie danych…')
   await boot.script('vendor/three.min.js')
   const free=params.get('free'),area=['wegorzewo','gizycko','dk63','mazury'].includes(params.get('area'))?params.get('area'):'goldap'
   if(free==='goldap'||free==='wegorzewo')await boot.graph(free)
@@ -68,10 +68,16 @@
   if(region!=='global'){await boot.script('scenery.js');await boot.script('signs.js')}
   if(region==='dk63'){await boot.script('../assets/terrain-grid.js');await boot.script('relief-data.js');await boot.script('relief.js')}
   if(region==='dk63'||freeGraph||region==='global'&&mapOSM.pilot.length){await boot.script('../assets/osm-scene-kit.js');await boot.script('houses.js')}
-  show('Budowanie drogi, terenu i samochodu…')
+  show(params.has('cat')?'Koci spacer…':'Budowanie sceny…')
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
-  await boot.script('world.js');await boot.script('engine-audio.js')
+  await boot.script('world.js')
   if(freeGraph){await boot.script('free-city.js');await boot.script('free-drive.js')}
+  if(free==='wegorzewo'&&params.get('cat')==='1'){
+   await boot.script('cat-drive.js')
+   if(!window.CatDrive)throw Error('Błąd spaceru')
+   if(!failed)status.hidden=true;return
+  }
+  await boot.script('engine-audio.js')
   await boot.script('game.js')
   await picker()
   if(typeof previous==='undefined')throw Error('Nie udało się uruchomić sceny 3D (sprawdź obsługę WebGL).')
