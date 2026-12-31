@@ -5,7 +5,7 @@ script(name){
 if(scripts.has(name))return scripts.get(name)
 const promise=new Promise((resolve,reject)=>{
 const el=document.createElement('script')
-const k=name.slice(0,-3);el.src=name+'?v='+(/(terrain-grid|relief)$/.test(k)?'terrain1':k==='cat-drive'?'cat-estate1':/^(custom-route-picker|game|global-route-picker|global-routes|global-areas|free-drive|free-city|route|stream-controller|stream-rolling-controller)$/.test(k)?'retry5041':/^(menu-shell|world)$/.test(k)?'global-window2':/(osm-scene-kit|houses)$/.test(k)?'windows1':'mazury1');el.async=false
+const k=name.slice(0,-3);el.src=name+'?v='+(/(terrain-grid|relief)$/.test(k)?'terrain1':k==='cat-drive'?'cat-estate1':k==='game'?'retry5041-hatch8':/^(custom-route-picker|global-route-picker|global-routes|global-areas|free-drive|free-city|route|stream-controller|stream-rolling-controller)$/.test(k)?'retry5041':/^(menu-shell|world)$/.test(k)?'global-window2':/(osm-scene-kit|houses)$/.test(k)?'windows1':'mazury1');el.async=false
 el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
 document.head.append(el)
 }).catch(error=>{scripts.delete(name);throw error})
