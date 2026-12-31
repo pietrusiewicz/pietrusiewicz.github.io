@@ -1,0 +1,32 @@
+/* Original travel phone: map only lives inside the modal, never over the world. */
+#game-phone{width:min(360px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 26px);padding:12px;border:6px solid #263630;border-radius:32px;background:#102d38;color:#fff4db;box-shadow:0 16px 70px #000b;overflow:auto;overscroll-behavior:contain}
+#game-phone::backdrop{background:#10242f65}
+.phone-top{display:flex;align-items:center;justify-content:space-between;font-size:.73rem;color:#c5ded8;padding:2px 6px 9px;border-bottom:1px solid #ffffff22}
+.phone-top:before{content:"";width:48px;height:7px;border-radius:7px;background:#091b23;position:absolute;left:calc(50% - 24px);top:10px}
+.phone-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
+.phone-bar strong{font-size:1.2rem;flex:1}
+.phone-bar button{padding:7px 10px;font-size:.78rem}
+.phone-stage{font-weight:700;color:#ffddaa;margin:12px 6px 18px;font-size:.9rem}
+.phone-apps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.phone-apps button{padding:15px 8px;display:grid;justify-items:center;gap:7px;background:#204a56}
+.phone-apps .phone-app-icon{width:47px;height:47px;border-radius:14px;display:grid;place-items:center;background:#ffbc65;color:#23373b;font-size:1.8rem}
+.phone-apps button+button .phone-app-icon{background:#99d0b1}
+.phone-hint{margin:18px 4px 7px;font-size:.75rem;color:#c1d9d5;text-align:center}
+.phone-map-panel.minimap,.phone-map-panel.minimap.map-city,.phone-map-panel.minimap.map-city.map-wide{position:relative;inset:auto;width:100%;padding:5px;border:0;background:#1a414c;box-shadow:none;z-index:auto;text-align:left}
+.phone-map-panel.minimap #map-svg,.phone-map-panel.minimap.map-city #map-svg,.phone-map-panel.minimap.map-city.map-wide #map-svg{max-height:min(350px,calc(100dvh - 265px));width:100%;height:auto;aspect-ratio:auto;min-height:110px}
+.phone-map-panel .map-nav-tools button{min-height:36px;font-size:.73rem}
+.phone-map-panel .map-nav-status p{font-size:.84rem}.phone-map-panel .map-nav-status small{font-size:.68rem}
+.phone-map-panel .osm-attribution{font-size:.62rem}
+#phone-map-note{font-size:.74rem;line-height:1.4;color:#c8dfd9}
+.phone-data{display:grid;gap:0;margin:0}.phone-data div{display:grid;grid-template-columns:100px 1fr;gap:8px;padding:10px 6px;border-bottom:1px solid #ffffff1a;align-items:start}
+.phone-data dt{color:#b4d2cc;font-size:.73rem}.phone-data dd{margin:0;color:#ffedc8;font-size:.85rem;font-weight:650;line-height:1.4}
+#phone-open{background:#335d56;border-color:#94b1a1}
+#play .camera-tools{bottom:100px}
+#play.riding .camera-tools{bottom:100px}
+@media(pointer:coarse),(max-width:700px){#play .camera-tools{bottom:140px}#game-phone{width:min(350px,calc(100vw - 18px))}.phone-map-panel.minimap #map-svg{max-height:calc(100dvh - 255px)}}
+@media(max-height:520px){#game-phone{padding:8px;max-height:calc(100dvh - 12px);border-width:4px}.phone-bar{margin:5px 0}.phone-map-panel.minimap #map-svg{max-height:calc(100dvh - 170px)}#play .camera-tools{bottom:115px}}
+
+/* A consistently portrait phone body, including the home screen. */
+#game-phone{min-height:min(480px,calc(100dvh - 26px));background:linear-gradient(155deg,#234d50 0,#102d38 44%,#102d38 100%)} 
+#phone-home-screen{min-height:320px;position:relative}#phone-home-screen .phone-hint{position:absolute;bottom:2px;left:0;right:0} 
+@media(max-height:520px){#game-phone{min-height:0}#phone-home-screen{min-height:160px}#phone-home-screen .phone-hint{position:static}}
