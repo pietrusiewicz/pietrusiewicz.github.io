@@ -30,3 +30,13 @@
 #game-phone{min-height:min(480px,calc(100dvh - 26px));background:linear-gradient(155deg,#234d50 0,#102d38 44%,#102d38 100%)} 
 #phone-home-screen{min-height:320px;position:relative}#phone-home-screen .phone-hint{position:absolute;bottom:2px;left:0;right:0} 
 @media(max-height:520px){#game-phone{min-height:0}#phone-home-screen{min-height:160px}#phone-home-screen .phone-hint{position:static}}
+
+#phone-journey-map{padding:9px;border-radius:12px;background:#1a414c}#phone-journey-map>small{font-size:.64rem;letter-spacing:.08em}#phone-journey-map h3{margin:4px 0 9px;font-size:1.04rem}#journey-map-svg{display:block;width:100%;height:auto;border-radius:8px}#phone-journey-map .journey-current{margin:10px 0 5px}#phone-journey-map .journey-current small{display:block;font-size:.62rem}#journey-map-leg{font-size:.96rem;line-height:1.3;color:#ffdea5}.journey-progress{display:flex;align-items:center;gap:8px}.journey-progress progress{width:100%;height:13px;accent-color:#ffbc65}.journey-progress strong{font-size:.9rem;min-width:40px;text-align:right}#journey-map-remaining{margin:7px 0;color:#c5ded8;font-size:.74rem;line-height:1.3}#journey-map-live{width:100%;padding:8px 10px;font-size:.8rem;background:#315c60}#journey-map-live[aria-pressed=true]{background:#ffbc65;color:#23373b;font-weight:700}
+
+/* Pull the phone into the bottom-right of the desktop scene; keep the
+   native modal for focus/escape and a centered layout on narrow screens. */
+#game-phone{position:fixed;inset:auto 16px 16px auto;margin:0;max-height:calc(100dvh - 32px)}
+#game-phone[open]{animation:holiday-phone-pull .22s ease-out both}
+@keyframes holiday-phone-pull{from{transform:translateY(28px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(max-width:700px){#game-phone{inset:0;margin:auto;max-height:calc(100dvh - 18px);width:min(350px,calc(100vw - 18px))}}
+@media(prefers-reduced-motion:reduce){#game-phone[open]{animation:none}}

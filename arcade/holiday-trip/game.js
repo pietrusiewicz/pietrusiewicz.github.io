@@ -35,7 +35,7 @@ function beginRide(kind,next){
  state.ground=null;state.airport=null;state.ride={kind,next,elapsed:0,duration:kind==="plane"?24:32};state.x=0;state.z=0;
  runScene("PODRÓŻ TESTOWA","Na pokladzie",kind==="plane"?"Zobacz start, przelot oraz lądowanie z okna.":"Obserwuj mijane drogi, drzewa i zabudowania. Czas podróży jest skrócony.",[["Ruszamy",close],["Pomiń przejazd",completeRide]]);
 }
-function completeRide(){const next=state.ride?.next;if(!next)return;if(next==="transfer"){state.ride=null;beginAirport("transfer");}else arrive();}
+function completeRide(){const next=state.ride?.next;if(!next)return;window.HolidayPhone?.closeForStage();if(next==="transfer"){state.ride=null;beginAirport("transfer");}else arrive();}
 function groundInteract(id){
  if(id==="pickup"){open("SPOTKANIE",state.ground==="coach"?"Opiekun grupy czeka":"Rodzina czeka",state.ground==="coach"?"Zbiórka zakończona, możesz podejsc do autokaru.":"Bagaż jest gotowy. Podejdź do drzwi pasażera.",[["Jestem gotowy",()=>{state.groundChecked=true;hud();close()}]]);return}
  if(!state.groundChecked){open("PODRÓŻ","Najpierw potwierdz zbiórkę","Podejdź do czekającej osoby.",[["Wracam",close]]);return}
@@ -138,7 +138,7 @@ function hud(){const altitude=cityStage()?HolidayMap.heightAt(state.x,state.z):n
 function loop(now){if(mode!=="play"||!renderer)return;const dt=Math.min(.10,(now-last)/1000);last=now;
  if(state.ride){
   if(!state.paused){if(keys.has("look-left"))heading-=dt*1.65;if(keys.has("look-right"))heading+=dt*1.65;if(keys.has("look-up"))pitch=Math.min(.85,pitch+dt*1.2);if(keys.has("look-down"))pitch=Math.max(-.85,pitch-dt*1.2);state.ride.elapsed+=dt;if(state.ride.elapsed>=state.ride.duration){completeRide();return}}
-  player.visible=false;PassengerScene.updateRide(camera,state.ride.elapsed/state.ride.duration,cameraTarget>0,heading,pitch,state.paused?0:dt);$("world").dataset.camera=cameraTarget>0?"tpp":"fpp";$("world").dataset.avatar="false";$("camera-mode").textContent=cameraTarget>0?"TPP":"FPP";$("near").textContent="Jesteś pasażerem. Rozglądaj się lub pomiń etap.";$("interact").disabled=true;hud();renderer.render(scene,camera);frame=requestAnimationFrame(loop);return;
+  player.visible=false;PassengerScene.updateRide(camera,state.ride.elapsed/state.ride.duration,cameraTarget>0,heading,pitch,state.paused?0:dt);$("world").dataset.camera=cameraTarget>0?"tpp":"fpp";$("world").dataset.avatar="false";$("camera-mode").textContent=cameraTarget>0?"TPP":"FPP";$("near").textContent="Jesteś pasażerem. Rozglądaj się lub pomiń etap.";$("interact").disabled=true;hud();window.HolidayPhone?.refreshJourney();renderer.render(scene,camera);frame=requestAnimationFrame(loop);return;
  }
  if(!state.paused){
  if(keys.has("look-left"))heading-=dt*1.65;if(keys.has("look-right"))heading+=dt*1.65;
@@ -202,9 +202,9 @@ document.querySelectorAll("[data-move]").forEach(b=>{b.addEventListener("pointer
 
 function look(dx,dy){if(mode!=="play"||state.paused)return;heading+=dx*.0045;pitch=THREE.MathUtils.clamp(pitch-dy*.0045,-.85,.85);}
 const view=$("world"),mouseButton=$("mouse-look"),lookHelp=$("look-help");
-const idleHelp="WASD: ruch · kliknij raz widok lub Steruj myszą · kółko / V: kamera · E: akcja · P: telefon";
-const lockedHelp="Mysz aktywna: patrz bez przytrzymywania · WASD: ruch · kółko / V: kamera · Esc: uwolnij kursor · P: telefon";
-const fallbackHelp="Mysz niedostępna: przeciągnij widok lub użyj J/L/I/K · WASD: ruch · kółko / V: kamera · P: telefon";
+const idleHelp="WASD: ruch · kliknij raz widok lub Steruj myszą · kółko / V: kamera · E: akcja · M / P: telefon";
+const lockedHelp="Mysz aktywna: patrz bez przytrzymywania · WASD: ruch · kółko / V: kamera · Esc: uwolnij kursor · M / P: telefon";
+const fallbackHelp="Mysz niedostępna: przeciągnij widok lub użyj J/L/I/K · WASD: ruch · kółko / V: kamera · M / P: telefon";
 function requestLook(){
  if(mode!=="play"||state.paused||!renderer||document.pointerLockElement)return;
  const failed=()=>{if(mode==="play"&&!document.pointerLockElement)lookHelp.textContent=fallbackHelp;};
