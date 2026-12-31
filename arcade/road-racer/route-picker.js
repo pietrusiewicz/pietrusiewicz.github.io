@@ -1,3 +1,17 @@
+// Defer geographic overview JS until a map is actually opened.
+function deferredRegionalOverview(container,items,onSelect,custom=false){
+ let map=null,pending=null,selected=null
+ return {
+  select(id){selected=id;map?.select(id)},
+  loadData(){
+   if(!pending)pending=RoadRacerBoot.script('regional-overview.js').then(()=>{
+    map=regionalOverview(container,items,onSelect,custom);map.select(selected);return map.loadData()
+   }).catch(()=>{pending=null;container.parentElement.querySelector('.rr-map-data-note')?.replaceChildren('Nie można wczytać podglądu regionu. Otwórz mapę ponownie.')})
+   return pending
+  },
+  focus(id){pending?.then(()=>map?.markers.get(id)?.focus({preventScroll:true}))}
+ }
+}
 /* Offline route chooser. Coordinates and polylines come exclusively from route.js. */
 (function(){
   'use strict'
@@ -11,15 +25,10 @@
     <div class="rr-map-heading"><div><small>ROAD RACER / MAZURY</small><h2 id="route-map-title">Wybierz trasę na mapie</h2></div><button id="route-map-close" type="button" aria-label="Zamknij mapę">✕</button></div>
     <div class="rr-map-grid">
       <div class="rr-map-region">
-        <div class="rr-map-caption"><span>PUNKTY STARTOWE TRAS</span><span>N ↑</span></div>
-        <div id="route-city-map" aria-label="Położenie geograficzne startów tras">
-          <svg viewBox="0 0 360 260" role="img" aria-label="Schemat geograficzny czterech startów, bez podkładu drogowego">
-            <defs><pattern id="route-grid-pattern" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="#435749" stroke-width=".7"/></pattern></defs>
-            <rect width="360" height="260" fill="url(#route-grid-pattern)"/>
-            <g id="route-map-scale" aria-hidden="true"/>
-          </svg>
-        </div>
-        <p>Wzajemne położenie startów z OSM. Bez podkładu terenu i sieci dróg.</p>
+        <div class="rr-map-caption"><span>MAPA REGIONU</span><div class="rr-regional-zoom rr-zoom"><button data-zoom="out" type="button" aria-label="Oddal region">−</button><button data-zoom="reset" type="button" aria-label="Cały region">100%</button><button data-zoom="in" type="button" aria-label="Przybliż region">+</button></div><span>N ↑</span></div>
+        <div id="route-city-map" class="rr-regional-map"><svg viewBox="0 0 360 260" role="img"></svg></div>
+        <p class="rr-map-legend">Złote: gotowe trasy · zielone: obszary własnych tras</p>
+        <p class="rr-map-data-note">Drogi i brzegi z zapisanych wycinków OSM. Nie obejmują całego regionu. Przybliż lub przeciągnij mapę.</p>
       </div>
       <div class="rr-map-details">
         <small>WYBRANY ODCINEK</small>
@@ -44,37 +53,17 @@
   document.getElementById('planner').append(open)
   const cityMap=article.querySelector('#route-city-map'), preview=article.querySelector('#route-map-preview')
   const lookup=id=>article.querySelector('#'+id)
-  const markers=new Map()
-  // Equirectangular projection at mean latitude; for these bounded regional points
-  // longitude is scaled to local ground metres; north is up, no invented roads.
-  const starts=routes.map(item=>({item,lon:item.points[0][2],lat:item.points[0][3]}))
-  const lon0=starts.reduce((a,b)=>a+b.lon,0)/starts.length
-  const lat0=starts.reduce((a,b)=>a+b.lat,0)/starts.length
-  const mx=(lon,lat,refLon=lon0,refLat=lat0)=>(lon-refLon)*111195*Math.cos(refLat*Math.PI/180)
-  const my=(lon,lat,refLat=lat0)=>(refLat-lat)*111195
-  const points=starts.map(s=>({...s,x:mx(s.lon,s.lat),y:my(s.lon,s.lat)}))
+  const mx=(lon,lat,refLon,refLat)=>(lon-refLon)*111195*Math.cos(refLat*Math.PI/180)
+  const my=(lat,refLat)=>(refLat-lat)*111195
   const bounds=list=>({x0:Math.min(...list.map(p=>p.x)),x1:Math.max(...list.map(p=>p.x)),y0:Math.min(...list.map(p=>p.y)),y1:Math.max(...list.map(p=>p.y))})
-  const b=bounds(points),scale=Math.min(236/Math.max(1,b.x1-b.x0),170/Math.max(1,b.y1-b.y0))
-  const locate=p=>[180+(p.x-(b.x0+b.x1)/2)*scale,121+(p.y-(b.y0+b.y1)/2)*scale]
-  for(const p of points){
-    const [x,y]=locate(p),marker=document.createElement('button')
-    marker.type='button';marker.className='rr-city-marker';marker.dataset.route=p.item.id
-    marker.style.left=(x/360*100)+'%';marker.style.top=(y/260*100)+'%'
-    marker.textContent=p.item.city;marker.setAttribute('aria-pressed','false')
-    marker.addEventListener('click',()=>show(p.item))
-    cityMap.append(marker);markers.set(p.item.id,marker)
-  }
-  const ns='http://www.w3.org/2000/svg',scaleGroup=lookup('route-map-scale')
-  const scaleBar=document.createElementNS(ns,'path');scaleBar.setAttribute('d','M16 238v-4h'+(10000*scale).toFixed(1)+'v4');scaleBar.setAttribute('stroke','#aab8a7');scaleBar.setAttribute('fill','none')
-  scaleGroup.append(scaleBar)
-  const scaleText=document.createElementNS(ns,'text');scaleText.setAttribute('x','16');scaleText.setAttribute('y','250');scaleText.setAttribute('font-size','9');scaleText.setAttribute('fill','#aab8a7');scaleText.textContent='10 km';scaleGroup.append(scaleText)
+  const region=deferredRegionalOverview(cityMap,routes,show)
   let selected=route
   function show(item){
     selected=item
-    for(const [id,marker] of markers)marker.setAttribute('aria-pressed',String(id===item.id))
+    region.select(item.id)
     lookup('route-map-name').textContent=item.city+' · '+item.name
     const [,,lon,lat]=item.points[0]
-    const pts=item.points.map(([,,x,y])=>({x:mx(x,y,lon,lat),y:my(x,y,lat)}))
+    const pts=item.points.map(([,,x,y])=>({x:mx(x,y,lon,lat),y:my(y,lat)}))
     const b=bounds(pts),s=Math.min(152/Math.max(1,b.x1-b.x0),152/Math.max(1,b.y1-b.y0))
     const projected=pts.map(p=>[95+(p.x-(b.x0+b.x1)/2)*s,95+(p.y-(b.y0+b.y1)/2)*s])
     lookup('route-map-line').setAttribute('d',projected.map(([x,y],i)=>(i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' '))
@@ -90,7 +79,7 @@
     lookup('route-map-stats').textContent=km+' km · '+(time?'rekord '+clock(time):'brak rekordu')
     lookup('route-map-apply').textContent=!RoadRacerBoot.menuOnly&&item.id===route.id?'Wróć do bieżącej trasy':'Wybierz trasę'
   }
-  open.addEventListener('click',()=>{show(route);article.showModal();markers.get(route.id)?.focus()})
+  open.addEventListener('click',()=>{show(route);article.showModal();region.loadData();region.focus(route.id)})
   lookup('route-map-close').addEventListener('click',()=>article.close())
   article.addEventListener('close',()=>open.focus())
   // The dialog owns Escape/Enter, never let the game resume from dialog input.

@@ -1,7 +1,51 @@
+// Original, periodic surface grain. The independent random stream avoids
+// changing the distribution of existing scenery when a material is updated.
+function freeSurface(kind){
+  const c=document.createElement('canvas'),n=512
+  c.width=c.height=n
+  const g=c.getContext('2d'),im=g.createImageData(n,n)
+  let state=8721
+  const rand=()=>{state=state*16807%2147483647;return state/2147483647}
+  const coarse=Array.from({length:64},rand)
+  const fine=Array.from({length:1024},rand)
+  function noise(x,z,grid,k){
+    const u=x*k/n,v=z*k/n,i=Math.floor(u),j=Math.floor(v)
+    const a=u-i,b=v-j,blend=(a,b,t)=>a+(b-a)*t*t*(3-2*t)
+    const at=(x,z)=>grid[((z+k)%k)*k+(x+k)%k]
+    return blend(blend(at(i,j),at(i+1,j),a),blend(at(i,j+1),at(i+1,j+1),a),b)-.5
+  }
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+    const patch=noise(x,y,coarse,8),grain=noise(x,y,fine,32),speck=rand()-.5
+    let rgb,d
+    if(kind==='road'){
+      rgb=[73,77,79];d=patch*10+grain*14+speck*30
+      if(speck>.435)d+=18
+    }else if(kind==='grass'){
+      rgb=[91,127,63];d=patch*40+grain*25+speck*25
+    }else if(kind==='walk'){
+      rgb=[164,158,143];d=patch*11+grain*8+speck*10
+      const row=Math.floor(y/32),sx=(x+16*(row%2))%32
+      if(y%32<2||sx<2)d-=32
+    }else{
+      rgb=[193,186,174];d=patch*13+grain*9+speck*11
+      if(y%32<2)d-=25
+      if(x%64<2)d-=10
+    }
+    const i=4*(y*n+x)
+    for(let k=0;k<3;k++)im.data[i+k]=rgb[k]+d
+    im.data[i+3]=255
+  }
+  g.putImageData(im,0,0)
+  const map=new T.CanvasTexture(c)
+  map.wrapS=map.wrapT=T.RepeatWrapping
+  map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  return map
+}
 function buildFreeCity(net){
   const roads=[...net.roads],ends=[...net.nodes].filter(n=>n.edges.length===1)
-  const grassTile=grass.clone()
-  grassTile.repeat.set(125,125);grassTile.needsUpdate=true
+  const grassTile=freeSurface('grass')
+  grassTile.repeat.set(400,400);grassTile.needsUpdate=true
+  const roadTile=freeSurface('road'),walkTile=freeSurface('walk'),roofTile=freeSurface('roof')
   const base=mesh(new T.PlaneGeometry(3600,3600),{map:grassTile})
   base.rotation.x=-Math.PI/2;base.position.y=-.065
   // Every surface previously submitted the entire town in every frame.
@@ -43,17 +87,24 @@ function buildFreeCity(net){
       part.uv.push(p.x/9,p.z/9)
     }
   }
-  for(const [key,r,y,map,color] of [['walk',6.55,-.045,null,0xcac1ab],['curb',4.88,-.02,null,0xffeed3],['lane',net.lane,0,asphalt,0xffffff]]){
+  for(const [key,r,y,map,color] of [['walk',6.55,-.045,walkTile,0xffffff],['curb',4.88,-.02,null,0xaaa99e],['lane',net.lane,0,roadTile,0xffffff]]){
     for(const e of roads){
       const offset=(p,k)=>({x:p.x-e.dz*k,z:p.z+e.dx*k})
       const a=offset(e.u,-r),b=offset(e.v,-r),c=offset(e.v,r),d=offset(e.u,r)
       tri(key,a,b,c,y,map,color);tri(key,c,d,a,y,map,color)
       if(key!=='lane')continue
-      const start=e.u.edges.length>2?7:1,end=e.v.edges.length>2?7:1
+      const start=e.u.edges.length!==2?7:0,end=e.v.edges.length!==2?7:0
+      const point=(dt,k)=>offset({x:e.u.x+e.dx*dt,z:e.u.z+e.dz*dt},k)
+      const stripe=(a,b,c)=>tri('paint',a,b,c,.014,null,0xf7edd0)
+      // Edge lines are stylized lane delineation, not survey data: never
+      // run them across junctions or across the drivability boundaries.
+      if(e.len>start+end+2)for(const side of [-1,1]){
+        const a=side*(r-.48),b=a+side*.12,j=e.len-end
+        stripe(point(start,a),point(j,a),point(j,b))
+        stripe(point(j,b),point(start,b),point(start,a))
+      }
       for(let t=start;t<e.len-end-1;t+=8){
-        const point=(dt,k)=>offset({x:e.u.x+e.dx*dt,z:e.u.z+e.dz*dt},k)
         const j=Math.min(e.len-end,t+3)
-        const stripe=(a,b,c)=>tri('paint',a,b,c,.014,null,0xf7edd0)
         stripe(point(t,-.08),point(j,-.08),point(j,.08))
         stripe(point(j,.08),point(t,.08),point(t,-.08))
       }
@@ -98,7 +149,7 @@ function buildFreeCity(net){
       return (x-e.u.x-e.dx*t)**2+(z-e.u.z-e.dz*t)**2<r*r
     })
   }
-  const lots=[],walls=[],uv=[],colors=[],roofs=[],trim=[]
+  const lots=[],walls=[],uv=[],colors=[],roofs=[],trim=[],roofUV=[],roofColors=[],trimColors=[]
   for(const [id,coords] of mapOSM.blocks){
     const ring=[]
     for(let i=0;i<coords.length;i+=2)ring.push(new T.Vector2((coords[i]/1e7-lon)*kx,(lat-coords[i+1]/1e7)*111195))
@@ -115,7 +166,9 @@ function buildFreeCity(net){
     if(blocked)continue
     lots.push(b)
     const floors=Math.abs(T.ShapeUtils.area(ring))>250?3:1+id%2,h=floors*3.18
-    const rgb=new T.Color([0xffedd2,0xffdaa4,0xfff6e1,0xffeee0][id%4])
+    const rgb=new T.Color([0xe5ddd0,0xd1bb94,0xeeeece,0xcaccc2,0xd5c4b8,0xb7c4c0,0xd9c38b][id%7])
+    const roofColor=new T.Color([0x9e503d,0x755446,0x8c4230,0x595c5e,0x875b49,0x646565][id%6])
+    const roofVertex=(p,y)=>{roofs.push(p.x,y,p.y);roofUV.push(p.x/6,p.y/6);roofColors.push(roofColor.r,roofColor.g,roofColor.b)}
     for(let i=0;i<ring.length;i++){
       const a=ring[i],q=ring[(i+1)%ring.length],w=Math.max(1,Math.round(a.distanceTo(q)/3.6))
       for(const [v,y,u] of [[a,0,0],[q,0,w],[q,h,w],[q,h,w],[a,h,0],[a,0,0]]){
@@ -123,9 +176,11 @@ function buildFreeCity(net){
       }
     }
     if(floors<3)gableRoof(ring,h-.1,1.95,(a,b,c,wall)=>{
-      for(const [p,y] of [a,b,c])(wall?trim:roofs).push(p.x,y,p.y)
+      for(const [p,y] of [a,b,c]){
+        if(wall){trim.push(p.x,y,p.y);trimColors.push(rgb.r,rgb.g,rgb.b)}else roofVertex(p,y)
+      }
     })
-    else for(const tri of T.ShapeUtils.triangulateShape(ring,[]))for(const i of tri)roofs.push(ring[i].x,h-.1,ring[i].y)
+    else for(const tri of T.ShapeUtils.triangulateShape(ring,[]))for(const i of tri)roofVertex(ring[i],h-.1)
   }
   for(const [arr,wall] of [[walls,true],[roofs,false],[trim,false]]){
     const g=new T.BufferGeometry()
@@ -133,9 +188,12 @@ function buildFreeCity(net){
     if(wall){
       g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
       g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    }else{
+      g.setAttribute('color',new T.Float32BufferAttribute(arr===roofs?roofColors:trimColors,3))
+      if(arr===roofs)g.setAttribute('uv',new T.Float32BufferAttribute(roofUV,2))
     }
     g.computeVertexNormals();localSurface(g)
-    mesh(g,{side:T.DoubleSide,vertexColors:wall,map:wall?windowTexture():null,color:wall?0xffffff:arr===trim?0xffeed3:0xc34b2c})
+    mesh(g,{side:T.DoubleSide,vertexColors:true,map:wall?windowTexture():arr===roofs?roofTile:null,color:0xffffff})
   }
   // Reserve the entire junction and pavement width around every graph edge.
   const available=(x,z,r)=>clear(x,z,6.6+r)&&!lots.some(b=>x>b.min.x-r&&x<b.max.x+r&&z>b.min.y-r&&z<b.max.y+r)
@@ -144,17 +202,23 @@ function buildFreeCity(net){
     for(let i=4;i<e.len-4;i+=3){
       const x=e.u.x+e.dx*i+side*8.5*e.dz,z=e.u.z+e.dz*i-side*8.5*e.dx
       if(!available(x,z,1.65)||i%24===4)continue
-      add('box',new V(x,.35,z),.9,.94,2.99,yaw,i%6===4?0x578437:0x608c41)
-      add('box',new V(x-side*.46*e.dz,.46,z+side*.46*e.dx),.2,1.19,.2,yaw,0xa37b58)
+      add('box',new V(x,.35,z),.9,.94,2.99,yaw,i%6===4?0x496a36:0x5c773c)
+      add('box',new V(x-side*.46*e.dz,.46,z+side*.46*e.dx),.2,1.19,.2,yaw,0x837760)
     }
   }
   for(const e of roads)for(let i=0;i<e.len;i+=9){
     const k=(random()<.5?1:-1)*(10+random()*54)
     const x=e.u.x+e.dx*i+k*e.dz,z=e.u.z+e.dz*i-k*e.dx,h=5+random()*6
     if(!available(x,z,h*.32)||lots.some(b=>x>b.min.x-3&&x<b.max.x+3&&z>b.min.y-3&&z<b.max.y+3))continue
-    add('box',new V(x,h*.23,z),.38,h*.5,.38,0,0x604739)
-    for(let j=0;j<3;j++)add('ball',new V(x+(j-1)*h*.09,h*(.54+j*.137),z),h*.21,h*.239,h*.229,i+j,[0x417646,0x619744,0x94b54c][j])
-    add('disk',new V(x,-.055,z),h*.29,1,h*.26,0,0x577a40)
+    const birch=(Math.floor(x+z)&3)===0
+    const yaw= i*.37
+    add('box',new V(x,h*.25,z),h*.037,h*.55,h*.036,yaw,birch?0xc2b7a3:0x655141)
+    for(let j=0;j<3;j++){
+      const a=yaw+j*Math.PI*2/3,k=j===1?.035:.14
+      add('ball',new V(x+Math.cos(a)*h*k,h*(j===1?.76:.59),z+Math.sin(a)*h*k),
+        h*.26,h*(birch?.31:.24),h*.25,yaw+j,birch?[0x537a39,0x829e4a,0x638d41][j]:[0x315e37,0x587e3b,0x3e713e][j])
+    }
+    add('disk',new V(x+.7,-.055,z+.3),h*.37,1,h*.29,yaw,0x506f37)
   }
   for(const {shape:type,items} of batches.values()){
     const batch=new T.InstancedMesh(shapes[type],new T.MeshLambertMaterial({flatShading:true}),items.length)

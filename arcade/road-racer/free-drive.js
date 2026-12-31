@@ -149,8 +149,8 @@ function createFreeDrive(graph){
     const look=intro?p.yaw-.48:p.view
     const f=new V(-Math.sin(look),0,-Math.cos(look))
     const portrait=1-T.MathUtils.smoothstep(camera.aspect,.5,.9)
-    camera.position.copy(car.position).addScaledVector(f,intro?-7.7:-7.9+.55*fast).setY(intro?2.45:3.85-.5*fast)
-    camera.lookAt(car.position.clone().addScaledVector(f,intro?-.5:8).setY(intro?1:.86-1.6*portrait))
+    camera.position.copy(car.position).addScaledVector(f,intro?-7.7:-7.9+.55*fast).setY(intro?2.45:2.9-.3*fast+portrait*.35)
+    camera.lookAt(car.position.clone().addScaledVector(f,intro?-.5:8).setY(intro?1:1.04-1.25*portrait))
     const cell=Math.floor(p.x/100)+':'+Math.floor(p.z/100)
     if(lastCell!==cell){refreshContext(car.position);lastCell=cell}
     const deg=p.view*180/Math.PI

@@ -8,7 +8,7 @@
    if(scripts.has(name))return scripts.get(name)
    const promise=new Promise((resolve,reject)=>{
     const el=document.createElement('script')
-    el.src=name+(name==='custom-route-picker.js'?'?v=mapfix1':['free-city.js','free-drive.js'].includes(name)?'?v=junction1':['game.js','world.js','menu-shell.js'].includes(name)?'?v=visual1':'?v=lazy1');el.async=false
+    el.src=name+(["custom-route-picker.js","custom-routes.js","free-city.js","free-drive.js","game.js","gizycko-graph.js","regional-map-data.js","regional-overview.js","route-picker.js","route.js"].includes(name)?"?v=regional2": ["world.js","menu-shell.js"].includes(name)?"?v=visual1":"?v=lazy1");el.async=false
     el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
     document.head.append(el)
    }).catch(error=>{scripts.delete(name);throw error})
@@ -16,6 +16,7 @@
   },
   async graph(area){
    if(area==='wegorzewo'){await boot.script('weg-graph.js');return WEG_GRAPH}
+   if(area==='gizycko'){await boot.script('gizycko-graph.js');return GIZYCKO_GRAPH}
    if(area==='goldap'){await boot.script('road-graph.js');return RR_OSM_GRAPH}
    throw Error('Wybierz obszar')
   },
@@ -49,7 +50,7 @@
   }
   show('Pobieranie wybranych danych…')
   await boot.script('vendor/three.min.js')
-  const free=params.get('free'),area=params.get('area')==='wegorzewo'?'wegorzewo':'goldap'
+  const free=params.get('free'),area=['wegorzewo','gizycko'].includes(params.get('area'))?params.get('area'):'goldap'
   if(free==='goldap'||free==='wegorzewo')await boot.graph(free)
   if(params.get('route')==='custom'){
    // A previous custom race may remain in the URL while entering Free Drive.
@@ -59,7 +60,7 @@
   }
   await boot.script('north.js');await boot.script('route.js')
   const region=freeGraph?(freeGraph.city==='Węgorzewo'?'wegorzewo':'goldap'):
-    route.custom?(route.city==='Węgorzewo'?'wegorzewo':'goldap'):route===northRoute?'dk63':route.id
+    route.custom?area:route===northRoute?'dk63':route.id
   await boot.script('context-'+region+'.js')
   await boot.script('scenery.js');await boot.script('signs.js')
   if(region==='dk63'){await boot.script('relief-data.js');await boot.script('relief.js')}
