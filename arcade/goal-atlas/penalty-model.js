@@ -294,7 +294,7 @@
     }
     return keys[keys.length-1].slice(1);
   }
-  function kickPose(progress, flight=0, narrow=false, approach={x:0,z:0}, walk=0, blend=0, origin=SPOT, heading=0,dribbling=false,trap=0,passing=false) {
+  function kickPose(progress, flight=0, narrow=false, approach={x:0,z:0}, walk=0, blend=0, origin=SPOT, heading=0,dribbling=false,trap=0,passing=false,gaitSample=null) {
     const t=clamp(progress,0,1), f=clamp(flight/.42,0,1);
     // Shorten the approach on portrait screens without moving the ball or plant.
     const offset=approachOffset(approach.x,approach.z,narrow);
@@ -334,11 +334,15 @@
       arm=mix(swing, -.17,smooth(f));yaw=mix(-.28,-.48,smooth(f));
     }
     if(t<.48&&blend>0){
-      blend*=1-smooth(t/.48);
-      const step=Math.sin(walk), opposite=-step;
-      left=[left[0],left[1]+Math.max(0,step)*.12*blend,left[2]+step*.11*blend];
-      right=[right[0],right[1]+Math.max(0,opposite)*.12*blend,right[2]+opposite*.11*blend];
-      hip[1]+=Math.abs(step)*.025*blend;arm=mix(arm,step*.65,blend);
+      const fade=1-smooth(t/.48);blend*=fade;
+      const step=gaitSample?gaitSample.stepLeft:Math.sin(walk), opposite=-step;
+      const direction=gaitSample?gaitSample.direction-heading:0, forward=Math.cos(direction), lateral=Math.sin(direction);
+      const liftL=gaitSample?gaitSample.liftLeft:Math.max(0,step),liftR=gaitSample?gaitSample.liftRight:Math.max(0,opposite),length=gaitSample?.15:.11,lift=gaitSample?.15:.12;
+      left=[left[0]+step*length*blend*lateral,left[1]+liftL*lift*blend,left[2]+step*length*blend*forward];
+      right=[right[0]+opposite*length*blend*lateral,right[1]+liftR*lift*blend,right[2]+opposite*length*blend*forward];
+      hip[1]+=gaitSample?gaitSample.bob*fade:Math.abs(step)*.025*blend;
+      if(gaitSample){lean[0]+=gaitSample.torsoRoll*.3*fade;lean[1]+=gaitSample.lean*.18*fade;}
+      arm=mix(arm,(gaitSample?-step:step)*.65,blend);
       if(dribbling){
         const touch=Math.max(0,-step)**2*blend;
         right=right.map((n,i)=>mix(n,strike[i],touch));

@@ -76,7 +76,11 @@ try:
       assert any(b["id"]==305602687 and len(b["p"])>10 for b in data["buildings"])
       assert any(r["name"]=="Kūrmājas prospekts" for r in data["roads"])
       page.locator("[data-kind=car]" if label=="desktop" else "[data-kind=plane]").click()
-      press(page,"Rozpocznij podróż →");press(page,"Dotrzyj na miejsce →")
+      press(page,"Rozpocznij podróż →")
+      if label=="mobile":
+        expect(page.locator("#world")).to_have_attribute("data-stage","departure")
+        press(page,"Pomiń podróż")
+      else: press(page,"Dotrzyj na miejsce →")
       expect(page.locator("#dialog-title")).to_have_text("Dzień dobry, podróżniku!")
       press(page,"Zwiedzam");expect(page.locator("#world canvas")).to_be_visible()
       expect(page.locator("#wallet")).to_have_text("30 €" if label=="desktop" else "23 €")
