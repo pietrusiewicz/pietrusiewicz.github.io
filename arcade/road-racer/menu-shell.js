@@ -8,7 +8,8 @@ function storedTime(key){const n=Number(getSetting(key));return Number.isFinite(
 function modeTime(key){return assisted?storedTime(key+'-assisted')||(!storedTime(key+'-manual')?storedTime(key):0):storedTime(key+'-manual')}
 function clock(n){return Math.floor(Math.round(n*100)/6000)+':'+((Math.round(n*100)%6000)/100).toFixed(2).padStart(5,'0')}
 function requestRouteChange(id,from,to,area){
- const url=new URL(location.href);url.searchParams.set('route',id);url.searchParams.delete('free')
+ const url=new URL(location.href);url.searchParams.set('route',id);url.searchParams.delete('free');url.searchParams.delete('global')
+ if(id==='global'){if(!from)return false;url.searchParams.set('global',from)}
  if(id==='custom'){
   url.searchParams.set('start',from);url.searchParams.set('finish',to);url.searchParams.set('area',area||'goldap')
  }else{for(const key of ['start','finish','area'])url.searchParams.delete(key)}

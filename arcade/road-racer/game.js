@@ -206,11 +206,13 @@ function switchDrive(area){
 document.querySelectorAll('[data-free]').forEach(button=>button.onclick=()=>switchDrive(button.dataset.free))
 $('#leave-free').onclick=()=>switchDrive(null)
 function requestRouteChange(id,from,to,area){
- if(id===route.id&&(id!=='custom'||from===route.start&&to===route.finish))return false
+ if(id==='global'&&!from)return false
+ if(id===route.id&&id!=='global'&&(id!=='custom'||from===route.start&&to===route.finish))return false
  if(state==='drive')return false
  if(state==='pause'&&!window.confirm('Zmiana trasy zakończy obecną próbę. Wybrać nową trasę?'))return false
  const url=new URL(location.href);url.searchParams.set('route',id)
- url.searchParams.delete('area')
+ url.searchParams.delete('area');url.searchParams.delete('global')
+ if(id==='global'){url.searchParams.delete('free');url.searchParams.set('global',from)}
  if(['wegorzewo','gizycko','dk63','mazury'].includes(area))url.searchParams.set('area',area)
  if(id==='custom'){url.searchParams.set('start',from);url.searchParams.set('finish',to)}
  else{url.searchParams.delete('start');url.searchParams.delete('finish')}
@@ -218,6 +220,7 @@ function requestRouteChange(id,from,to,area){
 }
 selector.onchange=()=>{if(!requestRouteChange(selector.value))selector.value=route.id}
 $('#mini-title').textContent=route.city+' · '+route.name
+if(route.online){const span=document.querySelector('footer span'),a=document.createElement('a');span.textContent='BEGINNER3D / płaski tor · ';a.href='https://routing.openstreetmap.de/about.html';a.target='_blank';a.rel='noopener';a.textContent='OSRM/FOSSGIS';span.append(a)}
 syncSound()
 function clock(n){return Math.floor(Math.round(n*100)/6000)+':'+((Math.round(n*100)%6000)/100).toFixed(2).padStart(5,'0')}
 // A 440 m diameter, heading-up view. Only rebuild a short path every 80 m.
@@ -400,7 +403,7 @@ function menu(mode){
     showPanel('garage')
   }
   $('#heading').textContent=mode==='finish'?'Meta · '+clock(t):mode==='pause'?'Pauza · '+clock(t):route.city
-  $('#route-city').textContent=route.custom?'Mazury · Własny odcinek':mode==='menu'?'Mazury · Odcinek '+String(routes.indexOf(route)+1).padStart(2,'0'):'Mazury · '+route.city
+  $('#route-city').textContent=route.online?'Świat online · Płaski tor':route.custom?'Mazury · Własny odcinek':mode==='menu'?'Mazury · Odcinek '+String(routes.indexOf(route)+1).padStart(2,'0'):'Mazury · '+route.city
   $('#road').textContent=route.name
   $('#km').textContent=(lengthM/1000).toFixed(2).replace('.',',')+' km'
   $('#service').textContent='Stan '+condition+'%'
