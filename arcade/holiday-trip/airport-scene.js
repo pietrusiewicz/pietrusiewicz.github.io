@@ -43,7 +43,7 @@ window.AirportScene=(()=>{
     const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.72,...extra}));m.position.set(x,y,z);scene.add(m);return m;
   }
   function sign(title,sub,x,y,z,w=8,h=2){
-    box(w+.18,h+.18,.13,x,y,z-.07,0x263e49);
+    box(w+.18,h+.18,.13,x,y,z-.07,0x263e49);const top=y+h/2;for(const n of [-1,1])box(.065,Math.max(.12,6.23-top),.065,x+n*w*.36,(6.23+top)/2,z-.05,0x81979d);
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:signTexture(title,sub,s.accentHex)}));m.position.set(x,y,z+.004);scene.add(m);
   }
   // Main terminal shell and original tiled floor, glass and visible apron.
@@ -81,7 +81,7 @@ window.AirportScene=(()=>{
   for(let z=-19.5;z<=19;z+=4.2)V.box(props,.08,.105,4.0,13.97,2.42,z,0x94afb5);
   for(const side of [-1,1]){V.round(props,.92,.16,.65,side*2.7,.08,-20,0xb6c4c0,.065);V.cylinder(props,.047,.055,1.10,side*2.7,.55,-20,0x738a92,10);V.round(props,.12,.08,.12,side*2.7,1.12,-20,s.accent,.04);}
   V.batch(props);
-  V.sign(scene,'ODLOTY / DEPARTURES',name==='transfer'?'B04 • TRANSFER':'A12 • CHECK-IN',6.3,1.25,8.4,3.72,7.9,{accent:"#e4b979"});
+  for(const x of [6.4,10.4])V.cylinder(scene,.035,.035,1.95,x,5.27,7.87,0x81979d,8);for(const x of [-9.7,-7.5])V.cylinder(scene,.035,.035,.94,x,1.59,8.22,0x81979d,8);V.sign(scene,'ODLOTY / DEPARTURES',name==='transfer'?'B04 • TRANSFER':'A12 • CHECK-IN',6.3,1.25,8.4,3.72,7.9,{accent:"#e4b979"});
   V.sign(scene,'INFORMACJA','KIERUNEK → BRAMKI',3.3,.82,-8.6,2.45,8.25,{accent:"#e4b979"});  sign(name==="transfer"?"TRANSFER  /  B04":"ODPRAWY  /  CHECK-IN",name==="transfer"?"SPRAWDŹ POŁĄCZENIE":"PRZYGOTUJ KARTĘ POKŁADOWĄ",0,4.35,5.0,9,2.25);
   sign(s.gate+"  ·  BOARDING",name==="transfer"?"LIPAWA  /  PODRÓŻ TESTOWA":"RYGA  /  POŁĄCZENIE TESTOWE",s.points[1].x,4.35,-20.4,8.5,2.12);
   box(4.4,3.3,.16,s.points[1].x,1.65,-23.65,0x3a606e);box(.13,3.2,.19,s.points[1].x-2.25,1.6,-23.53,0xadc2c8);box(.13,3.2,.19,s.points[1].x+2.25,1.6,-23.53,0xadc2c8);
