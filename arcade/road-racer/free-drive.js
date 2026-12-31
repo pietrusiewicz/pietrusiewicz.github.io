@@ -49,7 +49,7 @@ function freeNetwork(graph){
   const clamp=T.MathUtils.clamp
   function nearest(x,z,edge){
     // Crossing roads do not connect unless they share an OSM node.
-    let best,dist2=Infinity,end=null
+    let best,dist2=Infinity,end=null,nx=0,nz=0
     for(let i=-1;i<edge.links.length;i++){
       const link=edge.links[i]
       if(link&&(x-link.n.x)**2+(z-link.n.z)**2>link.r2)continue
@@ -59,10 +59,10 @@ function freeNetwork(graph){
       const dx=x-e.u.x-e.dx*t,dz=z-e.u.z-e.dz*t
       const d2=dx*dx+dz*dz
       if(d2>=dist2)continue
-      dist2=d2;best=e
+      dist2=d2;best=e;nx=dx;nz=dz
       end=e.u.edges.length===1&&along<0?e.u:e.v.edges.length===1&&along>e.len?e.v:null
     }
-    return {edge:best,gap:Math.sqrt(dist2),end:!!end}
+    return {edge:best,gap:Math.sqrt(dist2),end:!!end,nx,nz}
   }
   return {nodes:active,roads,limit,lane,spawn,heading,start,towards,nearest}
 }
@@ -121,13 +121,33 @@ function createFreeDrive(graph){
     let dx=-Math.sin(p.bearing)*p.speed*dt,dz=-Math.cos(p.bearing)*p.speed*dt
     let hit=net.nearest(p.x+dx,p.z+dz,p.edge)
     if(!hit.end&&hit.gap>net.limit){
-      // A glancing scrape loses the outward component, never the whole
-      // forward velocity. Recheck the shorter move against the same network.
-      const e=hit.edge,along=dx*e.dx+dz*e.dz
-      if(Math.abs(along)>.75*Math.abs(p.speed)*dt){
-        dx=along*e.dx;dz=along*e.dz
-        hit=net.nearest(p.x+dx,p.z+dz,p.edge)
-        p.speed=Math.sign(p.speed)*Math.abs(along)/dt
+      // The collision normal follows the actual capsule boundary, including
+      // the rounded end of a shared segment. Sliding along only the newly
+      // nearest road axis could still be outside the old segment at a bend.
+      const distance=Math.hypot(dx,dz),nx=hit.nx/hit.gap,nz=hit.nz/hit.gap
+      const outward=dx*nx+dz*nz
+      const tangent=Math.abs(dx*nz-dz*nx)
+      let slideMove=null
+      function consider(mx,mz){
+        const travelled=Math.hypot(mx,mz)
+        if(travelled<.75*distance||travelled>distance+1e-8||mx*dx+mz*dz<=0)return
+        const test=net.nearest(p.x+mx,p.z+mz,p.edge)
+        if(!test.end&&test.gap<=net.limit+1e-8&&(!slideMove||travelled>slideMove.travelled))
+          slideMove={mx,mz,travelled,test}
+      }
+      if(outward>0&&tangent>.75*distance){
+        const excess=hit.gap-net.limit+1e-7
+        consider(dx-nx*excess,dz-nz*excess)
+      }
+      // A bend can have two valid tangent directions. Try both connected
+      // segments, never a distant road or any move beyond the same limit.
+      for(const e of new Set([hit.edge,p.edge])){
+        const along=dx*e.dx+dz*e.dz
+        if(Math.abs(along)>.75*distance)consider(along*e.dx,along*e.dz)
+      }
+      if(slideMove){
+        dx=slideMove.mx;dz=slideMove.mz;hit=slideMove.test
+        p.speed=Math.sign(p.speed)*slideMove.travelled/dt
         const heading=Math.atan2(-dx*Math.sign(p.speed),-dz*Math.sign(p.speed))
         p.bearing+=wrap(heading-p.bearing)
       }

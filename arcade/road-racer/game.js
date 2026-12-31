@@ -211,7 +211,7 @@ function requestRouteChange(id,from,to,area){
  if(state==='pause'&&!window.confirm('Zmiana trasy zakończy obecną próbę. Wybrać nową trasę?'))return false
  const url=new URL(location.href);url.searchParams.set('route',id)
  url.searchParams.delete('area')
- if(['wegorzewo','gizycko'].includes(area))url.searchParams.set('area',area)
+ if(['wegorzewo','gizycko','dk63'].includes(area))url.searchParams.set('area',area)
  if(id==='custom'){url.searchParams.set('start',from);url.searchParams.set('finish',to)}
  else{url.searchParams.delete('start');url.searchParams.delete('finish')}
  location.assign(url.href);return true

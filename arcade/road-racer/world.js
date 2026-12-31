@@ -21,11 +21,38 @@ scene.add(sun)
 const [,,lon,lat]=freeGraph?freeGraph.nodes[0]:route.points[0]
 const points=(freeGraph?freeGraph.nodes.slice(0,2):route.points).map(([,,x,y])=>new V((x-lon)*111195*Math.cos(lat*Math.PI/180),0,(lat-y)*111195))
 const curve=new T.CatmullRomCurve3(points)
-const crossCountry=!freeGraph&&route===northRoute
+const crossCountry=!freeGraph&&(route===northRoute||route.corridor)
 const inland=route.custom||crossCountry
 curve.arcLengthDivisions=crossCountry?60000:4000
 const lengthM=curve.getLength()
-const relief=crossCountry?elevationModel(dkTerrain):null
+// Custom DK63 paths use the existing measured DTM, translated to the chosen start and direction.
+let corridorRefStart=0,corridorRefEnd=lengthM,corridorRefLength=lengthM
+if(route.corridor){
+  const [,,a,b]=northRoute.points[0]
+  const profileCurve=new T.CatmullRomCurve3(northRoute.points.map(([,,x,y])=>new V((x-a)*111195*Math.cos(b*Math.PI/180),0,(b-y)*111195)))
+  profileCurve.arcLengthDivisions=60000
+  const profile=profileCurve.getLengths(60000)
+  corridorRefLength=profile.at(-1)
+  const ref=id=>{
+   const i=northRoute.points.findIndex(p=>p[0]===id)
+   if(i>=0)return profile[Math.round(i/(northRoute.points.length-1)*60000)]
+   // Separately mapped roundabout lanes lie adjacent to the measured reference.
+   // Locate their nearest reference sample in world coordinates, not by guessing distance.
+   const node=route.points.find(p=>p[0]===id)
+   if(!node)throw Error('Nieznany punkt profilu DK63')
+   const pos=new V((node[2]-a)*111195*Math.cos(b*Math.PI/180),0,(b-node[3])*111195)
+   let best=Infinity,at=0
+   for(let j=0;j<=60000;j+=5){const d=profileCurve.getPoint(j/60000).distanceToSquared(pos);if(d<best){best=d;at=j}}
+   if(best>10000)throw Error('Punkt poza zasięgiem profilu wysokości DK63')
+   return profile[at]
+  }
+  corridorRefStart=ref(route.start);corridorRefEnd=ref(route.finish)
+}
+const corridorDirection=corridorRefEnd>=corridorRefStart?1:-1
+const referenceDistance=s=>corridorRefStart+s*(corridorRefEnd-corridorRefStart)/Math.max(1,lengthM)
+const localDistance=s=>(s-corridorRefStart)*lengthM/(corridorRefEnd-corridorRefStart)
+const survey=crossCountry?elevationModel(dkTerrain,corridorRefLength):null
+const relief=survey?{height:d=>survey.height(referenceDistance(d)),side:(d,x)=>survey.side(referenceDistance(d),x*corridorDirection)}:null
 let ground=null
 const elevation=s=>relief?relief.height(s)-120:0
 function frame(s){
@@ -268,7 +295,7 @@ for(const [side,a,b,kind] of sceneryOSM.land){
 }
 function landscape(s,side){
   if(!crossCountry)return 'residential'
-  return zones[+(side>0)][Math.floor(s/20)]||'meadow'
+  return zones[+(side*corridorDirection>0)][Math.floor(referenceDistance(s)/20)]||'meadow'
 }
 function shore(kind){return kind==='water'||kind==='wetland'}
 function grove(kind){return kind==='forest'||kind==='wood'}
@@ -278,9 +305,10 @@ if(crossCountry){
   for(const side of [-1,1]){
     ribbon(side*6,side*10,-.04,0xffffff,grass,5,false,(x,z)=>ground(x,z)-.06)
   }
-  for(const [side,a,b,kind] of sceneryOSM.land){
+  for(const [sourceSide,a,b,kind] of sceneryOSM.land){
     if(!shore(kind)&&kind!=='farmland')continue
-    for(let d=a;d<b;d+=10){
+    const side=sourceSide*corridorDirection,start=Math.max(0,Math.min(localDistance(a),localDistance(b))),end=Math.min(lengthM,Math.max(localDistance(a),localDistance(b)))
+    for(let d=start;d<end;d+=10){
       section=Math.floor(d/256)
       const {at,yaw}=frame(d)
       if(shore(kind)){

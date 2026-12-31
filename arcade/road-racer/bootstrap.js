@@ -8,13 +8,14 @@
    if(scripts.has(name))return scripts.get(name)
    const promise=new Promise((resolve,reject)=>{
     const el=document.createElement('script')
-    el.src=name+(["custom-route-picker.js","custom-routes.js","free-city.js","free-drive.js","game.js","gizycko-graph.js","regional-map-data.js","regional-overview.js","route-picker.js","route.js"].includes(name)?"?v=regional2": ["world.js","menu-shell.js"].includes(name)?"?v=visual1":"?v=lazy1");el.async=false
+    el.src=name+(["custom-route-picker.js","custom-routes.js","dk63-graph.js","free-drive.js","game.js","map-viewport.js","regional-overview.js","relief.js","route.js","signs.js","world.js"].includes(name)?"?v=intercity1":["free-city.js","gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":name==="menu-shell.js"?"?v=visual1":"?v=lazy1");el.async=false
     el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
     document.head.append(el)
    }).catch(error=>{scripts.delete(name);throw error})
    scripts.set(name,promise);return promise
   },
   async graph(area){
+   if(area==='dk63'){await boot.script('dk63-graph.js');return DK63_GRAPH}
    if(area==='wegorzewo'){await boot.script('weg-graph.js');return WEG_GRAPH}
    if(area==='gizycko'){await boot.script('gizycko-graph.js');return GIZYCKO_GRAPH}
    if(area==='goldap'){await boot.script('road-graph.js');return RR_OSM_GRAPH}
@@ -50,7 +51,7 @@
   }
   show('Pobieranie wybranych danych…')
   await boot.script('vendor/three.min.js')
-  const free=params.get('free'),area=['wegorzewo','gizycko'].includes(params.get('area'))?params.get('area'):'goldap'
+  const free=params.get('free'),area=['wegorzewo','gizycko','dk63'].includes(params.get('area'))?params.get('area'):'goldap'
   if(free==='goldap'||free==='wegorzewo')await boot.graph(free)
   if(params.get('route')==='custom'){
    // A previous custom race may remain in the URL while entering Free Drive.
