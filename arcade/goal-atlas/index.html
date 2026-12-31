@@ -7,7 +7,7 @@
   <script>(()=>{const p=new URLSearchParams(location.search);if(!p.has('highlight')&&!p.has('training')&&p.get('mode')!=='maze')location.replace('career.html'+location.hash);})();</script>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="penalty.css" />
+  <link rel="stylesheet" href="penalty.css?v=offball-1" />
 </head>
 
 <body>
@@ -186,6 +186,7 @@
       <button id="pk-start-action" type="button" hidden>Start chance</button>
     </section>
     <div id="pk-pressure" hidden></div>
+    <div id="pk-tactical" hidden><p id="pk-tactical-hint"></p><button id="pk-tactical-action" type="button">Act</button></div>
     <div id="pk-movement" hidden role="group" aria-label="Move player"><button data-move="KeyW" aria-label="Forward">↑</button><button data-move="KeyA" aria-label="Left">←</button><button data-move="KeyS" aria-label="Back">↓</button><button data-move="KeyD" aria-label="Right">→</button></div>
     <div class="pk-bottom">
       <div class="pk-console">
@@ -219,7 +220,7 @@
   <script src="penalty-model.js"></script>
   <script src="stadium.js"></script>
   <script src="penalty-view.js?v=shot-perf-1"></script>
-  <script src="match-view.js"></script>
-  <script src="penalty.js?v=shot-perf-1"></script>
+  <script src="match-view.js?v=offball-1"></script>
+  <script src="penalty.js?v=offball-1"></script>
 </body>
 </html>
