@@ -1,6 +1,6 @@
 {
   "schema": "rr-shell-v1",
-  "version": "off-d458d187706a555c",
+  "version": "off-16c19929cee86dca",
   "index": "index.html",
   "files": [
     {
@@ -95,8 +95,8 @@
     },
     {
       "path": "offline-region-manager.js?v=home2",
-      "bytes": 23509,
-      "sha256": "4b0eb0cab6fe8ecef70b554ce6d8565c16ed503b912a4d2f95aeb51ad9eb0243",
+      "bytes": 23914,
+      "sha256": "622bf277f5599aaebbf6b071b9d08065af3e11cd14c13d3a8faee7b0cba24c6a",
       "type": "application/javascript; charset=utf-8"
     },
     {
