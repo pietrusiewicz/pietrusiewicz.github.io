@@ -23,6 +23,7 @@
   return c
  }
  function tick(p,net,extend){
+  if(state==='drive'&&!notice)status('Auto: jedź w stronę końca wczytanej drogi. Możliwe 1 dodatkowe pobranie przy granicy mapy.');
   if(attempted||state!=='drive'||p.speed<1||performance.now()-last<350)return;last=performance.now();
   const base=window.onlineAreaData;
   // No second request immediately after generation, including after reload.
