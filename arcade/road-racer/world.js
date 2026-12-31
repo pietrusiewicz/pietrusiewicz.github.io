@@ -287,7 +287,34 @@ function surfacePaint(wet){
   map.anisotropy=4
   return map
 }
-const paints=crossCountry?{lake:surfacePaint(true),crop:surfacePaint(false)}:{}
+// Original materials for the illustrative homes on the short timed routes.
+// Placement and metric dimensions are unchanged; these are not surveyed façades.
+function cottagePaint(roof){
+  const c=document.createElement('canvas');c.width=c.height=256
+  const g=c.getContext('2d')
+  g.fillStyle=roof?'#d7cfc2':'#f2eee5';g.fillRect(0,0,256,256)
+  let seed=341
+  for(let i=0;i<1300;i++){
+    seed=seed*16807%2147483647
+    g.fillStyle=i%2?'#ffffff24':'#6d665c13'
+    g.fillRect(seed%256,Math.floor(seed/256)%256,1+i%3,1+i%2)
+  }
+  if(roof){
+    for(let y=0;y<256;y+=16){
+      g.fillStyle='#8c877f55';g.fillRect(0,y,256,1)
+      for(let x=y%32?16:0;x<256;x+=32)g.fillRect(x,y,1,16)
+    }
+  }else{
+    g.fillStyle='#c7c1b4';g.fillRect(0,235,256,21)
+    g.fillStyle='#e2ddd0';g.fillRect(0,0,256,8)
+    g.fillStyle='#b9b2a5';g.fillRect(0,8,256,3)
+  }
+  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+  return map
+}
+const paints=crossCountry?{lake:surfacePaint(true),crop:surfacePaint(false)}:
+  freeGraph?{}:{housewall:cottagePaint(false),housetile:cottagePaint(true)}
+shapes.housewall=shapes.housetile=shapes.box
 shapes.lake=shapes.crop=new T.PlaneGeometry().rotateX(-Math.PI/2)
 const zones=[[],[]]
 for(const [side,a,b,kind] of sceneryOSM.land){
@@ -370,7 +397,7 @@ for(let s=35;!crossCountry&&s<lengthM;s+=118){
   const {at,yaw,f}=frame(s)
   const paint=[0xffe6bc,0xc3b192,0xf5e8d8,0xb87556][Math.floor(random()*4)]
   const tiles=random()>.36?0x9b472e:0x43515b
-  put('box',at(home,2),8,4,10,paint,yaw)
+  put('housewall',at(home,2),8,4,10,paint,yaw)
   put('box',at(home,.25),8.1,.55,10.1,0x7d7462,yaw)
   for(const dz of [-5,5]){
     for(let row=0;row<8;row++){
@@ -385,16 +412,21 @@ for(let s=35;!crossCountry&&s<lengthM;s+=118){
   }
   for(let dz=-8;dz<9;dz+=2)put('box',at(side*9,.47).addScaledVector(f,dz),.15,1,.15,0x69513c,yaw)
   for(const y of [.36,.78])put('box',at(side*9,y),.13,.14,16,0xa98158,yaw)
-  for(const z of [-3,0,3]){
+  for(const z of [-3,3]){
     const p=at(home-side*4.04,2.1).addScaledVector(f,z)
     put('box',p,.18,1.95,1.65,0xffefd2,yaw)
     put('box',p,.22,1.64,1.36,0x486570,yaw)
     put('box',p,.24,1.66,.08,0xffefd2,yaw)
   }
+  // One readable entrance toward the road, with an inset door and stone lintel.
+  put('box',at(home-side*4.05,1.35),.15,2.35,1.22,0xe3d9c6,yaw)
+  put('box',at(home-side*4.14,1.33),.16,2.11,.98,0x775241,yaw)
+  put('box',at(home-side*4.24,1.83),.09,.75,.66,0x4e6970,yaw)
+  put('box',at(home-side*4.2,2.49),.22,.14,1.4,0xa99d8d,yaw)
   for(const sign of [-1,1]){
     const roof=new T.Matrix4().makeRotationY(yaw).multiply(new T.Matrix4().makeRotationZ(-sign*.51))
     roof.scale(new V(5.3,.33,11)).setPosition(at(home+sign*2.2,5.13))
-    groupFor("box").push([roof,new T.Color(tiles)])
+    groupFor("housetile").push([roof,new T.Color(tiles)])
     if(sign===side)for(const z of [-3,0,3])put('box',at(home+sign*4,2.1).addScaledVector(f,z),.14,1.7,1.4,0x345268,yaw)
   }
   put('box',at(home-1,5.9),.75,2,.75,0x704237,yaw)
