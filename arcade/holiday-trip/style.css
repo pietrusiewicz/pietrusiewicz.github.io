@@ -3,3 +3,6 @@
 
 .camera-tools{position:absolute;z-index:3;right:12px;bottom:222px;display:flex;gap:4px}.camera-tools button{padding:7px 10px;background:#102d38e8;font-size:.8rem;font-weight:bold}.camera-tools button:disabled{opacity:.55}
 @media(pointer:coarse),(max-width:700px){.camera-tools{right:10px;bottom:260px}.camera-tools button{padding:8px;font-size:.72rem}}
+
+#world{touch-action:none;cursor:grab}#world.dragging{cursor:grabbing}#world.locked{cursor:none}.minimap{width:205px}.minimap svg{max-height:215px}.minimap small{font-size:.59rem;letter-spacing:0}.osm-attribution{color:#d5e5e3;font-size:.57rem;display:block;text-decoration:underline;margin-top:3px}.camera-tools{bottom:274px}.controls{font-size:.65rem;max-width:95vw;white-space:normal;text-align:center}
+@media(pointer:coarse),(max-width:700px){.minimap{width:125px}.minimap svg{max-height:135px}.camera-tools{bottom:312px}#mouse-look{display:none}.minimap small,.osm-attribution{font-size:.49rem}.camera-tools button{padding:7px}.guide{max-width:150px}}
