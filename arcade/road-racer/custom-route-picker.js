@@ -11,16 +11,19 @@
  panel.innerHTML=`
  <div class="rr-custom-map-wrap">
    <div class="rr-custom-caption"><span>WYCINEK OSM</span><div class="rr-zoom"><button id="rr-zoom-out" type="button" aria-label="Oddal">−</button><button id="rr-zoom-reset" type="button" aria-label="Przywróć cały obszar">100%</button><button id="rr-zoom-in" type="button" aria-label="Przybliż">+</button></div><span>N ↑</span></div>
+   <div class="rr-map-surface">
    <svg id="rr-custom-map" tabindex="0" aria-describedby="rr-pan-help" viewBox="0 0 360 420" role="img" aria-labelledby="rr-custom-map-title">
      <title id="rr-custom-map-title">Rzeczywista sieć dróg OSM. Kliknij punkt startu i mety, albo wybierz z list.</title>
      <g id="rr-custom-roads"></g><g id="rr-custom-nodes"></g>
      <path id="rr-custom-line" fill="none" stroke="#d9bd87" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
      <g id="rr-custom-markers"></g><g id="rr-custom-scale"></g>
    </svg>
+   <div id="rr-map-notice" hidden><span role="status"></span><button type="button" id="rr-map-retry" hidden>Spróbuj ponownie</button></div>
+   </div>
    <p id="rr-pan-help">Powiększ kółkiem, gestem lub +/−. Przeciągnij mapę lub użyj strzałek. 0 przywraca widok. Kliknij start, potem zieloną metę.</p><p id="rr-custom-available" aria-live="polite"></p>
  </div>
  <div class="rr-custom-controls">
-   <label for="rr-area">Obszar pilotażowy</label><select id="rr-area"><option value="">Wybierz obszar…</option><option value="goldap">Gołdap · 1,3 × 1,8 km</option><option value="wegorzewo">Węgorzewo · 1,4 × 1,8 km</option></select>
+   <label for="rr-area">Obszar pilotażowy</label><select id="rr-area"><option value="goldap">Gołdap · 1,3 × 1,8 km</option><option value="wegorzewo" selected>Węgorzewo · 1,4 × 1,8 km</option></select>
    <div class="rr-custom-phases"><button id="rr-set-start" type="button" aria-pressed="true">● Start</button><button id="rr-set-finish" type="button" aria-pressed="false">■ Meta</button></div>
    <label for="rr-custom-start">Start</label><select id="rr-custom-start"><option value="">Wybierz na mapie lub z listy</option></select>
    <label for="rr-custom-finish">Meta</label><select id="rr-custom-finish"><option value="">Wybierz na mapie lub z listy</option></select>
@@ -67,33 +70,48 @@
  }
  }
  let areaGeneration=0
+ const areaSelect=$('rr-area'),notice=$('rr-map-notice'),retry=$('rr-map-retry')
+ function mapNotice(message='',canRetry=false){
+  notice.hidden=!message
+  notice.querySelector('span').textContent=message
+  retry.hidden=!canRetry
+  $('rr-custom-map').inert=!!message
+  if(message)status(message)
+ }
  function setReady(ready){
   for(const id of ['rr-set-start','rr-set-finish','rr-custom-start','rr-custom-finish','rr-custom-clear','rr-zoom-in','rr-zoom-out','rr-zoom-reset'])$(id).disabled=!ready
   if(!ready)$('rr-custom-drive').disabled=true
  }
  async function loadArea(area,initialStart=null,initialFinish=null){
    const generation=++areaGeneration
-   $('rr-area').value=area
+   areaSelect.value=area
+   retry.onclick=()=>loadArea(area,initialStart,initialFinish)
    graph=null;pts=null;nodes=null
    start=finish=scannedStart=null;scanGeneration++;planned=null
    roadGroup.replaceChildren();nodeGroup.replaceChildren();markerGroup.replaceChildren();$('rr-custom-scale').replaceChildren()
    startSelect.length=finishSelect.length=1
    $('rr-custom-line').setAttribute('d','');$('rr-custom-available').textContent=''
    setPhase('start');setReady(false)
-   if(!area){status('Wybierz obszar, aby wczytać lokalną sieć dróg.');return}
-   status('Wczytywanie sieci dróg…')
+   mapNotice('Wczytywanie mapy · '+areaSelect.selectedOptions[0].textContent.split(' · ')[0]+'…')
    try{
     await RoadRacerBoot.planner()
+    if(generation!==areaGeneration)return
     const data=await RoadRacerBoot.graph(area)
     if(generation!==areaGeneration)return
+    if(!data?.nodes?.length||!data.ways?.some(w=>w.segments.length)){
+     mapNotice('Brak dróg w tym obszarze. Wybierz inny obszar.')
+     return
+    }
     renderArea(data);setReady(true)
     start=initialStart;finish=initialFinish
-    setPhase(start?'finish':'start');refresh()
+    setPhase(start?'finish':'start');refresh();mapNotice()
    }catch(error){
-    if(generation===areaGeneration)status('Nie można wczytać mapy. Wybierz inny obszar lub ponów wybór.')
+    if(generation!==areaGeneration)return
+    graph=pts=null;setReady(false)
+    mapNotice('Nie udało się wczytać mapy. Spróbuj ponownie lub zmień obszar.',true)
    }
  }
- $('rr-area').onchange=()=>loadArea($('rr-area').value)
+ areaSelect.onchange=()=>loadArea(areaSelect.value)
  let start=null,finish=null,phase='start',planned=null,scanGeneration=0,scannedStart=null
  function setPhase(value){phase=value;$('rr-set-start').setAttribute('aria-pressed',String(value==='start'));$('rr-set-finish').setAttribute('aria-pressed',String(value==='finish'))}
  function status(text){$('rr-custom-status').textContent=text}
@@ -164,15 +182,17 @@
  }
  $('rr-custom-tab').onclick=()=>{
   mode(true)
-  if(!graph)loadArea($('rr-area').value)
+  if(!graph)loadArea(areaSelect.value)
+  else refresh()
  }
  $('rr-preset-tab').onclick=()=>mode(false)
  open.addEventListener('click',()=>{
   if(RoadRacerBoot.menuOnly){mode(false);return}
   mode(true)
-  loadArea(route.custom&&route.city==='Węgorzewo'?'wegorzewo':'goldap',route.custom?route.start:null,route.custom?route.finish:null)
-  $('rr-area').focus()
+  if(route.custom)loadArea(route.city==='Węgorzewo'?'wegorzewo':'goldap',route.start,route.finish)
+  else loadArea(areaSelect.value)
+  areaSelect.focus({preventScroll:true})
  })
- dialog.addEventListener('close',()=>{scanGeneration++;scannedStart=null;areaGeneration++})
+ dialog.addEventListener('close',()=>{if(dialog.open)return;scanGeneration++;scannedStart=null;areaGeneration++})
  mode(!RoadRacerBoot.menuOnly);setReady(false)
 })()

@@ -89,6 +89,7 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         page.locator("#route-map-open").click()
         page.locator("#rr-custom-tab").click()
         page.locator("#rr-custom-panel").wait_for(state="visible")
+        page.wait_for_function("document.querySelector('#rr-area').value==='wegorzewo' && !document.querySelector('#rr-custom-start').disabled && document.querySelectorAll('#rr-custom-roads path').length>0")
         page.select_option("#rr-area","goldap")
         page.wait_for_function("!document.querySelector('#rr-custom-start').disabled")
         page.locator("#rr-custom-start").select_option("1682532551")
