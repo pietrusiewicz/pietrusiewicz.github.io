@@ -418,7 +418,7 @@ try{
   if(Object.hasOwn(modes,saved))controls=saved
 }catch{}
 setControls(controls)
-const drivingMouse=()=>mouseMode&&state==='drive'
+const drivingMouse=()=>mouseMode&&state==='drive'&&!driveMapOpen
 canvas.addEventListener('pointermove',e=>{
   if(!drivingMouse()||e.pointerType!=='mouse')return
   // Anchor on the first sample, even when the start button was near an edge.
@@ -446,7 +446,54 @@ function steering(dt){
   if(keys.has('KeyD')||keys.has('KeyA'))return Number(keys.has('KeyD'))-Number(keys.has('KeyA'))
   return Math.sign(wheel)*Math.max(0,(Math.abs(wheel)-.08)/.92)
 }
+// Local, north-up World preview. No map tiles, provider requests or extra runtime assets.
+let driveMapOpen=false,driveMap=null;
+const driveMapButton=$('#rr-drive-map-open');
+if(roam&&freeGraph.onlineArea){driveMapButton.hidden=false;driveMapButton.onclick=()=>openDriveMap()}
+function createDriveMap(){
+ const d=document.createElement('dialog');d.id='rr-drive-map';d.setAttribute('aria-labelledby','rr-drive-map-title');
+ d.innerHTML=`<header><div><h2 id="rr-drive-map-title">Mapa świata</h2><small>Podgląd wczytanych dróg • jazda wstrzymana</small></div><button id="rr-drive-map-close" type="button" aria-label="Zamknij mapę (M lub Escape)">Zamknij ×</button></header>
+ <svg id="rr-drive-map-svg" role="img" tabindex="0" aria-label="Mapa przejezdnych dróg, północ u góry; przeciągnij, użyj strzałek lub przybliż"><path id="rr-drive-map-buildings" fill="#536a70" fill-opacity=".54"/><path id="rr-drive-map-roads" fill="none" stroke="#fff4d8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/><path id="rr-drive-map-line" fill="none" stroke="#79e5ff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path id="rr-drive-map-ends" fill="#ff905f"/><g id="rr-drive-map-goal" visibility="hidden"><circle r="8" fill="#79e5ff" stroke="#102229" stroke-width="2"/><circle r="2" fill="#102229"/></g><g id="rr-drive-map-player"><circle r="13" fill="#102229" stroke="#d2ff48" stroke-width="2"/><path d="M0 -10 L7 7 0 3 -7 7Z" fill="#d2ff48"/></g></svg>
+ <div><div class="map-tools"><button id="rr-drive-map-minus" aria-label="Oddal mapę" type="button">−</button><button id="rr-drive-map-plus" aria-label="Przybliż mapę" type="button">+</button><button id="rr-drive-map-center" type="button">Wyśrodkuj auto</button><button id="rr-drive-map-all" type="button">Cały obszar</button><small id="rr-drive-map-scale"></small></div><div class="map-info"><span id="rr-drive-map-status"></span><span id="rr-drive-map-gps"></span></div><div class="map-legend">N ↑ • <b>Drogi</b> • obrysy budynków • <i>granice sieci</i> • <em>GPS</em> • brak dróg poza wczytanym obszarem</div></div>`;
+ document.body.append(d);
+ const by=id=>d.querySelector('#rr-drive-map-'+id),svg=by('svg'),roads=by('roads'),ends=by('ends'),line=by('line'),goal=by('goal'),player=by('player'),points=new Map();
+ let centerX=0,centerZ=0,mpp=1,box=null,netSeen=null,stamp=-Infinity,terminals=[];
+ const clampNum=(n,a,b)=>Math.max(a,Math.min(b,n)),width=()=>Math.max(1,svg.clientWidth),height=()=>Math.max(1,svg.clientHeight);
+ function fit(){if(!box)return;centerX=(box.minX+box.maxX)/2;centerZ=(box.minZ+box.maxZ)/2;mpp=clampNum(Math.max((box.maxX-box.minX+80)/width(),(box.maxZ-box.minZ+80)/height()),.2,12);paint()}
+ function paint(){if(!box)return;const w=width()*mpp,h=height()*mpp;
+  centerX=clampNum(centerX,box.minX-w*.35,box.maxX+w*.35);centerZ=clampNum(centerZ,box.minZ-h*.35,box.maxZ+h*.35);
+  svg.setAttribute('viewBox',[centerX-w/2,centerZ-h/2,w,h].join(' '));const r=mpp*4;
+  ends.setAttribute('d',terminals.map(n=>`M${n.x} ${n.z-r}l${r} ${r} ${-r} ${r} ${-r} ${-r}Z`).join(''));
+  const p=roam.pose;player.setAttribute('transform',`translate(${p.x} ${p.z}) rotate(${-p.yaw*180/Math.PI}) scale(${mpp})`);
+  const pin=$('#free-gps-goal'),path=$('#free-gps-path');line.setAttribute('d',path?.getAttribute('d')||'');line.setAttribute('transform',`scale(${1/mapScale})`);
+  if(pin&&pin.getAttribute('display')!=='none'&&pin.hasAttribute('cx')&&pin.hasAttribute('cy')){goal.setAttribute('visibility','visible');goal.setAttribute('transform',`translate(${Number(pin.getAttribute('cx'))/mapScale} ${Number(pin.getAttribute('cy'))/mapScale}) scale(${mpp})`)}else goal.setAttribute('visibility','hidden');
+  by('scale').textContent=Math.round(mpp*100)+' m / 100 px';by('minus').disabled=mpp>=12;by('plus').disabled=mpp<=.2;
+ }
+ function refresh(force=false,resetView=false){if(!d.open)return;const now=performance.now();if(!force&&now-stamp<220)return;stamp=now;const net=roam.net;
+  if(net!==netSeen){netSeen=net;const ns=[...net.nodes];box={minX:Math.min(...ns.map(n=>n.x)),maxX:Math.max(...ns.map(n=>n.x)),minZ:Math.min(...ns.map(n=>n.z)),maxZ:Math.max(...ns.map(n=>n.z))};terminals=ns.filter(n=>n.edges.length===1);roads.setAttribute('d',[...net.roads].map(({u,v})=>`M${u.x} ${u.z}L${v.x} ${v.z}`).join(''));const sx=111195*Math.cos(lat*Math.PI/180);by('buildings').setAttribute('d',(mapOSM.blocks||[]).map(([,coords])=>{let path='';for(let i=0;i<coords.length;i+=2)path+=(i?'L':'M')+((coords[i]/1e7-lon)*sx).toFixed(2)+' '+((lat-coords[i+1]/1e7)*111195).toFixed(2);return path+'Z'}).join(''))}
+  if(resetView)fit();else paint();const status=$('#rr-stream-status')?.textContent||'Wczytane drogi. Granice sieci oznaczono na pomarańczowo.';by('status').textContent=(navigator.onLine===false?'Offline · ':'')+status;by('gps').textContent=$('#free-gps-status')?.textContent||'GPS: bez celu';
+ }
+ function zoom(factor,x=width()/2,y=height()/2){const next=clampNum(mpp*factor,.2,12);centerX+=(x-width()/2)*(mpp-next);centerZ+=(y-height()/2)*(mpp-next);mpp=next;paint()}
+ function pan(dx,dy){centerX-=dx*mpp;centerZ-=dy*mpp;paint()}
+ // A touch drag may suppress the browser's subsequent compatibility click.
+ // Handle a genuine button tap on pointer-up; keyboard and mouse keep click.
+ function action(id,fn){const b=by(id);let touched=-Infinity,down=null;b.onpointerdown=e=>{if(e.pointerType==='touch'){down=[e.pointerId,e.clientX,e.clientY];b.setPointerCapture(e.pointerId)}};b.onpointercancel=()=>{down=null};b.onpointerup=e=>{if(e.pointerType!=='touch'||!down||down[0]!==e.pointerId)return;const close=Math.hypot(e.clientX-down[1],e.clientY-down[2])<12;down=null;if(b.hasPointerCapture(e.pointerId))b.releasePointerCapture(e.pointerId);if(close){touched=performance.now();e.preventDefault();fn()}};b.onclick=e=>{if((e.pointerType==='touch'||e.detail!==0)&&performance.now()-touched<600)return;fn()}}
+ action('plus',()=>zoom(.72));action('minus',()=>zoom(1/.72));action('center',()=>{centerX=roam.pose.x;centerZ=roam.pose.z;paint()});action('all',fit);
+ action('close',()=>closeDriveMap());d.oncancel=e=>{e.preventDefault();closeDriveMap()};d.onclose=()=>{if(driveMapOpen&&!d.open)closeDriveMap()};
+ svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoom(Math.exp(clampNum(e.deltaY,-180,180)*.003),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+ svg.onpointerdown=e=>{if(points.size>=2)return;svg.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY]);e.preventDefault()};
+ svg.onpointermove=e=>{if(!points.has(e.pointerId))return;const old=[...points.values()];points.set(e.pointerId,[e.clientX,e.clientY]);const next=[...points.values()];
+  if(next.length===1)pan(next[0][0]-old[0][0],next[0][1]-old[0][1]);else{const a=Math.hypot(old[0][0]-old[1][0],old[0][1]-old[1][1]),b=Math.hypot(next[0][0]-next[1][0],next[0][1]-next[1][1]),cx=(old[0][0]+old[1][0])/2,cy=(old[0][1]+old[1][1])/2,r=svg.getBoundingClientRect();if(a>5&&b>5)zoom(a/b,cx-r.left,cy-r.top);pan((next[0][0]+next[1][0])/2-cx,(next[0][1]+next[1][1])/2-cy)}
+ };
+ svg.onpointerup=svg.onpointercancel=e=>{points.delete(e.pointerId);if(svg.hasPointerCapture(e.pointerId))svg.releasePointerCapture(e.pointerId)};svg.onlostpointercapture=e=>points.delete(e.pointerId);
+ svg.onkeydown=e=>{const delta=42;switch(e.key){case '+':case '=':zoom(.72);break;case '-':zoom(1/.72);break;case 'ArrowLeft':pan(delta,0);break;case 'ArrowRight':pan(-delta,0);break;case 'ArrowUp':pan(0,delta);break;case 'ArrowDown':pan(0,-delta);break;case 'Home':fit();break;default:return}e.preventDefault();e.stopPropagation()};
+ return {show(){d.showModal();points.clear();refresh(true,true)},hide(){points.clear();if(d.open)d.close()},refresh};
+}
+function openDriveMap(){if(driveMapOpen||state!=='drive'||!roam||!freeGraph.onlineArea)return;driveMapOpen=true;keys.clear();releaseMouse();engine.setActive(false);try{(driveMap??=createDriveMap()).show()}catch(e){closeDriveMap();console.error('Mapa:',e)}}
+function closeDriveMap(restore=true){if(!driveMapOpen)return;driveMapOpen=false;driveMap?.hide();keys.clear();releaseMouse();last=performance.now();if(restore&&state==='drive'){engine.setActive(true);driveMapButton.focus({preventScroll:true})}}
+
 function menu(mode){
+  if(mode!=='drive')closeDriveMap(false)
   state=mode;keys.clear();releaseMouse()
   engine.setActive(mode==='drive')
   $('#minimap').hidden=mode!=='drive'
@@ -516,6 +563,8 @@ $('#pause').onclick=()=>menu('pause')
 const codes={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD'}
 addEventListener('keydown',e=>{
   if(e.repeat)return
+  if(driveMapOpen){if(e.code==='Escape'||e.code==='KeyM'){e.preventDefault();closeDriveMap()}return}
+  if(e.code==='KeyM'&&state==='drive'&&roam&&freeGraph.onlineArea){e.preventDefault();openDriveMap();return}
   if(state==='drive'&&roam&&e.code==='KeyU'){roam.turnBack();return}
   if(state==='drive'&&roam&&e.code==='Space')e.preventDefault()
   if(e.code==='Escape'){
@@ -528,7 +577,7 @@ addEventListener('keyup',e=>keys.delete(codes[e.code]||e.code))
 addEventListener('blur',()=>{if(state==='drive')menu('pause')})
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='drive')menu('pause')})
 for(const el of document.querySelectorAll('[data-key]')){
-  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);keys.add(el.dataset.key)}
+  el.onpointerdown=e=>{if(driveMapOpen)return;el.setPointerCapture(e.pointerId);keys.add(el.dataset.key)}
   el.onpointerup=el.onlostpointercapture=el.onpointercancel=()=>keys.delete(el.dataset.key)
 }
 // Arcade lane-relative dynamics: the road frame carries the car through bends.
@@ -673,6 +722,7 @@ function draw(){
 let last=performance.now(), previous=''
 function tick(now){
   let dt=Math.min(.12,(now-last)/1000);last=now
+  if(driveMapOpen){driveMap?.refresh();requestAnimationFrame(tick);return}
   while(dt>0&&state==='drive'){step(Math.min(dt,1/100));dt-=.01}
   if(state==='drive'||previous!==state)draw()
   if(state==='drive')engine.update(rpm,gear,load,brake,blip,v)
