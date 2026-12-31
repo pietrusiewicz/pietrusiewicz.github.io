@@ -5,7 +5,7 @@ script(name){
 if(scripts.has(name))return scripts.get(name)
 const promise=new Promise((resolve,reject)=>{
 const el=document.createElement('script')
-const k=name.slice(0,-3);el.src=name+'?v='+(/(terrain-grid|relief)$/.test(k)?'terrain1':k==='cat-drive'?'cat-estate1':k==='game'?'offline-hatch8':/^(online-signs|global-areas|free-drive|custom-route-picker|global-route-picker|global-routes|free-city|route|stream-controller|stream-rolling-controller|stream-window|online-terrain)$/.test(k)?'off2':/^(menu-shell|world)$/.test(k)?'continuous-menu2':/(osm-scene-kit|houses)$/.test(k)?'windows1':'mazury1');el.async=false
+const k=name.slice(0,-3);el.src=name+'?v='+(/(terrain-grid|relief)$/.test(k)?'terrain1':k==='cat-drive'?'cat-estate1':k==='game'?'off-hatch8':/^(offline-region-manager|online-signs|global-areas|free-drive|custom-route-picker|global-route-picker|global-routes|free-city|route|stream-controller|stream-rolling-controller|stream-window|online-terrain)$/.test(k)?'off3':/^(menu-shell|world)$/.test(k)?'cm3':/(osm-scene-kit|houses)$/.test(k)?'windows1':'mazury1');el.async=false
 el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
 document.head.append(el)
 }).catch(error=>{scripts.delete(name);throw error})
