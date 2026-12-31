@@ -45,7 +45,7 @@ function buildFreeCity(net){
   const roads=[...net.roads],ends=[...net.nodes].filter(n=>n.edges.length===1)
   const grassTile=freeSurface('grass')
   grassTile.repeat.set(400,400);grassTile.needsUpdate=true
-  const roadTile=freeSurface('road'),walkTile=freeSurface('walk'),roofTile=freeSurface('roof')
+  const roadTile=freeSurface('road'),walkTile=freeSurface('walk'),roofTile=buildingRoofTexture()
   const base=mesh(new T.PlaneGeometry(3600,3600),{map:grassTile})
   base.rotation.x=-Math.PI/2;base.position.y=-.065
   // Every surface previously submitted the entire town in every frame.
@@ -165,21 +165,40 @@ function buildFreeCity(net){
     }
     if(blocked)continue
     lots.push(b)
-    const floors=Math.abs(T.ShapeUtils.area(ring))>250?3:1+id%2,h=floors*3.18
+    // No height/type metadata exists in these city extracts. This is a
+    // plausible architectural silhouette; OSM footprint coordinates stay exact.
+    const area=Math.abs(T.ShapeUtils.area(ring)),utility=area<36
+    const floors=utility?1:area>250?3:1+id%2,h=utility?2.65:floors*3.18
     const rgb=new T.Color([0xe5ddd0,0xd1bb94,0xeeeece,0xcaccc2,0xd5c4b8,0xb7c4c0,0xd9c38b][id%7])
     const roofColor=new T.Color([0x9e503d,0x755446,0x8c4230,0x595c5e,0x875b49,0x646565][id%6])
-    const roofVertex=(p,y)=>{roofs.push(p.x,y,p.y);roofUV.push(p.x/6,p.y/6);roofColors.push(roofColor.r,roofColor.g,roofColor.b)}
-    for(let i=0;i<ring.length;i++){
-      const a=ring[i],q=ring[(i+1)%ring.length],w=Math.max(1,Math.round(a.distanceTo(q)/3.6))
-      for(const [v,y,u] of [[a,0,0],[q,0,w],[q,h,w],[q,h,w],[a,h,0],[a,0,0]]){
-        walls.push(v.x,y-.1,v.y);colors.push(rgb.r,rgb.g,rgb.b);uv.push(u,y/h*floors)
-      }
+    const roofVertex=(p,y)=>{roofs.push(p.x,y,p.y);roofUV.push(p.x/4,p.y/4);roofColors.push(roofColor.r,roofColor.g,roofColor.b)}
+    const edges=ring.map((a,i)=>({a,q:ring[(i+1)%ring.length],length:a.distanceTo(ring[(i+1)%ring.length])}))
+    const entrance=edges.reduce((best,e)=>e.length>best.length?e:best,edges[0])
+    for(const edge of edges){
+      const {a,q,length}=edge
+      if(length<.1)continue
+      const mode=utility?2:edge===entrance?1:0
+      facadePanels(a,q,length,floors,mode,(p,b,tex)=>{
+        for(const [v,y,j] of [[p,0,0],[b,0,1],[b,h,2],[b,h,2],[p,h,3],[p,0,0]]){
+          walls.push(v.x,y-.1,v.y);colors.push(rgb.r,rgb.g,rgb.b);uv.push(...tex[j])
+        }
+      })
     }
-    if(floors<3)gableRoof(ring,h-.1,1.95,(a,b,c,wall)=>{
-      for(const [p,y] of [a,b,c]){
-        if(wall){trim.push(p.x,y,p.y);trimColors.push(rgb.r,rgb.g,rgb.b)}else roofVertex(p,y)
-      }
-    })
+    const width=Math.min(b.max.x-b.min.x,b.max.y-b.min.y)
+    const rise=Math.min(utility?.85:2.55,Math.max(.7,width*.23))
+    if(floors<3&&(!utility||id%3!==0)){
+      const faces=[]
+      buildingRoof(ring,h-.1,rise,id%3===0?'hipped':'gabled',(a,b,c,wall)=>{
+        if(!wall)faces.push([a,b,c])
+        for(const [p,y] of [a,b,c]){
+          if(wall){trim.push(p.x,y,p.y);trimColors.push(rgb.r,rgb.g,rgb.b)}else roofVertex(p,y)
+        }
+      })
+      if(!utility&&id%3===0)roofChimney(ring,faces,h-.1+rise,(a,b,c,col)=>{
+        const color=new T.Color(col)
+        for(const [p,y] of [a,b,c]){trim.push(p.x,y,p.y);trimColors.push(color.r,color.g,color.b)}
+      })
+    }
     else for(const tri of T.ShapeUtils.triangulateShape(ring,[]))for(const i of tri)roofVertex(ring[i],h-.1)
   }
   for(const [arr,wall] of [[walls,true],[roofs,false],[trim,false]]){
@@ -193,7 +212,7 @@ function buildFreeCity(net){
       if(arr===roofs)g.setAttribute('uv',new T.Float32BufferAttribute(roofUV,2))
     }
     g.computeVertexNormals();localSurface(g)
-    mesh(g,{side:T.DoubleSide,vertexColors:true,map:wall?windowTexture():arr===roofs?roofTile:null,color:0xffffff})
+    mesh(g,{side:T.DoubleSide,vertexColors:true,map:wall?facadeTexture():arr===roofs?roofTile:null,color:0xffffff})
   }
   // Reserve the entire junction and pavement width around every graph edge.
   const available=(x,z,r)=>clear(x,z,6.6+r)&&!lots.some(b=>x>b.min.x-r&&x<b.max.x+r&&z>b.min.y-r&&z<b.max.y+r)

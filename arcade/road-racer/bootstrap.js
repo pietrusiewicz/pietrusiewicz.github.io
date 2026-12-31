@@ -8,7 +8,7 @@
    if(scripts.has(name))return scripts.get(name)
    const promise=new Promise((resolve,reject)=>{
     const el=document.createElement('script')
-    el.src=name+(["custom-route-picker.js","custom-routes.js","dk63-graph.js","free-drive.js","game.js","map-viewport.js","regional-overview.js","relief.js","route.js","signs.js","world.js"].includes(name)?"?v=intercity1":["free-city.js","gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":name==="menu-shell.js"?"?v=visual1":"?v=lazy1");el.async=false
+    el.src=["free-city.js","houses.js","world.js"].includes(name)?name+"?v=buildings1":name+(["custom-route-picker.js","custom-routes.js","dk63-graph.js","free-drive.js","game.js","map-viewport.js","regional-overview.js","relief.js","route.js","signs.js","world.js"].includes(name)?"?v=intercity1":["free-city.js","gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":name==="menu-shell.js"?"?v=visual1":"?v=lazy1");el.async=false
     el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
     document.head.append(el)
    }).catch(error=>{scripts.delete(name);throw error})
