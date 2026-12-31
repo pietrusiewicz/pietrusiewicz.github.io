@@ -69,7 +69,7 @@
    previous=tangent;lastS=d
   }
   const ways=result.ways.map(id=>graph.ways.find(w=>w.id===id)).map(w=>[w.id,w.version,w.timestamp,w.segments.length+1])
-  return {...result,length,route:{id:'custom',city:graph.city,name:'Własna trasa',custom:true,start,finish,source:graph.source,attribution:graph.attribution,ways,points:result.points,recordKey:(graph.city==='Węgorzewo'?'rr-weg-custom-v':'rr-custom-v')+graph.version+'-'+start+'-'+finish}}
+  return {...result,length,route:{id:'custom',city:graph.city,name:'Własna trasa',custom:true,start,finish,source:graph.source,attribution:graph.attribution,ways,points:result.points,recordKey:(graph.city==='Giżycko'?'rr-giz-custom-v':graph.city==='Węgorzewo'?'rr-weg-custom-v':'rr-custom-v')+graph.version+'-'+start+'-'+finish}}
  }
  function fromQuery(graph,params,T){
   if(params.get('route')!=='custom')return null

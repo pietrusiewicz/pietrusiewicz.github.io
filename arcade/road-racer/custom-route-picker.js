@@ -10,7 +10,8 @@
  const panel=document.createElement('div');panel.id='rr-custom-panel'
  panel.innerHTML=`
  <div class="rr-custom-map-wrap">
-   <div class="rr-custom-caption"><span>WYCINEK OSM</span><div class="rr-zoom"><button id="rr-zoom-out" type="button" aria-label="Oddal">−</button><button id="rr-zoom-reset" type="button" aria-label="Przywróć cały obszar">100%</button><button id="rr-zoom-in" type="button" aria-label="Przybliż">+</button></div><span>N ↑</span></div>
+   <div class="rr-custom-caption"><button id="rr-region-open" type="button">← Cały region</button><div class="rr-zoom"><button id="rr-zoom-out" type="button" aria-label="Oddal">−</button><button id="rr-zoom-reset" type="button" aria-label="Przywróć cały obszar">100%</button><button id="rr-zoom-in" type="button" aria-label="Przybliż">+</button></div><span>N ↑</span></div>
+   <div id="rr-custom-region" hidden><div class="rr-map-caption"><span>WYBIERZ OBSZAR</span><div class="rr-regional-zoom rr-zoom"><button data-zoom="out" type="button">−</button><button data-zoom="reset" type="button">100%</button><button data-zoom="in" type="button">+</button></div><span>N ↑</span></div><div class="rr-regional-map"><svg viewBox="0 0 360 260"></svg></div><p class="rr-map-data-note">Zielone pola to dostępne własne trasy. Pozostałe drogi są podglądem, a Olecko ma tylko gotową trasę.</p></div>
    <div class="rr-map-surface">
    <svg id="rr-custom-map" tabindex="0" aria-describedby="rr-pan-help" viewBox="0 0 360 420" role="img" aria-labelledby="rr-custom-map-title">
      <title id="rr-custom-map-title">Rzeczywista sieć dróg OSM. Kliknij punkt startu i mety, albo wybierz z list.</title>
@@ -23,7 +24,7 @@
    <p id="rr-pan-help">Powiększ kółkiem, gestem lub +/−. Przeciągnij mapę lub użyj strzałek. 0 przywraca widok. Kliknij start, potem zieloną metę.</p><p id="rr-custom-available" aria-live="polite"></p>
  </div>
  <div class="rr-custom-controls">
-   <label for="rr-area">Obszar pilotażowy</label><select id="rr-area"><option value="goldap">Gołdap · 1,3 × 1,8 km</option><option value="wegorzewo" selected>Węgorzewo · 1,4 × 1,8 km</option></select>
+   <label for="rr-area">Obszar dostępny do jazdy</label><select id="rr-area"><option value="gizycko">Giżycko · 1,4 × 1,8 km</option><option value="goldap">Gołdap · 1,3 × 1,8 km</option><option value="wegorzewo" selected>Węgorzewo · 1,4 × 1,8 km</option></select>
    <div class="rr-custom-phases"><button id="rr-set-start" type="button" aria-pressed="true">● Start</button><button id="rr-set-finish" type="button" aria-pressed="false">■ Meta</button></div>
    <label for="rr-custom-start">Start</label><select id="rr-custom-start"><option value="">Wybierz na mapie lub z listy</option></select>
    <label for="rr-custom-finish">Meta</label><select id="rr-custom-finish"><option value="">Wybierz na mapie lub z listy</option></select>
@@ -71,6 +72,18 @@
  }
  let areaGeneration=0
  const areaSelect=$('rr-area'),notice=$('rr-map-notice'),retry=$('rr-map-retry')
+ const regionPanel=$('rr-custom-region'),surface=panel.querySelector('.rr-map-surface')
+ const region=deferredRegionalOverview(regionPanel.querySelector('.rr-regional-map'),routes,item=>{
+  if(!item||!['gizycko','goldap','wegorzewo'].includes(item.id)){status('Brak dostępnej sieci własnych tras w tym miejscu. Wybierz zielony obszar.');return}
+  loadArea(item.id)
+ },true)
+ function localView(){regionPanel.hidden=true;surface.hidden=false;$('rr-region-open').textContent='← Cały region'}
+ $('rr-region-open').onclick=()=>{
+  if(!regionPanel.hidden){localView();return}
+  regionPanel.hidden=false;surface.hidden=true;region.loadData();region.select(areaSelect.value)
+  $('rr-region-open').textContent='← Wróć do wycinka'
+ }
+
  function mapNotice(message='',canRetry=false){
   notice.hidden=!message
   notice.querySelector('span').textContent=message
@@ -84,7 +97,7 @@
  }
  async function loadArea(area,initialStart=null,initialFinish=null){
    const generation=++areaGeneration
-   areaSelect.value=area
+   localView();areaSelect.value=area;region.select(area)
    retry.onclick=()=>loadArea(area,initialStart,initialFinish)
    graph=null;pts=null;nodes=null
    start=finish=scannedStart=null;scanGeneration++;planned=null
@@ -189,7 +202,7 @@
  open.addEventListener('click',()=>{
   if(RoadRacerBoot.menuOnly){mode(false);return}
   mode(true)
-  if(route.custom)loadArea(route.city==='Węgorzewo'?'wegorzewo':'goldap',route.start,route.finish)
+  if(route.custom)loadArea(route.city==='Giżycko'?'gizycko':route.city==='Węgorzewo'?'wegorzewo':'goldap',route.start,route.finish)
   else loadArea(areaSelect.value)
   areaSelect.focus({preventScroll:true})
  })
