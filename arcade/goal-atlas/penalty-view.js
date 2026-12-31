@@ -447,7 +447,7 @@ function penaltyView(canvas) {
     ring("#fffdf0",x,y,r,12);
     ring("#14243a",x,y,r*.4,5);
     for(let i=0;i<5;i++){
-      const angle=i*2*Math.PI/5+flight*14+(layout.kind==="open"?ballOrigin.x*5+ballOrigin.z*5:0);
+      const angle=i*2*Math.PI/5+(shot?M.ballSpin(shot,flight,ball):0)+(layout.kind==="open"?ballOrigin.x*5+ballOrigin.z*5:0);
       ring("#14243a",x+r*.78*Math.cos(angle),y+r*.78*Math.sin(angle),r*.21,5);
     }
   }
