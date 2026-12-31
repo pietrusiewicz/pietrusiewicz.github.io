@@ -59,3 +59,10 @@ aside{bottom:26px}
   #quick-controls nav{margin-bottom:9px}
   .note{font-size:11px;margin:9px 0}
 }
+
+#rr-loading{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:#16221def;color:#f4ecda;padding:24px;text-align:center}
+#rr-loading>div{max-width:560px;background:#24342b;border:1px solid #435749;padding:28px;border-radius:8px}
+#rr-loading-title{margin:8px 0;font-size:30px}
+#rr-loading p{color:#aab8a7}
+.rr-menu-preview{background:linear-gradient(145deg,#345447,#182a21);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:24px}
+.rr-menu-preview strong{font-size:clamp(20px,4vw,36px)}.rr-menu-preview span{color:var(--muted);font-size:13px}

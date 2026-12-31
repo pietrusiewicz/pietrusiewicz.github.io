@@ -783,6 +783,6 @@ const routes = [
 const routeParams = new URLSearchParams(location.search);
 routes.push(northRoute)
 const selectedRoute = routeParams.get("route");
-const route = (selectedRoute === "custom" && typeof CustomRoutes !== "undefined" ? CustomRoutes.fromQuery(routeParams.get("area")==="wegorzewo"?WEG_GRAPH:RR_OSM_GRAPH, routeParams, THREE) : null) || routes.find(item => item.id === selectedRoute) || routes[0];
+const route = (selectedRoute === "custom" && !routeParams.get("free") && typeof CustomRoutes !== "undefined" ? CustomRoutes.fromQuery(routeParams.get("area")==="wegorzewo"?WEG_GRAPH:RR_OSM_GRAPH, routeParams, THREE) : null) || routes.find(item => item.id === selectedRoute) || routes[0];
 const freeArea=routeParams.get('free')
 const freeGraph=freeArea==='wegorzewo'?WEG_GRAPH:freeArea==='goldap'?RR_OSM_GRAPH:null

@@ -2,7 +2,7 @@
 (function(){
  'use strict'
  const dialog=document.getElementById('route-map-picker')
- if(!dialog||typeof CustomRoutes==='undefined'||typeof RR_OSM_GRAPH==='undefined')return
+ if(!dialog)return
  const preset=dialog.querySelector('.rr-map-grid'),head=dialog.querySelector('.rr-map-heading'),open=document.getElementById('route-map-open')
  const tabs=document.createElement('div')
  tabs.className='rr-map-tabs';tabs.innerHTML='<button id="rr-custom-tab" type="button" aria-pressed="true">Własna trasa</button><button id="rr-preset-tab" type="button" aria-pressed="false">Gotowe trasy</button>'
@@ -20,7 +20,7 @@
    <p id="rr-pan-help">Powiększ kółkiem, gestem lub +/−. Przeciągnij mapę lub użyj strzałek. 0 przywraca widok. Kliknij start, potem zieloną metę.</p><p id="rr-custom-available" aria-live="polite"></p>
  </div>
  <div class="rr-custom-controls">
-   <label for="rr-area">Obszar pilotażowy</label><select id="rr-area"><option value="goldap">Gołdap · 1,3 × 1,8 km</option><option value="wegorzewo">Węgorzewo · 1,4 × 1,8 km</option></select>
+   <label for="rr-area">Obszar pilotażowy</label><select id="rr-area"><option value="">Wybierz obszar…</option><option value="goldap">Gołdap · 1,3 × 1,8 km</option><option value="wegorzewo">Węgorzewo · 1,4 × 1,8 km</option></select>
    <div class="rr-custom-phases"><button id="rr-set-start" type="button" aria-pressed="true">● Start</button><button id="rr-set-finish" type="button" aria-pressed="false">■ Meta</button></div>
    <label for="rr-custom-start">Start</label><select id="rr-custom-start"><option value="">Wybierz na mapie lub z listy</option></select>
    <label for="rr-custom-finish">Meta</label><select id="rr-custom-finish"><option value="">Wybierz na mapie lub z listy</option></select>
@@ -40,9 +40,8 @@
   for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v)
   if(text)n.textContent=text;return n
  }
- function loadArea(area){
- $('rr-area').value=area
- graph=area==='wegorzewo'?WEG_GRAPH:RR_OSM_GRAPH
+ function renderArea(data){
+ graph=data
  roadGroup.replaceChildren();nodeGroup.replaceChildren();$('rr-custom-scale').replaceChildren()
  startSelect.length=finishSelect.length=1
  let names
@@ -67,12 +66,34 @@
   startSelect.append(option);finishSelect.append(option.cloneNode(true))
  }
  }
- $('rr-area').onchange=()=>{
-   loadArea($('rr-area').value)
-   start=finish=scannedStart=null;scanGeneration++
-   $('rr-custom-available').textContent=''
-   setPhase('start');refresh()
+ let areaGeneration=0
+ function setReady(ready){
+  for(const id of ['rr-set-start','rr-set-finish','rr-custom-start','rr-custom-finish','rr-custom-clear','rr-zoom-in','rr-zoom-out','rr-zoom-reset'])$(id).disabled=!ready
+  if(!ready)$('rr-custom-drive').disabled=true
  }
+ async function loadArea(area,initialStart=null,initialFinish=null){
+   const generation=++areaGeneration
+   $('rr-area').value=area
+   graph=null;pts=null;nodes=null
+   start=finish=scannedStart=null;scanGeneration++;planned=null
+   roadGroup.replaceChildren();nodeGroup.replaceChildren();markerGroup.replaceChildren();$('rr-custom-scale').replaceChildren()
+   startSelect.length=finishSelect.length=1
+   $('rr-custom-line').setAttribute('d','');$('rr-custom-available').textContent=''
+   setPhase('start');setReady(false)
+   if(!area){status('Wybierz obszar, aby wczytać lokalną sieć dróg.');return}
+   status('Wczytywanie sieci dróg…')
+   try{
+    await RoadRacerBoot.planner()
+    const data=await RoadRacerBoot.graph(area)
+    if(generation!==areaGeneration)return
+    renderArea(data);setReady(true)
+    start=initialStart;finish=initialFinish
+    setPhase(start?'finish':'start');refresh()
+   }catch(error){
+    if(generation===areaGeneration)status('Nie można wczytać mapy. Wybierz inny obszar lub ponów wybór.')
+   }
+ }
+ $('rr-area').onchange=()=>loadArea($('rr-area').value)
  let start=null,finish=null,phase='start',planned=null,scanGeneration=0,scannedStart=null
  function setPhase(value){phase=value;$('rr-set-start').setAttribute('aria-pressed',String(value==='start'));$('rr-set-finish').setAttribute('aria-pressed',String(value==='finish'))}
  function status(text){$('rr-custom-status').textContent=text}
@@ -102,6 +123,7 @@
   setTimeout(batch,0)
  }
  function refresh(){
+  if(!graph)return
   scanEnds()
   startSelect.value=start||'';finishSelect.value=finish||''
   markerGroup.replaceChildren();showPoint(start,'START','#b6d59f');showPoint(finish,'META','#d9bd87')
@@ -117,6 +139,7 @@
   $('rr-custom-drive').disabled=false
  }
  function choose(id,which=phase){
+  if(!graph)return
   if(which==='start'){start=id;finish=null;setPhase('finish')}else{finish=id}
   refresh()
  }
@@ -124,6 +147,7 @@
  startSelect.onchange=()=>{if(startSelect.value)choose(Number(startSelect.value),'start');else{start=finish=null;setPhase('start');refresh()}}
  finishSelect.onchange=()=>{if(finishSelect.value)choose(Number(finishSelect.value),'finish');else{finish=null;refresh()}}
  const resetView=mapViewport($('rr-custom-map'),c=>{
+  if(!pts)return
   let nearest=null,d=Infinity
   for(const [id,[x,y]] of pts){const ds=Math.hypot(c.x-x,c.y-y);if(ds<d){nearest=id;d=ds}}
   // Don't select an arbitrary distant point when clicking in blank space.
@@ -138,13 +162,17 @@
   panel.hidden=!custom;preset.hidden=custom
   $('rr-custom-tab').setAttribute('aria-pressed',String(custom));$('rr-preset-tab').setAttribute('aria-pressed',String(!custom))
  }
- $('rr-custom-tab').onclick=()=>mode(true);$('rr-preset-tab').onclick=()=>mode(false)
- open.addEventListener('click',()=>{
+ $('rr-custom-tab').onclick=()=>{
   mode(true)
-  loadArea(route.custom&&route.city==='Węgorzewo'?'wegorzewo':'goldap')
-  start=route.custom?route.start:null;finish=route.custom?route.finish:null
-  setPhase(start?'finish':'start');refresh();$('rr-set-start').focus()
+  if(!graph)loadArea($('rr-area').value)
+ }
+ $('rr-preset-tab').onclick=()=>mode(false)
+ open.addEventListener('click',()=>{
+  if(RoadRacerBoot.menuOnly){mode(false);return}
+  mode(true)
+  loadArea(route.custom&&route.city==='Węgorzewo'?'wegorzewo':'goldap',route.custom?route.start:null,route.custom?route.finish:null)
+  $('rr-area').focus()
  })
- dialog.addEventListener('close',()=>{scanGeneration++;scannedStart=null})
- mode(true)
+ dialog.addEventListener('close',()=>{scanGeneration++;scannedStart=null;areaGeneration++})
+ mode(!RoadRacerBoot.menuOnly);setReady(false)
 })()
