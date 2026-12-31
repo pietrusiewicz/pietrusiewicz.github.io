@@ -3,7 +3,7 @@ window.HolidayMap=(()=>{
  const map=window.HOLIDAY_OSM, [left,right,top,bottom]=map.bounds;
  const points=map.points.map(p=>({id:p.id,name:p.name,x:p.p[0],z:p.p[1],color:p.id==="return"?0xe38942:0xf9cf71}));
  const boundsFor=p=>[Math.min(...p.map(v=>v[0])),Math.max(...p.map(v=>v[0])),Math.min(...p.map(v=>v[1])),Math.max(...p.map(v=>v[1]))];
- const kit=OSMSceneKit.createThree(THREE,document);
+ const kit=OSMSceneKit.createThree(THREE,document),terrain=TerrainGrid.create(window.HOLIDAY_ELEVATION);
  const polygons=[...map.buildings,...map.water].map(o=>({...o,b:boundsFor(o.p)}));
  function inside(x,z,p){let hit=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;}
  function blocked(x,z,r=.38){if(x<left+r||x>right-r||z<top+r||z>bottom-r)return true;return polygons.some(o=>x>=o.b[0]-r&&x<=o.b[1]+r&&z>=o.b[2]-r&&z<=o.b[3]+r&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].some(([dx,dz])=>inside(x+dx,z+dz,o.p)));}
@@ -18,9 +18,9 @@ window.HolidayMap=(()=>{
    if(g!==geom)g.dispose();geom.dispose();
   }
   function shape(p){const s=new THREE.Shape();p.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z));s.closePath();return s;}
-  function area(p,color,y){const g=new THREE.ShapeGeometry(shape(p));g.rotateX(-Math.PI/2);g.translate(0,y,0);append(g,color);}
-  chunk.green.forEach(o=>area(o.p,0x829c73,.015));chunk.water.forEach(o=>area(o.p,0x4c899f,.018));
-  HolidayRoadStyle.render(scene,chunk.roads,junctions);
+  function area(p,color,y,flat=false){const vec=p.map(([x,z])=>new THREE.Vector2(x,z)),points=[];for(const ids of THREE.ShapeUtils.triangulateShape(vec,[])){const tri=ids.map(i=>p[i]);if(flat){for(const [x,z] of tri)points.push(x,y,z);}else terrain.drapeTriangle(...tri,(...vs)=>{for(const [x,h,z] of vs)points.push(x,h+y,z);});}if(points.length){const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.Float32BufferAttribute(points,3));g.computeVertexNormals();append(g,color);}}
+  chunk.green.forEach(o=>area(o.p,0x829c73,.015));chunk.water.forEach(o=>area(o.p,0x4c899f,.018,true));
+  HolidayRoadStyle.render(scene,chunk.roads,junctions,terrain);
   // Shared original architectural style. Retain every mapped footprint, source ID,
   // height and height provenance; roof and facade details are illustrative.
   const batches=new Map();
@@ -29,19 +29,26 @@ window.HolidayMap=(()=>{
    const batch=batches.get(category),col=new THREE.Color(color);
    for(const [p,y,u=0,v=0] of [a,b,c]){batch.pos.push(p.x,y,p.y);batch.uv.push(u,v);batch.colors.push(col.r,col.g,col.b);}
   }
-  for(const b of chunk.buildings)kit.emitBuilding({id:b.id,footprint:b.p,heightMeters:b.h,heightSource:b.heightSource,levels:b.levels,kind:b.kind,roof:b.roof},emitBuilding);
+  for(const b of chunk.buildings){
+   const outline=[];for(let i=0;i<b.p.length;i++){const a=b.p[i],q=b.p[(i+1)%b.p.length],count=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/4));for(let j=0;j<count;j++){const f=j/count,x=a[0]+(q[0]-a[0])*f,z=a[1]+(q[1]-a[1])*f;outline.push({p:new THREE.Vector2(x,z),h:terrain.sample(x,z)});}}
+   const observed=outline.map(v=>v.h).filter(Number.isFinite);if(!observed.length)continue;
+   const baseY=Math.max(...observed)+.035;
+   kit.emitBuilding({id:b.id,footprint:b.p,heightMeters:b.h,heightSource:b.heightSource,levels:b.levels,kind:b.kind,roof:b.roof,baseY},emitBuilding);
+   for(let i=0;i<outline.length;i++){const a=outline[i],q=outline[(i+1)%outline.length];if(!Number.isFinite(a.h)||!Number.isFinite(q.h))continue;emitBuilding([a.p,a.h-.065],[q.p,q.h-.065],[q.p,baseY],0x8c877d);emitBuilding([a.p,a.h-.065],[q.p,baseY],[a.p,baseY],0x8c877d);}
+  }
   for(const [category,batch] of batches){
    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(batch.pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(batch.colors,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(batch.uv,2));g.computeVertexNormals();g.computeBoundingSphere();
    const texture=category==='facade'?kit.facadeTexture():category==='roof'?kit.buildingRoofTexture():null;
    const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,map:texture,roughness:.92}));mesh.name='OSM Scene Kit '+category;scene.add(mesh);
   }
-  if(pos.length){const combined=new THREE.BufferGeometry();combined.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));combined.setAttribute("normal",new THREE.Float32BufferAttribute(norm,3));combined.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));combined.computeBoundingSphere();scene.add(new THREE.Mesh(combined,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92})));}
+  if(pos.length){const combined=new THREE.BufferGeometry();combined.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));combined.setAttribute("normal",new THREE.Float32BufferAttribute(norm,3));combined.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));combined.computeBoundingSphere();scene.add(new THREE.Mesh(combined,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,side:THREE.DoubleSide})));}
  }
  // Continuous lightweight ground and full-world collision/minimap metadata
  // remain resident. Only the 3D feature batches are streamed and disposed.
  function render(scene,x,z){
-  const ground=new THREE.Mesh(new THREE.BoxGeometry(right-left+4,.4,bottom-top+4),new THREE.MeshStandardMaterial({color:0xa9ad99,roughness:.92}));
-  ground.position.set((left+right)/2,-.25,(top+bottom)/2);scene.add(ground);
+  const land=[],holes=map.water.flatMap(o=>{const vec=o.p.map(([x,z])=>new THREE.Vector2(x,z));return THREE.ShapeUtils.triangulateShape(vec,[]).map(ids=>ids.map(i=>o.p[i]));});
+  terrain.eachTriangle([left-2,right+2,top-2,bottom+2],(...vs)=>{for(const [x,h,z] of vs)land.push(x,h,z);},holes);
+  const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(land,3));geom.computeVertexNormals();const ground=new THREE.Mesh(geom,new THREE.MeshStandardMaterial({color:0xa9ad99,roughness:.92,side:THREE.DoubleSide}));ground.name='LGIA ground terrain';scene.add(ground);
   const index=HolidayMapChunks.partition(map),junctions=HolidayRoadStyle.topology(map.roads);
   // Fixed small shared texture set: warm once during initial loading so a
   // new road material cannot cause a large texture-generation spike mid-walk.
@@ -74,5 +81,5 @@ window.HolidayMap=(()=>{
   const avatar=create("path",{id:"map-player",d:"M0 -12L-7 8L0 4L7 8Z",fill:"#166e8c",stroke:"white","stroke-width":2});
   svg.dataset.roads=map.roads.length;svg.dataset.buildings=map.buildings.length;svg.dataset.water=map.water.length;return avatar;
  }
- return {map,points,blocked,move,cameraDistance,render,minimap};
+ return {map,points,blocked,move,cameraDistance,render,minimap,heightAt:(x,z)=>terrain.sample(x,z),terrain};
 })();

@@ -107,6 +107,6 @@ function makeLand(){
     const i=Math.floor(x/10),j=Math.floor(z/10),u=x/10-i,v=z/10-j
     const a=nodes.get(key(i,j)),b=nodes.get(key(i+1,j)),c=nodes.get(key(i,j+1)),e=nodes.get(key(i+1,j+1))
     if(!a||!b||!c||!e)return null
-    return u+v<=1?a.y*(1-u-v)+b.y*u+c.y*v:e.y*(u+v-1)+b.y*(1-v)+c.y*(1-u)
+    return TerrainGrid.triangleHeight(a.y,b.y,c.y,e.y,u,v)
   }
 }

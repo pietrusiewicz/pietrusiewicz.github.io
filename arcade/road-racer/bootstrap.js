@@ -6,7 +6,7 @@
    if(scripts.has(name))return scripts.get(name)
    const promise=new Promise((resolve,reject)=>{
     const el=document.createElement('script')
-    el.src=name+(["custom-route-picker.js","game.js","global-route-picker.js","global-routes.js","menu-shell.js","route.js","world.js"].includes(name)?"?v=global-window2":["custom-routes.js","map-viewport.js","mazury-graph.js"].includes(name)?"?v=mazury1":["../assets/osm-scene-kit.js","free-city.js","houses.js"].includes(name)?"?v=windows1":["dk63-graph.js","free-drive.js","regional-overview.js","relief.js","signs.js"].includes(name)?"?v=intercity1":["gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":"?v=lazy1");el.async=false
+    el.src=name+(["../assets/terrain-grid.js","relief.js"].includes(name)?"?v=terrain1":["custom-route-picker.js","game.js","global-route-picker.js","global-routes.js","menu-shell.js","route.js","world.js"].includes(name)?"?v=global-window2":["custom-routes.js","map-viewport.js","mazury-graph.js"].includes(name)?"?v=mazury1":["../assets/osm-scene-kit.js","free-city.js","houses.js"].includes(name)?"?v=windows1":["dk63-graph.js","free-drive.js","regional-overview.js","relief.js","signs.js"].includes(name)?"?v=intercity1":["gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":"?v=lazy1");el.async=false
     el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
     document.head.append(el)
    }).catch(error=>{scripts.delete(name);throw error})
@@ -66,7 +66,7 @@
    window.mapOSM={blocks:[],road:MAZURY_GRAPH.ways.map(w=>[w.id,[...xy.get(w.segments[0][0]),...w.segments.flatMap(([,b])=>xy.get(b))]])}
   }else await boot.script('context-'+region+'.js')
   if(region!=='global'){await boot.script('scenery.js');await boot.script('signs.js')}
-  if(region==='dk63'){await boot.script('relief-data.js');await boot.script('relief.js')}
+  if(region==='dk63'){await boot.script('../assets/terrain-grid.js');await boot.script('relief-data.js');await boot.script('relief.js')}
   if(region==='dk63'||freeGraph||region==='global'&&mapOSM.pilot.length){await boot.script('../assets/osm-scene-kit.js');await boot.script('houses.js')}
   show('Budowanie drogi, terenu i samochodu…')
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))

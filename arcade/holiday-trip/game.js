@@ -7,6 +7,8 @@ const transports={
  plane:{name:"Samolot",icon:"LOT",cost:25,arrival:575,detail:"Transfer i przesiadka"}
 };
 const points=HolidayMap.points;
+function cityStage(){return !!state&&!state.ride&&!state.airport&&!state.ground;}
+function groundHeight(x,z){return cityStage()?(HolidayMap.heightAt(x,z)??0):0;}
 function activeWorld(){return state?.ground?PassengerScene:state?.airport?AirportScene:HolidayMap;}
 function activePoints(){return state?.ground?PassengerScene.points(state.ground):state?.airport?AirportScene.points(state.airport):points;}
 const labels={map:"Poznaj mapę",museum:"Odwiedź muzeum (8 €)",photo:"Zrób pamiątkowe zdjęcie"};
@@ -44,7 +46,7 @@ function beginAirport(stage){
  const departure=stage==="departure";
  runScene("LOTNISKO · SYMULACJA",departure?"Terminal odlotów":"Przesiadka w Rydze",departure?"To fikcyjny terminal podróży testowej, nie prawdziwy plan lotniska. Podejdź do punktu odprawy, potwierdź kartę pokładową, a potem idź do bramki A12. Na komputerze kliknij widok raz i patrz myszą.":"Pierwszy lot zakończony. Przejdź do tablicy przesiadek, sprawdź bramkę B04, a następnie wejdź na pokład do Lipawy. To stylizowana scenka, nie rzeczywisty rozkład połączeń.",[["Zaczynam",close],["Pomiń podróż",arrive]]);
 }
-function arrive(){if(mode!=="journey"&&!(mode==="play"&&(state?.airport||state?.ground||state?.ride)))return;clearTimeout(journeyTimer);if($("dialog").open)close();state.airport=null;state.ground=null;state.ride=null;state.x=points[0].x+10;state.z=points[0].z-2;runScene("WITAJ W LIPAWIE","Dzień dobry, podróżniku!","Masz trzy atrakcje i czas do 17:00. Spacerujesz po fragmencie centrum Lipawy, z rzeczywistymi obrysami budynków i dróg z OpenStreetMap. Wysokości i wygląd są stylizowane. Ruszaj w stronę mapy, muzeum albo portu. Wróć do pomarańczowego punktu na mapie. Na komputerze kliknij raz w widok, potem ruszaj myszą bez przytrzymywania. Esc zwalnia kursor.",[["Zwiedzam",close]]);}
+function arrive(){if(mode!=="journey"&&!(mode==="play"&&(state?.airport||state?.ground||state?.ride)))return;clearTimeout(journeyTimer);if($("dialog").open)close();state.airport=null;state.ground=null;state.ride=null;state.x=points[0].x+10;state.z=points[0].z-2;runScene("WITAJ W LIPAWIE","Dzień dobry, podróżniku!","Masz trzy atrakcje i czas do 17:00. Spacerujesz po fragmencie centrum Lipawy, z rzeczywistymi obrysami budynków i dróg z OpenStreetMap. Wysokość terenu pochodzi z pomiarów LiDAR LĢIA (siatka 10 m, przybliżona). Wygląd i niepomierzone wysokości budynków są stylizowane. Ruszaj w stronę mapy, muzeum albo portu. Wróć do pomarańczowego punktu na mapie. Na komputerze kliknij raz w widok, potem ruszaj myszą bez przytrzymywania. Esc zwalnia kursor.",[["Zwiedzam",close]]);}
 function mat(color){return new THREE.MeshStandardMaterial({color,roughness:.92});}
 function mesh(g,c,x,y,z,parent=scene){const m=new THREE.Mesh(g,mat(c));m.position.set(x,y,z);parent.add(m);return m;}
 function box(w,h,d,c,x,y,z,parent){return mesh(new THREE.BoxGeometry(w,h,d),c,x,y,z,parent);}
@@ -100,7 +102,7 @@ function animatePerson(g,dx,dz,dt){
   j.shoulder.rotation.x=arm;j.elbow.rotation.x=-(.12+.18*Math.abs(arm))*gait.weight;
  }
 }
-function marker(p){cylinder(.25,.25,2.7,0x576369,p.x,1.35,p.z);mesh(new THREE.OctahedronGeometry(.63),p.color,p.x,3.05,p.z);cylinder(1.8,1.8,.045,p.color,p.x,.03,p.z);}
+function marker(p){const y=groundHeight(p.x,p.z);cylinder(.25,.25,2.7,0x576369,p.x,y+1.35,p.z);mesh(new THREE.OctahedronGeometry(.63),p.color,p.x,y+3.05,p.z);cylinder(1.8,1.8,.045,p.color,p.x,y+.03,p.z);}
 function build(){
  clearWorld();legs=[];cameraZoom=(state.airport||state.ground||state.ride)?0:1;cameraTarget=cameraZoom;heading=state.ride?.kind==="plane"?1.05:0;pitch=0;lastUnlock=-Infinity;$("world").dataset.mouseLocked="false";$("look-help").textContent=idleHelp;scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd4e4);scene.fog=new THREE.Fog(0x9bd4e4,85,118);
  camera=new THREE.PerspectiveCamera(62,1,.1,500);
@@ -109,12 +111,12 @@ function build(){
  if(state.ride){PassengerScene.renderRide(scene,state.ride.kind);$("map-svg").replaceChildren();$("map-svg").setAttribute("viewBox","0 0 100 40");$("map-svg").setAttribute("aria-label","Postęp podróży");}
  else{if(state.ground)PassengerScene.render(scene,state.ground);else if(state.airport)AirportScene.render(scene,state.airport);else mapStream=HolidayMap.render(scene,state.x,state.z);activeWorld().minimap($("map-svg"),state.ground||state.airport);activePoints().forEach(marker);}
  $("world").dataset.stage=state.ride?"ride-"+state.ride.kind:state.ground?"pickup-"+state.ground:state.airport||"lipawa";
- $("play").classList.toggle("riding",!!state.ride);document.querySelector(".osm-attribution").hidden=!!(state.airport||state.ground||state.ride);
+ $("play").classList.toggle("riding",!!state.ride);document.querySelector(".osm-attribution").hidden=!!(state.airport||state.ground||state.ride);$("terrain-attribution").hidden=!cityStage();if(!cityStage())$("hud-location").removeAttribute("title");
  $("airport-skip").hidden=!(state.airport||state.ground||state.ride);$("airport-skip").textContent=state.ride?"Pomiń etap":state.airport?"Pomiń terminale":"Pomiń podróż";
- player=person(state.x,state.z,0x2b6477,true);resize();
+ player=person(state.x,state.z,0x2b6477,true);player.position.y=groundHeight(state.x,state.z);resize();
 }
 function resize(){if(!renderer||mode!=="play")return;const w=$("world").clientWidth,h=$("world").clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}window.addEventListener("resize",resize);
-function hud(){const signature=[state.ride?Math.floor(state.ride.elapsed):state.ground||state.airport||"lipawa",state.groundChecked,state.airportMilestones,state.airportChecked,Math.floor(state.minutes),state.wallet,...Object.values(state.done)].join("|");if(signature===hudSignature)return;hudSignature=signature;
+function hud(){const altitude=cityStage()?HolidayMap.heightAt(state.x,state.z):null;const altitudeText=Number.isFinite(altitude)?"LIPAWA · "+altitude.toFixed(1).replace(".",",")+" m n.p.m.":"LIPAWA";const signature=[state.ride?Math.floor(state.ride.elapsed):state.ground||state.airport||"lipawa",state.groundChecked,state.airportMilestones,state.airportChecked,Math.floor(state.minutes),state.wallet,cityStage()?altitudeText:"",...Object.values(state.done)].join("|");if(signature===hudSignature)return;hudSignature=signature;
  $("wallet").textContent=state.wallet+" €";
  if(state.ride){
   const r=state.ride,pct=Math.min(100,Math.floor(r.elapsed/r.duration*100));
@@ -129,7 +131,7 @@ function hud(){const signature=[state.ride?Math.floor(state.ride.elapsed):state.
   $("guide-title").textContent=st.label;$("tasks").innerHTML='<li class="'+(state.airportChecked?"done":"")+'">'+(state.airportChecked?"✓":"○")+(departure?" Potwierdź kartę pokładową":" Sprawdź bramkę transferu")+'</li><li>○ Idź do bramki '+st.gate+' i wejdź na pokład</li>';
   $("guide-footer").textContent="Fikcyjny terminal. Czas zwiedzania zacznie się po przylocie.";$("map-legend").textContent="I informacja · "+st.gate+" bramka";
  }else{
-  $("hud-location").textContent="LIPAWA / DZIEŃ 1";$("clock").textContent=time(state.minutes);$("hud-goal").textContent="ZADANIA";$("progress").textContent=Object.values(state.done).filter(Boolean).length+" / 3";
+  $("hud-location").textContent=altitudeText;$("hud-location").title="Przybliżony teren z LĢIA LiDAR, siatka 10 m, LAS-2000.5";$("clock").textContent=time(state.minutes);$("hud-goal").textContent="ZADANIA";$("progress").textContent=Object.values(state.done).filter(Boolean).length+" / 3";
   $("guide-title").textContent="DZIENNIK PODRÓŻY";$("tasks").innerHTML=Object.entries(labels).map(([k,v])=>'<li class="'+(state.done[k]?"done":"")+'">'+(state.done[k]?"✓":"○")+" "+v+"</li>").join("");$("guide-footer").textContent="Wróć do stacji przed 17:00.";$("map-legend").textContent="R powrót · M mapa · MU muzeum · P port";
  }
 }
@@ -145,7 +147,7 @@ function loop(now){if(mode!=="play"||!renderer)return;const dt=Math.min(.10,(now
  const fromX=state.x,fromZ=state.z;
  if(length){const fx=Math.sin(heading),fz=-Math.cos(heading),rx=Math.cos(heading),rz=Math.sin(heading);const mx=(rx*dx-fx*dz)/length,mz=(rz*dx-fz*dz)/length;const speed=(state.airport||state.ground)?4.7:8.6;[state.x,state.z]=activeWorld().move(state.x,state.z,mx*speed*dt,mz*speed*dt);}
  animatePerson(player,state.x-fromX,state.z-fromZ,dt);
- if(!state.airport&&!state.ground){state.minutes+=dt*.78;if(state.minutes>=trip.deadline){finish(false);return;}}hud();player.position.set(state.x,0,state.z);
+ if(!state.airport&&!state.ground){state.minutes+=dt*.78;if(state.minutes>=trip.deadline){finish(false);return;}}hud();player.position.set(state.x,groundHeight(state.x,state.z),state.z);
  currentPoint=activePoints().find(p=>Math.hypot(p.x-state.x,p.z-state.z)<((state.airport||state.ground)?3.2:9.0))||null;$("near").textContent=currentPoint?currentPoint.name:state.ground?"Podejdź do osoby lub pojazdu.":state.airport?"Idź do informacji albo bramki.":"Podejdź do punktu oznaczonego na mapie.";$("interact").disabled=!currentPoint;$("interact").textContent=currentPoint?"E · "+(currentPoint.id==="return"?"Zakończ dzień":currentPoint.id==="terminal-check"?"Sprawdź":currentPoint.id==="terminal-gate"?"Bramka":"Odwiedź"):"E · Interakcja";
  const map=$("map-player");map.setAttribute("transform","translate("+state.x+" "+state.z+") rotate("+(heading*180/Math.PI)+")");map.dataset.x=state.x.toFixed(2);map.dataset.z=state.z.toFixed(2);HolidayMiniMap.update(state,heading);
  }
@@ -155,11 +157,11 @@ function loop(now){if(mode!=="play"||!renderer)return;const dt=Math.min(.10,(now
  const forwardX=Math.sin(heading),forwardZ=-Math.cos(heading);
  // The first-person camera is at eye height; the third-person orbit respects mapped walls.
  const desired=10.5*cameraZoom,back=first?0:activeWorld().cameraDistance(state.x,state.z,forwardX,forwardZ,desired);
- const height=2.06+(4.0-Math.sin(pitch)*3.1)*cameraZoom;
- const target=new THREE.Vector3(state.x-forwardX*back,height,state.z-forwardZ*back);
+ const eyeBase=groundHeight(state.x,state.z),height=eyeBase+2.06+(4.0-Math.sin(pitch)*3.1)*cameraZoom;
+ const cx=state.x-forwardX*back,cz=state.z-forwardZ*back,target=new THREE.Vector3(cx,first?height:Math.max(height,groundHeight(cx,cz)+1.4),cz);
  if(camera.position.length()<1||first)camera.position.copy(target);else camera.position.lerp(target,.32);
- if(first){camera.lookAt(state.x+forwardX*20,2.06+Math.tan(pitch)*20,state.z+forwardZ*20);}
- else {camera.lookAt(state.x+forwardX*4,2.06+Math.tan(pitch)*6,state.z+forwardZ*4);}
+ if(first){camera.lookAt(state.x+forwardX*20,eyeBase+2.06+Math.tan(pitch)*20,state.z+forwardZ*20);}
+ else {camera.lookAt(state.x+forwardX*4,eyeBase+2.06+Math.tan(pitch)*6,state.z+forwardZ*4);}
  camera.near=first?.08:.18;camera.updateProjectionMatrix();
  $("world").dataset.camera=first?"fpp":"tpp";$("world").dataset.avatar=String(player.visible);$("world").dataset.yaw=heading.toFixed(5);$("world").dataset.pitch=pitch.toFixed(5);$("camera-mode").textContent=cameraTarget===0?"FPP":"TPP";
  mapStream?.update(state.x,state.z);renderer.render(scene,camera);frame=requestAnimationFrame(loop);}

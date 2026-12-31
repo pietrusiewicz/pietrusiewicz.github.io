@@ -58,10 +58,10 @@ window.HolidayRoadStyle=(()=>{
   for(const road of roads){const s=style(road);kinds.add(s.kind);if(s.sidewalk.length)kinds.add("paving");}
   kinds.forEach(texture);
  }
- function render(scene,roads,junctions=topology(roads)){
+ function render(scene,roads,junctions=topology(roads),terrain=null){
   const batches=new Map(),styles=roads.map(r=>[r,style(r)]);
   const degree=p=>junctions.get(key(p))?.size||0;
-  function tri(kind,a,b,c,y){let batch=batches.get(kind);if(!batch)batches.set(kind,batch={pos:[],uv:[]});for(const [x,z] of [a,b,c]){batch.pos.push(x,y,z);batch.uv.push(x/9,z/9);}}
+  function tri(kind,a,b,c,y){let batch=batches.get(kind);if(!batch)batches.set(kind,batch={pos:[],uv:[]});if(terrain){terrain.drapeTriangle(a,b,c,(...vs)=>{for(const [x,h,z] of vs){batch.pos.push(x,h+y,z);batch.uv.push(x/9,z/9);}});}else for(const [x,z] of [a,b,c]){batch.pos.push(x,y,z);batch.uv.push(x/9,z/9);}}
   function quad(kind,a,b,c,d,y){tri(kind,a,b,c,y);tri(kind,a,c,d,y);}
   function disk(kind,p,r,y){for(let i=0;i<16;i++){const a=i*Math.PI/8,b=(i+1)*Math.PI/8;tri(kind,p,[p[0]+Math.cos(b)*r,p[1]+Math.sin(b)*r],[p[0]+Math.cos(a)*r,p[1]+Math.sin(a)*r],y);}}
   const surfaceY={asphalt:.048,cobble:.052,paving:.056,gravel:.055,cycle:.057};
