@@ -20,13 +20,9 @@ window.HolidayMap=(()=>{
   function shape(p){const s=new THREE.Shape();p.forEach(([x,z],i)=>i?s.lineTo(x,-z):s.moveTo(x,-z));s.closePath();return s;}
   function area(p,color,y){const g=new THREE.ShapeGeometry(shape(p));g.rotateX(-Math.PI/2);g.translate(0,y,0);append(g,color);}
   function box(w,h,d,x,y,z,c,angle=0){const g=new THREE.BoxGeometry(w,h,d);g.rotateY(angle);g.translate(x,y,z);append(g,c);}
-  function strip(a,b,w,y,c){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);if(len<.01)return;box(w,.035,len+.10,(a[0]+b[0])/2,y,(a[1]+b[1])/2,c,Math.atan2(dx,dz));}
-  function disk(x,z,r,y,c){const g=new THREE.CircleGeometry(r,12);g.rotateX(-Math.PI/2);g.translate(x,y,z);append(g,c);}
   box(right-left+4,.4,bottom-top+4,(left+right)/2,-.25,(top+bottom)/2,0xa9ad99);
   map.green.forEach(o=>area(o.p,0x829c73,.015));map.water.forEach(o=>area(o.p,0x4c899f,.018));
-  const roadColors={footway:0xd9cdae,cycleway:0xbcaaa0,path:0xd4c59e,pedestrian:0xc9bea5,steps:0xc9bea5,track:0xb8a17e};
-  for(const road of map.roads){const c=roadColors[road.kind]??0x777e81;for(const [a,b] of road.s){strip(a,b,road.w+(roadColors[road.kind]?0:1.9),.041,roadColors[road.kind]?c:0xc7c3b4);disk(a[0],a[1],(road.w+(roadColors[road.kind]?0:1.9))/2,.063,roadColors[road.kind]?c:0xc7c3b4);disk(b[0],b[1],(road.w+(roadColors[road.kind]?0:1.9))/2,.063,roadColors[road.kind]?c:0xc7c3b4);}}
-  for(const road of map.roads){const c=roadColors[road.kind]??0x777e81;for(const [a,b] of road.s){strip(a,b,road.w,.075,c);disk(a[0],a[1],road.w/2,.095,c);disk(b[0],b[1],road.w/2,.095,c);if(["secondary","tertiary","primary"].includes(road.kind)){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);for(let t=3;t<len-2;t+=9){const x=a[0]+dx*t/len,z=a[1]+dz*t/len;box(.1,.01,2.4,x,.106,z,0xe5dfb9,Math.atan2(dx,dz));}}}}
+  HolidayRoadStyle.render(scene,map.roads);
   // Shared original architectural style. Retain every mapped footprint, source ID,
   // height and height provenance; roof and facade details are illustrative.
   const batches=new Map();
