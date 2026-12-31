@@ -43,7 +43,7 @@
   if(!c){if(now<showUntil)return;const any=candidate(probe,net,active);const f=any&&failed.get(any.id);status(f?.permanent?'Granica mapy: '+f.message+' Zawróć lub wybierz inną drogę.':p.end?'Granica mapy: brak potwierdzonego połączenia. Zawróć.':'Auto: doładowano '+count+'; aktywne '+active.length+'. Jedź w kierunku granicy mapy.');return}
   const cached=GlobalAreas.cachedAdjacent?.(c.center,rolling.current,c.id);
   if(!cached&&typeof navigator!=='undefined'&&navigator.onLine===false){status('Auto: offline. Zapisane obszary pozostają przejezdne; czekam na sieć.');return}
-  const f=failed.get(c.id);if(!cached&&f&&now<f.at){status(f.message+' Ponowienie za '+Math.ceil((f.at-now)/1000)+' s.');return}
+  const f=failed.get(c.id);if(f&&now<f.at&&(!cached||f.dem)){status(f.message+' Ponowienie za '+Math.ceil((f.at-now)/1000)+' s.');return}
   history=history.filter(t=>now-t<WINDOW_MS);const wait=Math.ceil(Math.max(0,INTERVAL-(now-last),history.length>=WINDOW_MAX?WINDOW_MS-(now-history[0]):0)/1000);
   if(!cached&&wait){status('Auto: granica za '+Math.round(c.distance)+' m; limit częstotliwości '+wait+' s.');return}
   pending=c;busy=true;if(!cached){last=now;history.push(now)}controller=new AbortController();const signal=controller.signal,generation=sessionGeneration,retrying=!!f;
@@ -57,8 +57,8 @@
    }catch(e){rememberFailure(c.id,{permanent:true,message:e.message});status('Granica mapy: '+e.message+' Wybierz inną drogę.')}finally{busy=false;pending=null}};
    if(window.requestIdleCallback)requestIdleCallback(apply,{timeout:1000});else setTimeout(apply,0);
   }).catch(e=>{if(signal.aborted||generation!==sessionGeneration)return;busy=false;pending=null;
-   const transient=/\bHTTP (504|502|503|429)\b|abort|network|fetch/i.test(e.message);
-   if(transient&&!retrying){const delay=/HTTP 429/.test(e.message)?60000:RETRY_DELAY;rememberFailure(c.id,{at:Date.now()+delay,message:e.message});status(e.message+'. Ponowienie za '+(delay/1000)+' s.');return}
+   const transient=/\bHTTP (504|502|503|429)\b|abort|network|fetch|Brak sieci/i.test(e.message),dem=/DEM/i.test(e.message);
+   if(transient&&!retrying){const delay=/HTTP 429/.test(e.message)?60000:RETRY_DELAY;rememberFailure(c.id,{at:Date.now()+delay,message:e.message,dem});status(e.message+'. Ponowienie za '+(delay/1000)+' s.');return}
    rememberFailure(c.id,{permanent:true,message:e.message});status('Granica mapy: '+e.message+' Bez dalszych prób tej drogi; zawróć lub wybierz inną.');
   });
  }
