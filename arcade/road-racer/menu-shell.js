@@ -33,9 +33,6 @@ setControls(Object.hasOwn(modes,saved)?saved:matchMedia('(pointer:coarse)').matc
 const selector=$('#route-select')
 for(const item of routes){const option=document.createElement('option');option.value=item.id;option.textContent=item.city+' · '+item.name;selector.append(option)}
 selector.onchange=()=>requestRouteChange(selector.value)
-document.querySelectorAll('[data-free]').forEach(b=>b.onclick=()=>{
- const url=new URL(location.href);url.searchParams.set('free',b.dataset.free);location.assign(url.href)
-})
 $('#go').textContent='Start ▶'
 $('#go').onclick=()=>requestRouteChange(selector.value)
 const routeBest=()=>{$('#record').textContent=(assisted?'Asysta · ':'Ręcznie · ')+(modeTime(route.recordKey)?'Rekord '+clock(modeTime(route.recordKey)):'Pierwsza próba')}
@@ -56,7 +53,7 @@ $('#service').textContent='Gotowy'
 $('#xp-goal').textContent='Wczytamy tylko wybraną trasę lub obszar Free Drive.'
 const preview=$('#preview')
 preview.classList.add('rr-menu-preview')
-preview.innerHTML='<div class="rr-stage-copy"><small>MAZURY / WIRTUALNE DROGI</small><strong>Ruszaj w drogę.</strong><span>4 gotowe trasy · 2 lokalne obszary Free Drive</span><button type="button" class="rr-preview-map">Własna trasa →</button></div>'
+preview.innerHTML='<div class="rr-stage-copy"><small>MAZURY / WIRTUALNE DROGI</small><strong>Ruszaj w drogę.</strong><span>4 gotowe trasy · Świat Free Drive</span><button type="button" class="rr-preview-map">Własna trasa →</button></div>'
 function openCustomMap(){
  showPanel('routes')
  $('#route-map-open')?.click()

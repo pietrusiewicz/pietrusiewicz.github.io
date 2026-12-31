@@ -24,14 +24,24 @@
  }
  function create(first,pose){
   let chunks=[first],current=assemble(chunks,pose);
-  function prepare(area,edge){
+  function prepare(area,edge,options={}){
    if(chunks.some(c=>c.token===area.token))throw Error('Already loaded');
-   let next=[...chunks,area];if(next.length>3)next=next.slice(1);
-   const candidate=assemble(next,edge);
    const oldEdges=new Set(current.graph.ways.flatMap(w=>w.segments.map(([a,b])=>edgeKey(w.id,a,b))));
-   const added=candidate.graph.ways.flatMap(w=>w.segments.map(([a,b])=>edgeKey(w.id,a,b))).filter(x=>!oldEdges.has(x)).length;
-   if(!added)throw Error('No new connected road');
-   return {data:{...candidate,added},added,commit(){chunks=next;current=candidate}};
+   const poseNode=current.graph.nodes.find(n=>n[0]===edge.u),centre=poseNode?.slice(2)||chunks.at(-1).center;
+   // Try farthest old chunks first; do not evict an occupied edge or disconnect the requested seam.
+   const evictions=chunks.length<3?[null]:[...chunks].sort((a,b)=>GlobalRoutes.distance(b.center,centre)-GlobalRoutes.distance(a.center,centre));
+   let error=null;
+   for(const drop of evictions){
+    const next=[...chunks.filter(c=>c!==drop),area];
+    try{
+     const candidate=assemble(next,edge);
+     const added=candidate.graph.ways.flatMap(w=>w.segments.map(([a,b])=>edgeKey(w.id,a,b))).filter(x=>!oldEdges.has(x)).length;
+     if(!added)throw Error('No new connected road');
+     if(options.seam!=null&&candidate.graph.ways.flatMap(w=>w.segments).filter(s=>s.includes(options.seam)).length<2)throw Error('Brak rzeczywistej kontynuacji wybranej drogi.');
+     return {data:{...candidate,added},added,chunks:next,commit(){chunks=next;current=candidate}};
+    }catch(e){error=e}
+   }
+   throw error||Error('Cannot preserve occupied road and continuation');
   }
   function append(area,edge){const tx=prepare(area,edge);tx.commit();return tx}
   return {get current(){return current},append,prepare}
