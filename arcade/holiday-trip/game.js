@@ -52,17 +52,42 @@ function cylinder(r1,r2,h,c,x,y,z,parent,n=10){return mesh(new THREE.CylinderGeo
 // Articulated original low-poly avatar. Legs, shoes and arms share their joint
 // pivots; world displacement drives the gait, not elapsed time or held keys.
 function person(x,z,coat,hero=false){
+ // The Goal Atlas player uses metre-sized anatomy: .89 m hips, .57 m
+ // torso, tapered limbs and a small faceted head. Here the same silhouette
+ // is built as real geometry with travel clothes instead of a football kit.
  const g=new THREE.Group(),rig=new THREE.Group(),body=new THREE.Group();g.position.set(x,0,z);scene.add(g);g.add(rig);rig.add(body);body.position.y=.88;
- cylinder(.42,.36,.83,coat,0,.45,0,body);mesh(new THREE.SphereGeometry(.31,10,8),0xecc5a3,0,1.15,0,body);mesh(new THREE.SphereGeometry(.33,10,6,0,Math.PI*2,0,Math.PI*.50),0x594236,0,1.16,0,body);
+ const skin=0xc88359,hair=0x251e29,trim=0x20313d,denim=0x384d61,shoeColor=0xd5c5a9;
+ const oval=(rx,ry,rz,color,x,y,z,parent=body)=>{const m=mesh(new THREE.SphereGeometry(1,8,6),color,x,y,z,parent);m.scale.set(rx,ry,rz);return m;};
+ const taper=(top,bottom,h,depth,color,x,y,z,parent=body)=>{const m=cylinder(top,bottom,h,color,x,y,z,parent,8);m.scale.z=depth;return m;};
+ // Tapered waist, broader shoulders; collar and undershirt keep the neck legible.
+ taper(.223,.17,.48,.64,coat,0,.26,0);oval(.22,.09,.135,coat,0,.50,0);taper(.075,.085,.075,.94,trim,0,.55,0);
+ taper(.058,.064,.10,.95,skin,0,.61,0);taper(.173,.196,.12,.65,denim,0,-.045,0);
+ // Small angular jaw, close dark swept hair, ears and subtle facial detail.
+ oval(.119,.143,.112,skin,0,.74,-.005);oval(.101,.090,.100,skin,0,.68,-.018);
+ for(const n of [-1,1]){oval(.022,.035,.023,skin,n*.116,.742,-.005);box(.033,.010,.009,hair,n*.046,.766,-.106,body);box(.013,.012,.008,0x211c23,n*.046,.747,-.109,body);}
+ oval(.023,.037,.025,0xb36a45,0,.725,-.102);box(.038,.008,.008,0x794437,0,.674,-.102,body);
+ oval(.124,.077,.119,hair,0,.818,.005);oval(.116,.090,.077,hair,0,.765,.055);oval(.086,.042,.044,0x493842,-.023,.868,.01);
  const joints=[];
  for(const n of [-1,1]){
-  const hip=new THREE.Group(),knee=new THREE.Group(),shoe=new THREE.Group();rig.add(hip);hip.position.set(n*.19,.82,0);hip.add(knee);knee.position.y=-.36;knee.add(shoe);shoe.position.y=-.35;
-  box(.23,.38,.22,0x243b50,0,-.17,0,hip);box(.215,.36,.21,0x243b50,0,-.17,0,knee);box(.28,.18,.42,0x443832,0,0,-.08,shoe);
-  const shoulder=new THREE.Group(),elbow=new THREE.Group();body.add(shoulder);shoulder.position.set(n*.46,.75,0);shoulder.add(elbow);elbow.position.y=-.30;
-  box(.19,.32,.20,coat,0,-.14,0,shoulder);box(.17,.30,.18,coat,0,-.12,0,elbow);box(.16,.15,.17,0xecc5a3,0,-.29,0,elbow);
+  const hip=new THREE.Group(),knee=new THREE.Group(),shoe=new THREE.Group();rig.add(hip);hip.position.set(n*.105,.82,0);hip.add(knee);knee.position.y=-.36;knee.add(shoe);shoe.position.y=-.35;
+  taper(.101,.072,.37,.87,denim,0,-.17,0,hip);oval(.073,.076,.068,denim,0,0,0,knee);taper(.074,.05,.35,.88,denim,0,-.17,0,knee);
+  oval(.079,.075,.148,shoeColor,0,0,-.065,shoe);box(.15,.030,.26,0x3e3a34,0,-.062,-.06,shoe);
+  const shoulder=new THREE.Group(),elbow=new THREE.Group();body.add(shoulder);shoulder.position.set(n*.235,.48,0);shoulder.add(elbow);elbow.position.y=-.30;
+  oval(.088,.09,.083,coat,0,0,0,shoulder);taper(.091,.072,.17,.95,coat,0,-.072,0,shoulder);taper(.073,.070,.035,.95,trim,0,-.153,0,shoulder);taper(.060,.052,.14,.95,skin,0,-.225,0,shoulder);
+  oval(.053,.056,.053,skin,0,0,0,elbow);taper(.055,.037,.23,.96,skin,0,-.107,0,elbow);oval(.046,.060,.036,skin,0,-.254,0,elbow);
   joints.push({hip,knee,shoe,shoulder,elbow});if(hero)legs.push(hip);
  }
- if(hero){box(.66,.7,.28,0xd78c45,0,.45,.42,body);box(.54,.18,.32,0xc67334,0,.75,.43,body);}
+ // Compact travel daypack, not a kit number; straps and contrasting flap.
+ if(hero){box(.32,.44,.17,0xbb713c,0,.29,.19,body);box(.29,.12,.18,0xd78c45,0,.45,.20,body);box(.26,.021,.01,0x78503a,0,.33,.281,body);for(const n of [-1,1])box(.04,.40,.025,trim,n*.128,.33,-.148,body);}
+ // Batch static details on each joint into one vertex-coloured mesh. The
+ // articulated groups remain independent; this saves draws on mobile.
+ const paletteMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92});
+ const batch=part=>{const parts=part.children.filter(child=>child.isMesh);if(!parts.length)return;const pos=[],normal=[],colors=[];
+  for(const piece of parts){piece.updateMatrix();const geom=piece.geometry.index?piece.geometry.toNonIndexed():piece.geometry.clone();geom.applyMatrix4(piece.matrix);const p=geom.getAttribute('position'),n=geom.getAttribute('normal'),c=piece.material.color;
+   for(let i=0;i<p.count;i++){pos.push(p.getX(i),p.getY(i),p.getZ(i));normal.push(n.getX(i),n.getY(i),n.getZ(i));colors.push(c.r,c.g,c.b);}geom.dispose();piece.geometry.dispose();piece.material.dispose();part.remove(piece);}
+  const geom=new THREE.BufferGeometry();geom.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));geom.setAttribute('normal',new THREE.Float32BufferAttribute(normal,3));geom.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));part.add(new THREE.Mesh(geom,paletteMaterial));
+ };
+ batch(body);for(const j of joints)for(const part of [j.hip,j.knee,j.shoe,j.shoulder,j.elbow])batch(part);
  g.userData.gait=ArcadeGait.create();g.userData.rig=rig;g.userData.body=body;g.userData.joints=joints;return g;
 }
 function animatePerson(g,dx,dz,dt){
