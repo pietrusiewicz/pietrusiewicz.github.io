@@ -180,7 +180,7 @@ function animatePerson(g,dx,dz,dt){
   j.shoulder.rotation.x=arm;j.elbow.rotation.x=.115-(.235+.18*Math.abs(arm))*gait.weight;
  }
 }
-function marker(p){const y=groundHeight(p.x,p.z);cylinder(.25,.25,2.7,0x576369,p.x,y+1.35,p.z);mesh(new THREE.OctahedronGeometry(.63),p.color,p.x,y+3.05,p.z);cylinder(1.8,1.8,.045,p.color,p.x,y+.03,p.z);}
+function marker(p){const y=groundHeight(p.x,p.z);if(state.airport||state.ground){const ring=mesh(new THREE.TorusGeometry(.92,.045,7,28),p.color,p.x,y+.035,p.z);ring.rotation.x=-Math.PI/2;mesh(new THREE.OctahedronGeometry(.25),p.color,p.x,y+1.68,p.z);return;}cylinder(.25,.25,2.7,0x576369,p.x,y+1.35,p.z);mesh(new THREE.OctahedronGeometry(.63),p.color,p.x,y+3.05,p.z);cylinder(1.8,1.8,.045,p.color,p.x,y+.03,p.z);}
 function build(){
  clearWorld();legs=[];cameraZoom=(state.airport||state.ground||state.ride)?0:1;cameraTarget=cameraZoom;heading=state.ride?.kind==="plane"?1.05:0;pitch=0;lastUnlock=-Infinity;$("world").dataset.mouseLocked="false";$("look-help").textContent=idleHelp;scene=new THREE.Scene();scene.background=new THREE.Color(0x9bd4e4);scene.fog=new THREE.Fog(0x9bd4e4,85,118);
  camera=new THREE.PerspectiveCamera(62,1,.1,500);
