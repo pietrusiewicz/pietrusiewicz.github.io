@@ -165,6 +165,7 @@ function buildFreeCity(net){
     }
     if(blocked)continue
     lots.push(b)
+    if(net.catLots)net.catLots.push({ring,b})
     // No height/type metadata exists in these city extracts. This is a
     // plausible architectural silhouette; OSM footprint coordinates stay exact.
     const area=Math.abs(T.ShapeUtils.area(ring)),utility=area<36
