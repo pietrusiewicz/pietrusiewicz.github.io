@@ -74,11 +74,22 @@ with ThreadingHTTPServer(("127.0.0.1",0),partial(QuietHandler,directory=str(root
         assert page.title()=="Beginner3D Arcade"
         page.wait_for_function("document.querySelector('#arcade-xp')?.textContent === '17 XP'")
         assert page.locator(".topbar > a.back-b3d").get_attribute("href")=="https://beginner3d.duckdns.org/"
-        assert page.locator(".card").count()==3
+        assert page.locator(".card").count()==4
         page.get_by_role("button",name="Podróże",exact=True).click()
         assert page.locator(".card:visible h3").inner_text()=="Holiday Trip Simulator"
         page.get_by_role("button",name="Wszystkie",exact=True).click()
-        assert page.locator(".card:visible").count()==3
+        assert page.locator(".card:visible").count()==4
+        page.get_by_role("button",name="Eksploracja",exact=True).click()
+        assert page.locator(".card:visible").count()==1
+        assert page.locator(".card:visible h3").inner_text()=="Kocie osiedle"
+        page.locator(".card[data-category='explore']").get_by_role("link",name="Zagraj",exact=True).click()
+        page.wait_for_url("**/arcade/cat-estate/")
+        page.locator("#cat-start").wait_for(state="visible")
+        assert page.locator("canvas").count()==0
+        assert page.locator("#arcade-xp").count()==0
+        page.locator("[data-arcade-back]").click()
+        page.wait_for_url("**/arcade/")
+        assert page.locator(".card:visible").count()==4
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         page.evaluate("localStorage.removeItem('virsliga-career-v1')")
         page.locator(".card[data-category='racing']").get_by_role("link",name="Zagraj",exact=True).click()
