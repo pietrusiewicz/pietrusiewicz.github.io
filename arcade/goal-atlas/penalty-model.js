@@ -47,6 +47,18 @@
       handsY:handsY+(.14-handsY)*land};
   }
   const SPOT=Object.freeze({x:0,z:0});
+  // Face the attacking goal. Switching flanks with a pass mirrors the
+  // receiver, incoming ball and marker together, even for the away side.
+  function attackingLayout(layout,state){
+    if(layout.kind!=="open"||state?.result!=="advanced")return layout;
+    const side=Math.sign(state.player.y-32)*(state.team==="home"?1:-1);
+    if(!side||side===Math.sign(layout.origin.x))return layout;
+    const mirrored={...layout};
+    for(const key of ["origin","incoming","receiver","defenderStart"]){
+      if(layout[key])mirrored[key]={...layout[key],x:-layout[key].x};
+    }
+    return mirrored;
+  }
   function layoutFor(match){
     if(!match||match.kind==="penalty")return {kind:"penalty",origin:SPOT};
     const round=Number(match.id.match(/r(\d+)/)?.[1])||1;
@@ -375,7 +387,7 @@
       get finished() { return results.length===5; }
     };
   }
-  const api = {turn,outcomeHint,passPower,clamp,runTime,contactTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,dribbleStep,shoot,openShot,passOptions,passLane,pass,ball,ballSpin,kickPose,series};
+  const api = {turn,outcomeHint,passPower,clamp,runTime,contactTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,attackingLayout,defenderAt,dribbleStep,shoot,openShot,passOptions,passLane,pass,ball,ballSpin,kickPose,series};
   if (typeof module==="object") module.exports=api;
   else root.PenaltyModel=api;
 })(globalThis);

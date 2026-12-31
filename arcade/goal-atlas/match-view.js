@@ -78,6 +78,7 @@
   }
   // Winning possession starts a separate midfield build-up at this exact
   // position. No shooting camera until a controlled ball enters the final third.
+  const zoneRadius=5;
   function progressionStart(state){
     const dir=state.team==="home"?1:-1,player={...state.player};
     const to=point(dir===1?83:17,player.y<32?22:42);
@@ -119,7 +120,7 @@
     }
     const dx=ball.x-defender.x,dy=ball.y-defender.y,gap=Math.hypot(dx,dy),closing=elapsed<1.6?0:Math.min(gap,delta*(pass?6:7));
     defender=point(defender.x+dx/(gap||1)*closing,defender.y+dy/(gap||1)*closing);
-    const reached=!pass&&dir*(player.x-aim.x)>-5&&player.y>12&&player.y<52;
+    const reached=!pass&&Math.hypot(player.x-aim.x,player.y-aim.y)<=zoneRadius;
     const lost=!pass&&Math.hypot(player.x-defender.x,player.y-defender.y)<2.8;
     const result=lost?"lost":reached?"advanced":elapsed>=9?"timeout":null;
     return {...state,player,ball,defender,runner,pass,to:aim,elapsed,near:!pass&&!lost&&Math.hypot(runner.x-player.x,runner.y-player.y)>5&&!passContact(player,runner,defender),result};
@@ -164,7 +165,7 @@
       if(data.tactical){
         const t=data.tactical,dest=t.stage==="advance"?t.to:t.role==="support"?t.to:t.ball;
         ctx.strokeStyle=t.near?"#e6ff9a":"#f0ca78";ctx.lineWidth=2;ctx.setLineDash([6,4]);
-        ctx.beginPath();ctx.arc(X(dest.x),Y(dest.y),width*.05,0,Math.PI*2);ctx.stroke();
+        ctx.beginPath();ctx.arc(X(dest.x),Y(dest.y),width*zoneRadius/100,0,Math.PI*2);ctx.stroke();
         ctx.beginPath();ctx.moveTo(X(t.player.x),Y(t.player.y));ctx.lineTo(X(dest.x),Y(dest.y));ctx.stroke();ctx.setLineDash([]);
         if(t.stage==="advance"&&t.runner){
           ctx.beginPath();ctx.arc(X(t.runner.x),Y(t.runner.y),radius+5,0,Math.PI*2);ctx.strokeStyle="#b9ddff";ctx.stroke();

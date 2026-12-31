@@ -61,8 +61,12 @@
     start=last=seconds();keys.clear();tacticalControls.hidden=true;get("movement").hidden=true;
     screen.classList.remove("tactical");
     if(layout.kind==="open"){
-      if(tactical?.stage==="advance"&&tactical.result==="advanced"&&layout.scenario!=="cross"){ready();get("feedback").textContent="Final third reached - choose your chance";return;}
-      phase="receive";if(layout.scenario==="cross"){careerControls(true);get("pass").disabled=passTargetButton.disabled=true;get("guide").textContent="Aim and hold to strike as the cross arrives.";}
+      layout=M.attackingLayout(layout,tactical);
+      view.resize(layout);
+      ballOrigin=layout.origin;
+      defenderPosition=M.defenderAt(layout,seconds());
+      if(tactical?.stage==="advance"&&tactical.result==="advanced"&&layout.scenario!=="cross"){ready();return;}
+      phase="receive";if(layout.scenario==="cross"){careerControls(true);get("pass").disabled=passTargetButton.disabled=true;get("guide").textContent="Aim now · Hold Shoot or Space for a first-time shot";}
       get("feedback").textContent=tactical?.stage==="advance"?"Final third reached - incoming cross":tacticalResult==="won"?"In space - pass incoming":layout.scenario==="cross"?"Incoming cross":"Receiving pass";
     }else ready();
   }
@@ -80,7 +84,7 @@
     const msg=advancing?(tactical.result==="advanced"?"Final third reached!":tactical.result==="lost"?"Possession lost":tactical.result==="intercepted"?"Pass intercepted":tactical.result==="timeout"?"Attack ended":tactical.pass?"Pass travelling":label+" · "+Math.ceil(9-tactical.elapsed)+"s"):
       tactical.result==="won"?(tactical.role==="support"?"Space created!":"Possession won!"):tactical.result==="missed"?"Opportunity missed - play continues":label+" · "+Math.ceil(8-tactical.elapsed)+"s";
     if(get("feedback").textContent!==msg)get("feedback").textContent=msg;
-    const guide=advancing?(tactical.result?(tactical.result==="advanced"?"Next: attack":"Match resumes"):tactical.pass?"Wait for the pass to arrive":tactical.near?"Pass lane clear - pass or move to the highlighted area":"Pass lane blocked - move around the defender"):
+    const guide=advancing?(tactical.result?(tactical.result==="advanced"?"Next: attack":"Match resumes"):tactical.pass?"Wait for the pass to arrive":tactical.near?"Pass to switch sides or dribble into the ring":"Lane blocked · Dribble into the ring"):
       tactical.result?(tactical.result==="won"?"Next: build the attack":"Match resumes"):tactical.near?"NOW! Use "+tacticalButton.textContent:"Move toward the highlighted ring · "+(touch.matches?"Use arrows":"WASD / arrows · Space or E");
     if(tacticalHint.textContent!==guide)tacticalHint.textContent=guide;
     tacticalButton.disabled=!!tactical.result||!!tactical.pass;tacticalButton.classList.toggle("ready",tactical.near);
@@ -320,7 +324,24 @@
       }
     }else if(activeCareer && phase==="receive"){
       if(preCharge)strength=M.power((preCharge.released??now)-preCharge.start);
-      if(elapsed>=.85){const pending=preCharge,aim=target;preCharge=null;ready();receivedAt=now;elapsed=0;if(pending){target=aim;input=pending.id;phase="charge";start=pending.start;mouse.disabled=buttons.disabled=true;get("pass").disabled=passTargetButton.disabled=true;if(pending.released!==null){start=now-(pending.released-pending.start);release(pending.id);}}}
+      if(elapsed>=.85){
+        const pending=preCharge,aim=target,pointer=aimPointer;
+        const arrows=[...keys].filter(key=>key.startsWith("Arrow"));
+        preCharge=null;
+        ready();
+        receivedAt=now;
+        elapsed=0;
+        target=aim;
+        aimPointer=pointer;
+        for(const key of arrows)keys.add(key);
+        if(pending){
+          press(pending.id);
+          // Keep the original duration even for a release before the ball arrives.
+          start=now-((pending.released??now)-pending.start);
+          if(pending.released!==null)release(pending.id);
+          else elapsed=now-start;
+        }
+      }
     }else if(activeCareer && phase==="outro"){
       if(!matchPaused)overviewMinute=Math.min(90,overviewMinute+delta*(90-activeCareer.match.minute)/outroSeconds*matchSpeed);
       matchClock(Math.floor(overviewMinute));
@@ -403,7 +424,7 @@
       if(screen.dataset.matchPhase!==phase)screen.dataset.matchPhase=phase;
       const receiving=layout.kind==="open"&&(phase==="receive"||phase==="waiting"), t=phase==="receive"?M.clamp(elapsed/.85,0,1):0;
       const incomingBall=receiving?{x:layout.incoming.x+(layout.origin.x-layout.incoming.x)*t,z:layout.incoming.z+(layout.origin.z-layout.incoming.z)*t,y:layout.scenario==="cross"?.11+1.6*Math.sin(t*Math.PI):.11}:null;
-      view.render({club,target,plan,shot,reducedActors,adjustResolution:phase==="ready"||phase==="charge",now:phase==="waiting"?frozenAt:now,approach,walk,walkBlend,heading,ballOrigin,defender:shot?.defender||defenderPosition,opponent,passMode,passIndex,incomingBall,
+      view.render({club,target,aimingCross:phase==="receive"&&canAim(),plan,shot,reducedActors,adjustResolution:phase==="ready"||phase==="charge",now:phase==="waiting"?frozenAt:now,approach,walk,walkBlend,heading,ballOrigin,defender:shot?.defender||defenderPosition,opponent,passMode,passIndex,incomingBall,
         trap:receiving?M.clamp((t-.58)/.42,0,1):M.clamp(1-(now-receivedAt)/.38,0,1),
         run:shot&&shot.result!=="Tackled"?1:phase==="run"?elapsed/contactDuration():0,flight:shot?elapsed:0});
     }
@@ -429,7 +450,7 @@
   window.addEventListener("keydown",e=>{
     if(phase==="off") return;
     if(e.code==="Escape"){
-      if(!e.repeat) phase==="charge" ? cancelInput() : exit();
+      if(!e.repeat) (phase==="charge"||preCharge) ? cancelInput() : exit();
       return;
     }
     if(phase==="waiting"){
@@ -440,7 +461,15 @@
       return;
     }
     if(phase==="tactical"){if(/^(Arrow(Left|Right|Up|Down)|Key[WASD])$/.test(e.code)){e.preventDefault();keys.add(e.code);}else if(e.code==="Space"||e.code==="KeyE"){e.preventDefault();if(!e.repeat)tacticalAction=true;}return;}
-    if(phase==="final"||phase==="intro"||phase==="outro"||phase==="receive") return;
+    if(phase==="receive"){
+      if(canAim() && (e.code==="Space"||e.code.startsWith("Arrow"))){
+        e.preventDefault();
+        if(e.code!=="Space")keys.add(e.code);
+        else if(!e.repeat)press("space");
+      }
+      return;
+    }
+    if(phase==="final"||phase==="intro"||phase==="outro") return;
     if(e.code==="KeyE"||e.code==="KeyQ"){
       if(!e.repeat)beginPass(e.code==="KeyE"?0:1,e.code);
       return;
@@ -462,6 +491,7 @@
   });
   function cancelInput(){
     keys.clear();preCharge=null;
+    if(phase==="receive"){strength=0;get("guide").textContent="Aim now · Hold Shoot or Space for a first-time shot";}
     aimPointer=dribblePointer=dribbleTarget=null;
     if(phase==="charge") ready(true);
   }
