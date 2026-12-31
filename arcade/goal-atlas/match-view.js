@@ -76,6 +76,54 @@
     const success=action&&near;
     return {...state,player,ball:success?{...player}:ball,elapsed,near,result:success?"won":elapsed>=8?"missed":null};
   }
+  // Winning possession starts a separate midfield build-up at this exact
+  // position. No shooting camera until a controlled ball enters the final third.
+  function progressionStart(state){
+    const dir=state.team==="home"?1:-1,player={...state.player};
+    const to=point(dir===1?83:17,player.y<32?22:42);
+    const defender=point(clamp(player.x+dir*14,7,93),clamp(player.y+(player.y<32?1:-1)*(state.role==="intercept"?-4:9),7,57));
+    return {...state,stage:"advance",player,ball:{...player},to,defender,runner:null,pass:null,elapsed:0,result:null,near:false};
+  }
+  function nextRunner(player,dir){
+    return point(clamp(player.x+dir*22,dir===1?8:17,dir===1?83:92),player.y<32?42:22);
+  }
+  function passContact(player,runner,defender){
+    const dx=runner.x-player.x,dy=runner.y-player.y,length=Math.hypot(dx,dy);
+    const t=clamp(((defender.x-player.x)*dx+(defender.y-player.y)*dy)/(length*length||1),0,1);
+    const hit=point(player.x+dx*t,player.y+dy*t);
+    return t>.04&&Math.hypot(hit.x-defender.x,hit.y-defender.y)<4?hit:null;
+  }
+  function progressionStep(state,move,dt,action=false){
+    if(state.result)return state;
+    const delta=clamp(dt,0,.06),elapsed=Math.min(9,state.elapsed+delta),dir=state.team==="home"?1:-1;
+    let {player,ball,defender}=state,pass=state.pass,runner=state.runner||nextRunner(player,dir);
+    let aim=state.to;
+    if(pass){
+      const f=clamp(pass.f+delta*30/pass.length,0,1);
+      ball=point(mix(pass.from.x,pass.to.x,f),mix(pass.from.y,pass.to.y,f));
+      pass={...pass,f};
+      if(f===1){
+        if(pass.blocked)return {...state,player,ball,defender,pass,runner,elapsed,result:"intercepted"};
+        // Camera stays on the pitch; switch control only when pass has arrived.
+        player={...ball};aim={...aim,y:player.y};pass=null;runner=nextRunner(player,dir);
+      }
+    }else{
+      const length=Math.max(1,Math.hypot(move.x,move.y));
+      player=point(clamp(player.x+move.x/length*16*delta,6,94),clamp(player.y+move.y/length*16*delta,5,59));
+      ball={...player};runner=nextRunner(player,dir);
+      if(action&&Math.hypot(runner.x-player.x,runner.y-player.y)>5){
+        const hit=passContact(player,runner,defender),blocked=!!hit;
+        const to=hit||runner;
+        pass={from:{...player},to:{...to},length:Math.max(.1,Math.hypot(to.x-player.x,to.y-player.y)),f:0,blocked};
+      }
+    }
+    const dx=ball.x-defender.x,dy=ball.y-defender.y,gap=Math.hypot(dx,dy),closing=elapsed<1.6?0:Math.min(gap,delta*(pass?6:7));
+    defender=point(defender.x+dx/(gap||1)*closing,defender.y+dy/(gap||1)*closing);
+    const reached=!pass&&dir*(player.x-aim.x)>-5&&player.y>12&&player.y<52;
+    const lost=!pass&&Math.hypot(player.x-defender.x,player.y-defender.y)<2.8;
+    const result=lost?"lost":reached?"advanced":elapsed>=9?"timeout":null;
+    return {...state,player,ball,defender,runner,pass,to:aim,elapsed,near:!pass&&!lost&&Math.hypot(runner.x-player.x,runner.y-player.y)>5&&!passContact(player,runner,defender),result};
+  }
   function tacticalData(state){
     const {role,team,player,ball,from,to}=state;
     const home=BASE.map(([x,y])=>point(x,y)),away=BASE.map(([x,y])=>point(100-x,y));
@@ -83,7 +131,8 @@
     own[9]=player;
     if(role==="support")own[6]=from;else opposition[6]=role==="press"?ball:from;
     if(role==="intercept")opposition[9]=to;
-    return {home,away,team,ball,event:roleLabels[role],goal:null,tactical:state};
+    if(state.stage==="advance"){own[6]=state.runner||nextRunner(state.player,team==="home"?1:-1);opposition[6]=state.defender;opposition[9]=point(team==="home"?76:24,32);}
+    return {home,away,team,ball,event:state.stage==="advance"?"Build the attack":roleLabels[role],goal:null,tactical:state};
   }
 
   function create(canvas){
@@ -113,10 +162,13 @@
       });
       draw(data.home,clubs.home);draw(data.away,clubs.away);
       if(data.tactical){
-        const t=data.tactical,dest=t.role==="support"?t.to:t.ball;
+        const t=data.tactical,dest=t.stage==="advance"?t.to:t.role==="support"?t.to:t.ball;
         ctx.strokeStyle=t.near?"#e6ff9a":"#f0ca78";ctx.lineWidth=2;ctx.setLineDash([6,4]);
         ctx.beginPath();ctx.arc(X(dest.x),Y(dest.y),width*.05,0,Math.PI*2);ctx.stroke();
         ctx.beginPath();ctx.moveTo(X(t.player.x),Y(t.player.y));ctx.lineTo(X(dest.x),Y(dest.y));ctx.stroke();ctx.setLineDash([]);
+        if(t.stage==="advance"&&t.runner){
+          ctx.beginPath();ctx.arc(X(t.runner.x),Y(t.runner.y),radius+5,0,Math.PI*2);ctx.strokeStyle="#b9ddff";ctx.stroke();
+        }
         ctx.beginPath();ctx.arc(X(t.player.x),Y(t.player.y),radius+5,0,Math.PI*2);ctx.strokeStyle="#fff5b0";ctx.lineWidth=3;ctx.stroke();
         ctx.fillStyle="#fff5b0";ctx.textAlign="center";ctx.font="bold 12px Arial";ctx.fillText("YOU",X(t.player.x),Y(t.player.y)-radius-8);
       }
@@ -125,9 +177,9 @@
       const labelY=top+height+Math.min(24,(h-top-height)*.4);
       ctx.textAlign="left";ctx.fillStyle="#f7e6d3";circle(clubs.home.color,left+7,labelY,5,"#f7e6d3");ctx.fillText(clubs.home.short,left+17,labelY);
       ctx.textAlign="right";circle(clubs.away.color,left+width-7,labelY,5,"#f7e6d3");ctx.fillStyle="#f7e6d3";ctx.fillText(clubs.away.short,left+width-17,labelY);
-      ctx.textAlign="center";ctx.fillStyle="#ffb4a5";ctx.font="600 "+Math.max(10,Math.min(14,w*.025))+"px Arial";ctx.fillText(data.tactical?roleLabels[data.tactical.role]:"Accelerated match",w/2,labelY);ctx.restore();
+      ctx.textAlign="center";ctx.fillStyle="#ffb4a5";ctx.font="600 "+Math.max(10,Math.min(14,w*.025))+"px Arial";ctx.fillText(data.tactical?(data.tactical.stage==="advance"?"Build the attack":roleLabels[data.tactical.role]):"Accelerated match",w/2,labelY);ctx.restore();
     }
     return {render};
   }
-  return {timeline,sample,create,tacticalStart,tacticalStep,tacticalData,roleLabels};
+  return {timeline,sample,create,tacticalStart,tacticalStep,progressionStart,progressionStep,tacticalData,roleLabels};
 });

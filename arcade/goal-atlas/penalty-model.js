@@ -80,6 +80,77 @@
     const x=from.x+(to.x-from.x)*t;
     return Math.abs(x-defender.x)<.48?t:null;
   }
+  // The actual ball centre stays one radius above the turf. Flight and
+  // loose-ball motion are sampled analytically, independent of frame rate.
+  const R=.11,G=9.81,ROLL=3.0;
+  function launch(from,x,y,z,duration){
+    return {vx:(x-from.x)/duration,vy:(y-R)/duration+G*duration/2,vz:(z-from.z)/duration};
+  }
+  function flightAt(from,velocity,t){
+    const {vx,vy,vz}=velocity;
+    return {x:from.x+vx*t,y:Math.max(R,R+vy*t-G*t*t/2),z:from.z+vz*t};
+  }
+  function rolling(from,to,speed,stop=false){
+    const distance=Math.hypot(to.x-from.x,to.z-from.z),initial=stop?Math.sqrt(2*ROLL*distance):Math.max(speed,Math.sqrt(2*ROLL*distance)+.3);
+    return {initial,distance,ax:(to.x-from.x)/(distance||1),az:(to.z-from.z)/(distance||1),duration:distance?2*distance/(initial+Math.sqrt(Math.max(0,initial*initial-2*ROLL*distance))):0};
+  }
+  function rollTime(path,distance){
+    return distance?2*distance/(path.initial+Math.sqrt(Math.max(0,path.initial**2-2*ROLL*distance))):0;
+  }
+  function rollAt(from,path,seconds){
+    const t=clamp(seconds,0,path.duration);
+    const d=clamp(path.initial*t-ROLL*t*t/2,0,path.distance);
+    return {x:from.x+path.ax*d,y:R,z:from.z+path.az*d};
+  }
+  function looseAt(position,velocity,seconds){
+    let {x,y,z}=position,{vx,vy,vz}=velocity,t=Math.max(0,seconds);
+    // Air drag is modest; each turf contact dissipates energy. Once the
+    // rebound is below ankle height, the ball rolls to a genuine stop.
+    for(let i=0;i<6&&t>0;i++){
+      if(y<=R+1e-8&&vy<.55){
+        const speed=Math.hypot(vx,vz),a=Math.min(t,speed/ROLL),d=speed*a-ROLL*a*a/2;
+        return {x:x+vx/(speed||1)*d,y:R,z:z+vz/(speed||1)*d};
+      }
+      const hit=(vy+Math.sqrt(Math.max(0,vy*vy+2*G*(y-R))))/G;
+      const dt=Math.min(t,hit),travel=-Math.expm1(-.16*dt)/.16;
+      x+=vx*travel;z+=vz*travel;y=Math.max(R,y+vy*dt-G*dt*dt/2);
+      if(t<=hit)return {x,y,z};
+      t-=hit;y=R;
+      vx*=Math.exp(-.16*hit)*.78;vz*=Math.exp(-.16*hit)*.78;
+      vy=Math.max(0,G*hit-vy)*.38;
+    }
+    return {x,y,z};
+  }
+  function finishShot(shot){
+    shot.velocity=launch(shot.from,shot.x,shot.y,shot.toZ,shot.duration);
+    // Keep the existing success thresholds but resolve actual frame contact.
+    if(shot.result==="Miss"&&((Math.abs(Math.abs(shot.x)-3.66)<=R&&shot.y<=2.44+R)||
+      (Math.abs(shot.y-2.44)<=R&&Math.abs(shot.x)<=3.66+R)))shot.frame=true;
+    return shot;
+  }
+  function afterImpact(shot,seconds){
+    const pos={x:shot.x,y:shot.y,z:shot.toZ??11},vel={...shot.velocity};
+    vel.vy-=G*shot.duration;
+    if(shot.result==="Saved"||shot.result==="Blocked"||shot.frame){
+      // Contact with player: reflect normal velocity, retain some lateral
+      // momentum, and let the loose ball bounce or roll back into play.
+      vel.vx*=.32;vel.vz=-Math.abs(vel.vz)*(shot.frame?.35:.24);vel.vy=Math.max(.65,Math.abs(vel.vy)*.23);
+      return looseAt(pos,vel,seconds);
+    }
+    if(shot.result==="Goal"){
+      // Behind the line, the side/back net and turf absorb the remaining
+      // energy. The ball cannot travel through the back of the net.
+      const rear=12.4-R,side=3.66-R,top=2.44-R;
+      const up=vel.vy>0&&vel.vy**2>=2*G*(top-pos.y)?(vel.vy-Math.sqrt(Math.max(0,vel.vy**2-2*G*(top-pos.y))))/G:Infinity;
+      const hit=Math.max(0,Math.min((rear-pos.z)/Math.max(.01,vel.vz),vel.vx>0?(side-pos.x)/vel.vx:vel.vx<0?(-side-pos.x)/vel.vx:Infinity,up));
+      const first=looseAt(pos,vel,Math.min(seconds,hit));
+      if(seconds<=hit)return first;
+      const trapped={x:clamp(first.x,-side,side),y:Math.min(top,first.y),z:Math.min(rear,first.z)};
+      const net=looseAt(trapped,{vx:vel.vx*.035,vy:(up===hit?-Math.abs(vel.vy-G*hit):vel.vy-G*hit)*.32,vz:vel.vz*.035},seconds-hit);
+      return {x:clamp(net.x,-side,side),y:Math.min(top,net.y),z:clamp(net.z,11,rear)};
+    }
+    return looseAt(pos,vel,seconds);
+  }
   function shoot(target, strength, offset, plan, random = Math.random, style = "normal", from=SPOT, defender=null) {
     const p = clamp(strength,0,1);
     const error = Math.max(0, Math.abs(offset)-.18) / .82;
@@ -96,11 +167,11 @@
     const distance = Math.hypot(x-k.x-along*dx,y-k.y-along*dy);
     const saved = distance <= .42 || (!plan.side && Math.abs(x)<.46 && y<1.78);
     const result = Math.abs(x)>3.55 || y>2.33 ? "Miss" : saved ? "Saved" : "Goal";
-    const shot={x,y,duration,result,plan,style:chip?"panenka":"normal",from:{...from},toZ:11,defender};
+    const shot=finishShot({x,y,duration,result,plan,style:chip?"panenka":"normal",from:{...from},toZ:11,defender});
     const t=collisionFraction(from,{x,z:11},defender);
     if(t!==null){
       const impact=ball(shot,t*duration);
-      if(impact.y<1.6)return {...shot,x:impact.x,y:impact.y,toZ:impact.z,duration:duration*t,result:"Blocked"};
+      if(impact.y<1.6)return {...shot,x:impact.x,y:impact.y,toZ:impact.z,duration:duration*t,result:"Blocked",frame:false};
     }
     return shot;
   }
@@ -110,15 +181,15 @@
     const y=Math.max(.11,target.y+Math.max(0,(p-.88)/.12)*.48-(p<.22?(.22-p)*2:0));
     const travel=Math.hypot(11-from.z,x-from.x),duration=travel/(chip?7+10*p:10+23*p);
     const reach=2+54*p;
-    if(p<.25&&reach<travel){const t=reach/travel;return {x:from.x+(x-from.x)*t,y:.11,duration:Math.max(.15,reach/(6+12*p)),result:"Miss",plan:{side:0,high:false,react:.18},style:"normal",from:{...from},toZ:from.z+(11-from.z)*t,defender,short:true};}
+    if(p<.25&&reach<travel){const t=reach/travel,to={x:from.x+(x-from.x)*t,z:from.z+(11-from.z)*t},roll=rolling(from,to,0,true);return {x:to.x,y:R,duration:roll.duration,result:"Miss",plan:{side:0,high:false,react:.18},style:"normal",from:{...from},toZ:to.z,defender,short:true,roll};}
     const plan={side:Math.abs(x)<.55?0:Math.sign(x),high:y>1.3,react:.18};
     const k=keeper(plan,duration),dx=k.handsX-k.x,dy=k.handsY-k.y;
     const along=clamp(((x-k.x)*dx+(y-k.y)*dy)/(dx*dx+dy*dy),-.67,1);
     const saved=Math.hypot(x-k.x-along*dx,y-k.y-along*dy)<=.37||(!plan.side&&Math.abs(x)<.46&&y<1.78);
     const result=Math.abs(x)>3.55||y>2.33?"Miss":saved?"Saved":"Goal";
-    let shot={x,y,duration,result,plan,style:chip?"panenka":"normal",from:{...from},toZ:11,defender};
+    let shot=finishShot({x,y,duration,result,plan,style:chip?"panenka":"normal",from:{...from},toZ:11,defender});
     const t=collisionFraction(from,{x,z:11},defender);
-    if(t!==null){const impact=ball(shot,t*duration);if(impact.y<1.6)shot={...shot,x:impact.x,y:impact.y,toZ:impact.z,duration:duration*t,result:"Blocked"};}
+    if(t!==null){const impact=ball(shot,t*duration);if(impact.y<1.6)shot={...shot,x:impact.x,y:impact.y,toZ:impact.z,duration:duration*t,result:"Blocked",frame:false};}
     return shot;
   }
   function passOptions(layout){
@@ -154,13 +225,13 @@
     const from=layout.origin,to=option.target,p=clamp(strength,0,1),dx=to.x-from.x,dz=to.z-from.z,length=Math.max(.15,Math.hypot(dx,dz));
     const ideal=passPower(from,to), low=ideal-.24, high=ideal+.23;
     const reach=p<low?clamp(p/Math.max(.15,low)*.78,.05,.78):p>high?1.18:1;
-    const end={x:from.x+dx*reach,z:from.z+dz*reach},speed=5+16*p,full=Math.max(.15,length*reach/speed);
+    const end={x:from.x+dx*reach,z:from.z+dz*reach},speed=5+16*p,roll=rolling(from,end,speed,reach!==1),full=roll.duration;
     const vx=end.x-from.x,vz=end.z-from.z;
     const t=defender?((defender.x-from.x)*vx+(defender.z-from.z)*vz)/(vx*vx+vz*vz):0;
     const hit=defender&&t>0&&t<1&&Math.hypot(from.x+vx*t-defender.x,from.z+vz*t-defender.z)<.55;
     const plan={side:0,high:false,react:.18};
-    const base={kind:"pass",from,receiver:to,optionId:option.id,runner:option.position,runnerDuration:length/speed,plan,defender};
-    if(hit)return {...base,to:{x:from.x+vx*t,z:from.z+vz*t},passDuration:full*t,duration:full*t,result:"Intercepted"};
+    const base={kind:"pass",from,receiver:to,optionId:option.id,runner:option.position,runnerDuration:length/speed,plan,defender,roll};
+    if(hit)return {...base,to:{x:from.x+vx*t,z:from.z+vz*t},passDuration:rollTime(roll,roll.distance*t),duration:rollTime(roll,roll.distance*t),result:"Intercepted"};
     if(reach!==1)return {...base,to:end,passDuration:full,duration:full,result:"Missed pass"};
     // The receiver shoots from the position at which the ball actually arrives.
     const follow=openShot(aim(to.x>0?-2.65:2.65,1.35),.67,to,defender),settle=.22;
@@ -169,35 +240,45 @@
   function pass(layout,strength,offset,plan,defender,random=Math.random){
     if(layout.passTarget)return passLane(layout,strength,layout.passTarget,defender);
     const from=layout.origin,to=layout.receiver,p=clamp(strength,0,1);
-    const length=Math.hypot(to.x-from.x,to.z-from.z), full=length/(6+14*p);
+    const speed=6+14*p,roll=rolling(from,to,speed),full=roll.duration;
     const intercepted=collisionFraction(from,to,defender);
     if(intercepted!==null){
       const end={x:from.x+(to.x-from.x)*intercepted,z:from.z+(to.z-from.z)*intercepted};
-      return {kind:"pass",from,to:end,receiver:to,passDuration:full*intercepted,duration:full*intercepted,result:"Intercepted",plan,defender};
+      return {kind:"pass",from,to:end,receiver:to,passDuration:rollTime(roll,roll.distance*intercepted),duration:rollTime(roll,roll.distance*intercepted),result:"Intercepted",plan,defender,roll};
     }
     if(p<.30||p>.93||Math.abs(offset)>.92){
       const reach=p<.30?.5:1.13;
       const end={x:from.x+(to.x-from.x)*reach,z:from.z+(to.z-from.z)*reach};
-      return {kind:"pass",from,to:end,receiver:to,passDuration:full*reach,duration:full*reach,result:"Missed pass",plan,defender};
+      const missed=rolling(from,end,speed,true);return {kind:"pass",from,to:end,receiver:to,passDuration:missed.duration,duration:missed.duration,result:"Missed pass",plan,defender,roll:missed};
     }
     const follow=layout.scenario?openShot(aim(to.x>0?-2.65:2.65,1.35),.67,to,null):shoot(aim(to.x>0?-2.65:2.65,1.35),.67,Math.min(.4,Math.abs(offset)*.35),plan,random,"normal",to);
     const settle=.22;
-    return {kind:"pass",from,to,receiver:to,passDuration:full,duration:full+settle+follow.duration,settle,follow,result:follow.result==="Goal"?"Assist":"Pass completed",plan:follow.plan,defender};
+    return {kind:"pass",from,to,receiver:to,passDuration:full,duration:full+settle+follow.duration,settle,follow,result:follow.result==="Goal"?"Assist":"Pass completed",plan:follow.plan,defender,roll};
   }
   function ball(shot, seconds) {
-    if(shot.short){const u=clamp(seconds/shot.duration,0,1),t=1-(1-u)*(1-u);return {x:shot.from.x+(shot.x-shot.from.x)*t,z:shot.from.z+(shot.toZ-shot.from.z)*t,y:.11+.08*Math.sin(u*Math.PI)};}
-    if(shot.result==="Tackled")return {x:shot.defender.x,z:shot.defender.z,y:.11};
+    if(shot.short)return rollAt(shot.from,shot.roll,seconds);
+    if(shot.result==="Tackled")return {x:shot.defender.x,z:shot.defender.z,y:R};
     if(shot.kind==="pass"){
       if(shot.follow&&seconds>=shot.passDuration+shot.settle)return ball(shot.follow,seconds-shot.passDuration-shot.settle);
-      const t=clamp(seconds/shot.passDuration,0,1);
-      return {x:shot.from.x+(shot.to.x-shot.from.x)*t,z:shot.from.z+(shot.to.z-shot.from.z)*t,y:.11+.06*Math.sin(t*Math.PI)};
+      if(seconds>=shot.passDuration)return {x:shot.to.x,y:R,z:shot.to.z};
+      return rollAt(shot.from,shot.roll,seconds);
     }
-    const t = clamp(seconds/shot.duration,0,1);
-    const after = Math.max(0,seconds-shot.duration);
-    const from=shot.from||SPOT, endZ=shot.toZ??11;
-    const bounce = shot.result==="Saved"||shot.result==="Blocked" ? -1 : 1;
-    return {x:from.x+(shot.x-from.x)*t, z:from.z+(endZ-from.z)*t+bounce*Math.min(shot.result==="Goal"?1.25:shot.result==="Blocked"?1.0:5,after*10),
-      y:Math.max(.11,.11+(shot.y-.11)*t+(4.905*shot.duration**2+(shot.style==="panenka"?.85:0))*t*(1-t)-4.905*after**2)};
+    if(seconds<=shot.duration){
+      if(seconds===shot.duration)return {x:shot.x,y:shot.y,z:shot.toZ??11};
+      return flightAt(shot.from||SPOT,shot.velocity,Math.max(0,seconds));
+    }
+    return afterImpact(shot,seconds-shot.duration);
+  }
+  // Pattern rotation follows displacement rather than wall clock, including
+  // the pass reception pause and the moment a loose ball comes to rest.
+  function ballSpin(shot,seconds,position=ball(shot,seconds)){
+    if(shot.result==="Tackled")return 0;
+    if(shot.kind==="pass"&&shot.follow&&seconds>=shot.passDuration+shot.settle){
+      return Math.hypot(shot.to.x-shot.from.x,shot.to.z-shot.from.z)*6+
+        ballSpin(shot.follow,seconds-shot.passDuration-shot.settle,position);
+    }
+    const p=position,from=shot.from||SPOT;
+    return Math.hypot(p.x-from.x,p.z-from.z)*6;
   }
   // Articulated run-up in metres. Feet are world-space anchors during stance,
   // and a planted left foot remains fixed until the follow-through finishes.
@@ -290,7 +371,7 @@
       get finished() { return results.length===5; }
     };
   }
-  const api = {turn,outcomeHint,passPower,clamp,runTime,contactTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,dribbleStep,shoot,openShot,passOptions,passLane,pass,ball,kickPose,series};
+  const api = {turn,outcomeHint,passPower,clamp,runTime,contactTime,timing,power,direction,moveDirection,aimDirection,approachOffset,aim,guess,keeper,layoutFor,defenderAt,dribbleStep,shoot,openShot,passOptions,passLane,pass,ball,ballSpin,kickPose,series};
   if (typeof module==="object") module.exports=api;
   else root.PenaltyModel=api;
 })(globalThis);

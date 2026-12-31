@@ -18,7 +18,7 @@
   const scenarioNames={through:"Through ball",cross:"Cross - first touch",wing:"Wing attack",penalty:"Penalty opportunity"};
   const contactDuration=()=>layout.kind==="open"?M.contactTime:M.runTime;
   function recordOutcome(outcome){if(careerOutcome.length===chanceIndex)careerOutcome.push({minute:careerMinute,outcome,...(tacticalResult?{offBall:tacticalResult}:{})});}
-  function nextChance(){const c=activeCareer;const item=chances[chanceIndex];tacticalResult=null;delete screen.dataset.offballResult;c.match={...c.match,...item};layout=M.layoutFor(c.match);screen.dataset.chanceKind=layout.kind;screen.dataset.scenario=layout.scenario||"penalty";called=false;request.textContent="Call for ball";view.resize(layout);ready();}
+  function nextChance(){const c=activeCareer;const item=chances[chanceIndex];tacticalResult=null;delete screen.dataset.offballResult;delete screen.dataset.offballStage;delete screen.dataset.progressResult;c.match={...c.match,...item};layout=M.layoutFor(c.match);screen.dataset.chanceKind=layout.kind;screen.dataset.scenario=layout.scenario||"penalty";called=false;request.textContent="Call for ball";view.resize(layout);ready();}
   const simControls=get("simulation"), speed=get("speed"), pause=get("pause"), request=get("request");
   speed.onchange=()=>{matchSpeed=Number(speed.value);};
   pause.onclick=()=>{matchPaused=!matchPaused;pause.textContent=matchPaused?"Resume":"Pause";};
@@ -44,7 +44,7 @@
       :"Aim at the goal. Hold left click or Space, then release at 55–80%.";
     get("chance").textContent=(scenarioNames[layout.scenario]||scenarioNames.penalty)+" · "+(chanceIndex+1)+"/"+chances.length;
     get("instructions").textContent=open ? aim+" "+(touch.matches
-      ?"Tap Pass #10 or Through #7.":"Tap E to pass to #10 or Q to lead #7.")+" First, move off the ball to win space or possession. Then you have "+decisionTime+" seconds before pressure."
+      ?"Tap Pass #10 or Through #7.":"Tap E to pass to #10 or Q to lead #7.")+" First, win space or possession and build an attack to reach the final third. Then you have "+decisionTime+" seconds before pressure."
       :"Press in green. "+aim;
     startPointer=null;
     brief.hidden=false;
@@ -61,9 +61,9 @@
     start=last=seconds();keys.clear();tacticalControls.hidden=true;get("movement").hidden=true;
     screen.classList.remove("tactical");
     if(layout.kind==="open"){
-      if(tacticalResult==="won"&&tactical?.role!=="support"){ready();get("feedback").textContent="Ball won - counterattack!";return;}
+      if(tactical?.stage==="advance"&&tactical.result==="advanced"&&layout.scenario!=="cross"){ready();get("feedback").textContent="Final third reached - choose your chance";return;}
       phase="receive";if(layout.scenario==="cross"){careerControls(true);get("pass").disabled=passTargetButton.disabled=true;get("guide").textContent="Aim and hold to strike as the cross arrives.";}
-      get("feedback").textContent=tacticalResult==="won"?"In space - pass incoming":layout.scenario==="cross"?"Incoming cross":"Receiving pass";
+      get("feedback").textContent=tactical?.stage==="advance"?"Final third reached - incoming cross":tacticalResult==="won"?"In space - pass incoming":layout.scenario==="cross"?"Incoming cross":"Receiving pass";
     }else ready();
   }
   function beginTactical(){
@@ -76,15 +76,23 @@
   }
   tacticalButton.onclick=()=>{if(phase==="tactical")tacticalAction=true;};
   function renderTactical(){
-    const c=activeCareer, label=MatchOverview.roleLabels[tactical.role],teams={home:C.club(c.match.home),away:C.club(c.match.away)};
-    const msg=tactical.result==="won"?(tactical.role==="support"?"Space created!":"Possession won!"):tactical.result==="missed"?"Opportunity missed - play continues":label+" • "+Math.ceil(8-tactical.elapsed)+"s";
+    const c=activeCareer, advancing=tactical.stage==="advance",label=advancing?"Build the attack":MatchOverview.roleLabels[tactical.role],teams={home:C.club(c.match.home),away:C.club(c.match.away)};
+    const msg=advancing?(tactical.result==="advanced"?"Final third reached!":tactical.result==="lost"?"Possession lost":tactical.result==="intercepted"?"Pass intercepted":tactical.result==="timeout"?"Attack ended":tactical.pass?"Pass travelling":label+" · "+Math.ceil(9-tactical.elapsed)+"s"):
+      tactical.result==="won"?(tactical.role==="support"?"Space created!":"Possession won!"):tactical.result==="missed"?"Opportunity missed - play continues":label+" · "+Math.ceil(8-tactical.elapsed)+"s";
     if(get("feedback").textContent!==msg)get("feedback").textContent=msg;
-    const guide=tactical.result?"Next: attack":tactical.near?"NOW! Use "+tacticalButton.textContent:"Move toward the highlighted ring • "+(touch.matches?"Use arrows":"WASD / arrows • Space or E");
+    const guide=advancing?(tactical.result?(tactical.result==="advanced"?"Next: attack":"Match resumes"):tactical.pass?"Wait for the pass to arrive":tactical.near?"Pass lane clear - pass or move to the highlighted area":"Pass lane blocked - move around the defender"):
+      tactical.result?(tactical.result==="won"?"Next: build the attack":"Match resumes"):tactical.near?"NOW! Use "+tacticalButton.textContent:"Move toward the highlighted ring · "+(touch.matches?"Use arrows":"WASD / arrows · Space or E");
     if(tacticalHint.textContent!==guide)tacticalHint.textContent=guide;
-    tacticalButton.disabled=!!tactical.result;tacticalButton.classList.toggle("ready",tactical.near);
-    screen.dataset.matchPhase=phase;screen.dataset.offballRole=tactical.role;screen.dataset.offballX=tactical.player.x.toFixed(2);screen.dataset.offballY=tactical.player.y.toFixed(2);screen.dataset.offballNear=String(!!tactical.near);
-    const destination=tactical.role==="support"?tactical.to:tactical.ball;screen.dataset.offballTargetX=destination.x.toFixed(2);screen.dataset.offballTargetY=destination.y.toFixed(2);
+    tacticalButton.disabled=!!tactical.result||!!tactical.pass;tacticalButton.classList.toggle("ready",tactical.near);
+    screen.dataset.matchPhase=phase;screen.dataset.offballStage=advancing?"advance":"acquire";screen.dataset.offballRole=tactical.role;screen.dataset.offballX=tactical.player.x.toFixed(2);screen.dataset.offballY=tactical.player.y.toFixed(2);screen.dataset.offballNear=String(!!tactical.near);
+    const destination=advancing?tactical.to:tactical.role==="support"?tactical.to:tactical.ball;screen.dataset.offballTargetX=destination.x.toFixed(2);screen.dataset.offballTargetY=destination.y.toFixed(2);
     overview.render(MatchOverview.tacticalData(tactical),teams);
+  }
+  function resumeMatchAfterChance(){
+    overviewMinute=careerMinute;start=last=seconds();keys.clear();tacticalControls.hidden=true;get("movement").hidden=true;screen.classList.remove("tactical");
+    visualTimeline=MatchOverview.timeline(minute=>C.scoreAt(activeCareer.state,activeCareer.match,minute,careerOutcome));
+    if(++chanceIndex<chances.length){nextChance();phase="intro";}else phase="outro";
+    careerControls(false);get("feedback").textContent="Match resumes";pressure.hidden=true;
   }
   function resumeAction(){
     if(phase!=="waiting")return;
@@ -300,8 +308,16 @@
       if(careerMinute===activeCareer.match.minute){waitForAction(now);elapsed=0;}
     }else if(activeCareer && phase==="tactical"){
       const move=M.moveDirection(keys), x=Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft")), y=Number(keys.has("ArrowDown"))-Number(keys.has("ArrowUp"));
-      tactical=MatchOverview.tacticalStep(tactical,{x:move.x+x,y:-move.z+y},delta,tacticalAction);tacticalAction=false;
-      if(tactical.result){if(!tacticalFinished){tacticalFinished=now;tacticalResult=tactical.result;screen.dataset.offballResult=tacticalResult;}else if(now-tacticalFinished>.7){beginReceive();elapsed=0;}}
+      const advancing=tactical.stage==="advance",step=advancing?MatchOverview.progressionStep:MatchOverview.tacticalStep;
+      tactical=step(tactical,{x:move.x+x,y:-move.z+y},delta,tacticalAction);tacticalAction=false;
+      if(tactical.result){
+        if(!tacticalFinished){tacticalFinished=now;if(advancing)screen.dataset.progressResult=tactical.result;else{tacticalResult=tactical.result;screen.dataset.offballResult=tacticalResult;}}
+        else if(now-tacticalFinished>.7){
+          if(!advancing&&tactical.result==="won"){tactical=MatchOverview.progressionStart(tactical);tacticalFinished=0;keys.clear();tacticalButton.textContent="Pass forward";}
+          else if(advancing&&tactical.result==="advanced"){beginReceive();elapsed=0;}
+          else{recordOutcome(tactical.result==="intercepted"?"Intercepted":tactical.result==="lost"?"Tackled":"Missed pass");resumeMatchAfterChance();elapsed=0;}
+        }
+      }
     }else if(activeCareer && phase==="receive"){
       if(preCharge)strength=M.power((preCharge.released??now)-preCharge.start);
       if(elapsed>=.85){const pending=preCharge,aim=target;preCharge=null;ready();receivedAt=now;elapsed=0;if(pending){target=aim;input=pending.id;phase="charge";start=pending.start;mouse.disabled=buttons.disabled=true;get("pass").disabled=passTargetButton.disabled=true;if(pending.released!==null){start=now-(pending.released-pending.start);release(pending.id);}}}
@@ -361,7 +377,7 @@
       get("guide").textContent=activeCareer?M.outcomeHint(shot):"Attempt "+match.attempts.length+" of 5";
     }
     if(phase==="result" && elapsed>=shot.duration+(activeCareer?2:1.24)){
-      if(activeCareer){overviewMinute=careerMinute;start=now;visualTimeline=MatchOverview.timeline(minute=>C.scoreAt(activeCareer.state,activeCareer.match,minute,careerOutcome));if(++chanceIndex<chances.length){nextChance();phase="intro";}else phase="outro";careerControls(false);get("feedback").textContent="Match resumes";pressure.hidden=true;}
+      if(activeCareer){resumeMatchAfterChance();}
       else if(match.finished){
         phase="final";
         get("feedback").textContent="";
