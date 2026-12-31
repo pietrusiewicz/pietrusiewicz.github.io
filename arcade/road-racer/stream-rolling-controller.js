@@ -2,7 +2,7 @@
 (function(){
  'use strict';
  const INTERVAL=10000,WINDOW_MS=60000,WINDOW_MAX=4,RETRY_DELAY=30000,FAILURE_MAX=48;
- let rolling=null,active=[],count=0,last=0,controller=null,busy=false,notice=null,pending=null,lastForward=null,showUntil=0,history=[],failed=new Map(),sessionGeneration=0;
+ let rolling=null,active=[],count=0,last=0,controller=null,busy=false,notice=null,pending=null,lastForward=null,lastProbe=-Infinity,showUntil=0,history=[],failed=new Map(),sessionGeneration=0;
  const dist=(a,b)=>GlobalRoutes.distance(a,b);
  function status(text){if(!notice){notice=document.createElement('small');notice.id='rr-stream-status';notice.setAttribute('role','status');document.querySelector('#free-hud div')?.append(notice)}if(notice.textContent!==text)notice.textContent=text}
  function rememberFailure(id,value){failed.delete(id);failed.set(id,value);while(failed.size>FAILURE_MAX)failed.delete(failed.keys().next().value)}
@@ -27,7 +27,7 @@
  }
  function init(tile){
   const [u,v]=tile.graph.spawn,w=tile.graph.ways.find(w=>w.segments.some(([a,b])=>a===u&&b===v||a===v&&b===u));
-  rolling=RollingWindowPrototype.create(tile,{id:w.id,u,v});active=[tile];last=tile.time;history=[tile.time];count=0;failed.clear();lastForward=null;currentSession();return tile
+  rolling=RollingWindowPrototype.create(tile,{id:w.id,u,v});active=[tile];last=tile.time;history=[tile.time];count=0;failed.clear();lastForward=null;lastProbe=-Infinity;currentSession();return tile
  }
  function currentSession(){sessionGeneration++;controller?.abort();busy=false;pending=null}
  function prepare(tile,edge){
@@ -38,7 +38,7 @@
  function tick(p,net,extend){
   if(state!=='drive'||busy)return;
   if(p.speed>=1)lastForward=p.yaw;else if(lastForward===null){if(!notice)status('Auto: doładowanie mapy w czasie jazdy, maks. 3 aktywne obszary.');return}
-  const probe=p.end&&p.speed<1?{...p,yaw:lastForward}:p,now=Date.now();
+  const now=Date.now();if(now-lastProbe<250)return;lastProbe=now;const probe=p.end&&p.speed<1?{...p,yaw:lastForward}:p;
   const c=candidate(probe,net,active,id=>failed.get(id)?.permanent===true);
   if(!c){if(now<showUntil)return;const any=candidate(probe,net,active);const f=any&&failed.get(any.id);status(f?.permanent?'Granica mapy: '+f.message+' Zawróć lub wybierz inną drogę.':p.end?'Granica mapy: brak potwierdzonego połączenia. Zawróć.':'Auto: doładowano '+count+'; aktywne '+active.length+'. Jedź w kierunku granicy mapy.');return}
   const cached=GlobalAreas.cachedAdjacent?.(c.center,rolling.current,c.id);
