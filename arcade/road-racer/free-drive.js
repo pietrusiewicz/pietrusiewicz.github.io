@@ -72,6 +72,7 @@ function createFreeDrive(graph){
   const dem=graph.onlineArea&&window.driveDEM
   if(dem)dem.mount(scene,camera)
   const height=(x,z)=>dem?dem.grid.sample(x,z):0
+  const onlineSigns=graph.onlineArea&&window.OnlineSigns?OnlineSigns.create(T,scene,height,([x,y])=>[(x-lon)*111195*Math.cos(lat*Math.PI/180),(lat-y)*111195]):null
   let cullCity,cityObjects=[],expanded=false
   const citySeed=seed
   function buildCity(target,reuse=null){
@@ -83,7 +84,7 @@ function createFreeDrive(graph){
     for(const o of objects){scene.remove(o);o.traverse(x=>{if(x.geometry&&!shared.has(x.geometry))geometry.add(x.geometry);if(x.material){for(const m of Array.isArray(x.material)?x.material:[x.material])materials.add(m)}})}
     geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());cull?.dispose?.()
   }
-  const initial=buildCity(net);cullCity=initial.cull;cityObjects=initial.objects
+  const initial=buildCity(net);cullCity=initial.cull;cityObjects=initial.objects;onlineSigns?.replace(net,window.onlineAreaData?.metadata)
 
   const clamp=T.MathUtils.clamp
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -180,7 +181,7 @@ function createFreeDrive(graph){
     const p=pose
     const y=height(p.x,p.z)
     car.position.set(p.x,y,p.z)
-    cullCity(car.position)
+    cullCity(car.position);onlineSigns?.update(car.position)
     if(!intro&&graph.onlineArea){(window.RollingDemoController||window.OnlineRollingController||window.GlobalStreamController)?.tick(p,net,extend);window.GlobalGPS?.tick(p,net)}
     car.rotation.set(0,p.yaw,-steer*v*.0018,'YXZ')
     if(dem){
@@ -222,7 +223,7 @@ function createFreeDrive(graph){
     try{window.mapOSM=next.map;seed=citySeed;built=buildCity(target,cullCity.textures)}
     catch(e){dropCity(scene.children.filter(o=>!before.has(o)));window.mapOSM=previousMap;throw e}
     finally{seed=previousSeed}
-    dropCity(cityObjects);cityObjects=built.objects;cullCity=built.cull;net=target;pose.edge=match;graph=next.graph;window.onlineAreaData=next;expanded=true;tx?.commit()
+    dropCity(cityObjects);cityObjects=built.objects;cullCity=built.cull;net=target;pose.edge=match;graph=next.graph;window.onlineAreaData=next;expanded=true;tx?.commit();onlineSigns?.replace(net,next.metadata)
     refreshContext=mapContext();lastCell='';lastStreet='';mount();cullCity(new V(pose.x,height(pose.x,pose.z),pose.z))
     return {added:next.added,ms:performance.now()-t0}
   }
@@ -235,6 +236,7 @@ function createFreeDrive(graph){
     $('#free-turn').onclick=turnBack
     document.body.classList.add('freestyle')
     $('footer span').textContent='BEGINNER3D / Free Drive · '+graph.city
+    if(onlineSigns)$('footer span').append(' · Znaki OSM (orientacyjne)')
     if(dem){
       const credit=document.createElement('a')
       credit.href='terrain-credits.html';credit.target='_blank';credit.rel='noopener'
@@ -246,5 +248,5 @@ function createFreeDrive(graph){
     $('#assist').hidden=true
     $('#assist-info').textContent='Sterujesz ręcznie. Przytrzymaj hamulec po zatrzymaniu, by cofać. Spacja włącza ręczny. U wykonuje nawrót.'
   }
-  return {get net(){return net},pose,drive,reset,render,turnBack,mount,extend}
+  return {signs:()=>onlineSigns?.snapshot(),get net(){return net},pose,drive,reset,render,turnBack,mount,extend}
 }
