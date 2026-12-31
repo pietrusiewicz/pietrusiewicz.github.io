@@ -427,7 +427,7 @@ function penaltyView(canvas) {
     if(layout.kind==="open")renderSupporters(state);
     const gait=measure(strikerMotion,ballOrigin.x+(approach?.x||0),ballOrigin.z+(approach?.z||0),now,!shot&&!incomingBall&&run===0);
     striker(club,run,flight,approach,walk,walkBlend,ballOrigin,heading,layout.kind==="open",state.trap||0,passMode,gait);
-    if(!shot&&!passMode&&!incomingBall){
+    if(!shot&&!passMode&&(!incomingBall||state.aimingCross)){
       const [x,y]=project([target.x,target.y,11]);
       const r=Math.max(10,unit*.21);
       ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
