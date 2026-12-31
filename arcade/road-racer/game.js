@@ -200,7 +200,7 @@ function switchDrive(area){
   if(state==='pause'&&!confirm('Zakończyć bieżącą jazdę i zmienić tryb?'))return
   const url=new URL(location.href)
   if(area)url.searchParams.set('free',area)
-  else url.searchParams.delete('free')
+  else {url.searchParams.delete('free');if(!url.searchParams.has('route'))url.searchParams.set('route','gizycko')}
   location.assign(url.href)
 }
 document.querySelectorAll('[data-free]').forEach(button=>button.onclick=()=>switchDrive(button.dataset.free))
@@ -293,8 +293,8 @@ function drawMap(at){
   past.setAttribute('stroke-dasharray',(s/lengthM).toFixed(6)+' 1')
 }
 // Gear-specific wheel thrust, closed-throttle drag and clutch engagement.
-const upshift=[11.5,20,29,38],rpmRatio=[570,338,236,180,146]
-const thrust=[10.4,8.7,7.3,6.1,5.25]
+const upshift=[12.2,21,32,43],rpmRatio=[544,319,214,158,126]
+const thrust=[11.2,9.5,8.2,7.15,6.1]
 let gas=0,brake=0,load=0,shiftTime=0,blip=0
 function approach(value,target,rate,dt){
   return value+(target-value)*(1-Math.exp(-rate*dt))
@@ -306,7 +306,7 @@ function transmission(dt){
   shiftTime=Math.max(0,shiftTime-dt)
   blip=Math.max(0,blip-dt*6)
   if(!shiftTime){
-    if(gear<5&&v>=upshift[gear-1]){gear++;shiftTime=.21}
+    if(gear<5&&v>=upshift[gear-1]){gear++;shiftTime=.17}
     else if(gear>1&&v<upshift[gear-2]*.74){gear--;shiftTime=.15;blip=1}
   }
   const clutch=1-T.MathUtils.smoothstep(shiftTime,0,.14)
@@ -314,7 +314,7 @@ function transmission(dt){
   const target=Math.max(900+load*1100,v*rpmRatio[gear-1])+blip*480
   rpm=approach(rpm,Math.min(7400,target),shiftTime?21:13,dt)
   const torque=1-.23*((rpm-4350)/3700)**2
-  const drag=.32+.0022*v*v+(1-gas)*(.4+rpm/5100)
+  const drag=.32+.00185*v*v+(1-gas)*(.4+rpm/5100)
   const powerFactor=1-.4*Math.max(0,90-condition)/90
   return load*thrust[gear-1]*torque*powerFactor-drag-brake*14.8
 }
@@ -483,7 +483,7 @@ function step(dt){
   }
   t+=dt
   const accel=transmission(dt)
-  v=T.MathUtils.clamp(v+accel*dt,0,46)
+  v=T.MathUtils.clamp(v+accel*dt,0,54)
   if(!v&&!s)return
   const input=steering(dt)
   const reversing=input*steer<0
@@ -518,6 +518,17 @@ function step(dt){
   }
 }
 let chaseOffset=null,chaseDistance=-1,chaseStamp=0
+// Keep the low-speed framing. As speed builds, lower the eye toward
+// the moving verge and widen the view without changing world coordinates.
+function speedView(intro){
+  const fast=intro?0:T.MathUtils.smoothstep(v,8,roam?30:53)
+  const fov=camera.aspect<1?75+4*fast:61+8*fast
+  if(Math.abs(camera.fov-fov)>.01){
+    camera.fov=fov
+    camera.updateProjectionMatrix()
+  }
+  return fast
+}
 function draw(){
   if(!roam){
     updateScenery(s)
@@ -531,7 +542,7 @@ function draw(){
   }
   stopLight.material.emissive.setHex(braking()?0xff3820:0)
   for(const lamp of lamps)lamp.material.emissive.setHex(braking()?0xff4924:0x460d08)
-  const intro=state==='menu'
+  const intro=state==='menu',fast=speedView(intro)
   if(!roam){
     const {at,f}=frame(s)
     if(intro){
@@ -548,7 +559,7 @@ function draw(){
       if(chaseOffset===null||s<chaseDistance||s-chaseDistance>12)chaseOffset=follow
       else chaseOffset+=(follow-chaseOffset)*(1-Math.exp(-(12+14*portrait)*dt))
       chaseDistance=s;chaseStamp=now
-      camera.position.copy(frame(s-7.12-v*.012).at(chaseOffset,3.22+v*.006))
+      camera.position.copy(frame(s-7.12+(.32-.85*portrait)*fast).at(chaseOffset,3.22-.38*fast))
       // On tight bends blend towards the camera-to-car chord. This keeps the
       // coupe in view even where the OSM centreline traverses the roundabout.
       const ahead=frame(s+10)
@@ -559,14 +570,14 @@ function draw(){
         const blend=T.MathUtils.smoothstep(1-line.dot(chord),.001,.018)
         target.lerp(camera.position.clone().addScaledVector(chord,17).setY(target.y),blend)
       }
-      target.y-=1.75*portrait
+      target.y-=(1.75+.48*fast)*portrait
       camera.lookAt(target)
     }
     if(relief)$('#altitude').textContent=Math.round(relief.height(s))+' m n.p.m.'
     drawMap(car.position)
   }
   $('#gear').textContent=gear
-  if(roam)roam.render(intro)
+  if(roam)roam.render(intro,fast)
   $('#rpm').textContent=Math.round(rpm/50)*50
   $('#rpm-needle').setAttribute('transform','rotate('+(-135+270*T.MathUtils.clamp(rpm,0,8000)/8000).toFixed(2)+' 60 54)')
   $('#tachometer').setAttribute('aria-valuenow',Math.round(rpm))

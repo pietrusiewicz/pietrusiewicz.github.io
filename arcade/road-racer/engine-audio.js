@@ -73,6 +73,8 @@ class EngineAudio {
     const normal=Math.max(0,Math.min(1,(rpm-900)/6500))
     const idle=Math.max(0,1-speed/4)
     const flutter=idle*(22*Math.sin(now*9.3)+14*Math.sin(now*15.1))
+    // Road and air noise stay audible across shifts and on lift-off.
+    const rush=Math.min(1,speed/53)**2
     const firing=(rpm+flutter)/30
     const lift=Math.max(0,this.lastLoad-load)
     this.lastLoad=load
@@ -83,8 +85,8 @@ class EngineAudio {
     target(this.exhaust.frequency,175+normal*620+load*640+blip*370,.041)
     target(this.exhaustGain.gain,.068+load*.155+normal*.028+blip*.085,.027)
     target(this.block.gain,.045+load*.056+overrun*.037+idle*.025,.045)
-    target(this.intake.frequency,310+normal*1370+gear*32,.045)
-    target(this.intakeGain.gain,.012+load*(.049+normal*.095)+blip*.085,.032)
+    target(this.intake.frequency,310+normal*1370+gear*32+420*rush,.045)
+    target(this.intakeGain.gain,.012+.058*rush+load*(.049+normal*.095)+blip*.085,.032)
     target(this.rumble.gain,.058+idle*.06+overrun*(.17+.045*brake)+lift*.22+blip*.14,.055)
   }
 }

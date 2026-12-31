@@ -1,6 +1,6 @@
 // Local, bidirectional OSM component. No route synthesis or camera-relative turns.
 function freeNetwork(graph){
-  const first=graph===WEG_GRAPH?[1954828859,2010658607]:[1850364851,1850364840]
+  const first=graph.city==='Węgorzewo'?[1954828859,2010658607]:[1850364851,1850364840]
   const kx=111195*Math.cos(lat*Math.PI/180)
   const nodes=new Map(graph.nodes.map(([id,,x,y])=>[id,{id,x:(x-lon)*kx,z:(lat-y)*111195,edges:[]}]))
   for(const w of graph.ways)if(w.direction===0)for(const [a,b] of w.segments){
@@ -73,7 +73,13 @@ function createFreeDrive(graph){
       if(force||!throttle){
         const resistance=force||1.7+.012*v*v
         p.speed=Math.sign(p.speed)*Math.max(0,v-resistance*dt)
-      }else p.speed=clamp(p.speed+dt*(throttle*(throttle<0?4.8:8)-p.speed*.32),-6,23)
+      }else{
+        // Preserve the launch and reversing response at junction speeds.
+        // Above 8 m/s the longer gearing reduces resistance progressively.
+        const cruising=T.MathUtils.smoothstep(v,8,21)
+        const thrust=throttle<0?-4.8:8+.6*cruising
+        p.speed=clamp(p.speed+dt*(thrust-p.speed*(.32-.04*cruising)),-6,30)
+      }
       const yawRate=Math.min(v*.205,1.56,19/Math.max(1,v))
       p.yaw-=steer*Math.sign(p.speed)*yawRate*(slide?1.32:1)*dt
       p.bearing+=wrap(p.yaw-p.bearing)*(1-Math.exp(-(slide?4:15)*dt))
@@ -97,7 +103,7 @@ function createFreeDrive(graph){
     v=Math.abs(p.speed)
     p.view+=wrap(p.yaw-p.view)*(1-Math.exp(-7*dt))
   }
-  function render(intro){
+  function render(intro,fast){
     const p=pose
     car.position.set(p.x,0,p.z)
     cullCity(car.position)
@@ -105,7 +111,7 @@ function createFreeDrive(graph){
     const look=intro?p.yaw-.48:p.view
     const f=new V(-Math.sin(look),0,-Math.cos(look))
     const portrait=1-T.MathUtils.smoothstep(camera.aspect,.5,.9)
-    camera.position.copy(car.position).addScaledVector(f,intro?-7.7:-7.9-v*.035).setY(intro?2.45:3.85+v*.025)
+    camera.position.copy(car.position).addScaledVector(f,intro?-7.7:-7.9+.55*fast).setY(intro?2.45:3.85-.5*fast)
     camera.lookAt(car.position.clone().addScaledVector(f,intro?-.5:8).setY(intro?1:.86-1.6*portrait))
     const cell=Math.floor(p.x/50)+':'+Math.floor(p.z/50)
     if(lastCell!==cell){refreshContext(car.position);lastCell=cell}

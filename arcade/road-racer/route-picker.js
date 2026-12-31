@@ -2,7 +2,7 @@
 (function(){
   'use strict'
   const selector=document.getElementById('route-select')
-  if(!selector||typeof routes==='undefined'||typeof THREE==='undefined'||typeof HTMLDialogElement==='undefined')return
+  if(!selector||typeof routes==='undefined'||typeof HTMLDialogElement==='undefined')return
   const article=document.createElement('dialog')
   if(typeof article.showModal!=='function')return // keep native select as fallback
   article.id='route-map-picker'
@@ -83,11 +83,12 @@
     lookup('route-map-finish').setAttribute('x',finish[0]-3.5);lookup('route-map-finish').setAttribute('y',finish[1]-3.5)
     lookup('route-map-preview-title').textContent='Oś drogi z OSM: '+item.city+', '+item.name
     // Same distance projection and smoothing as world.js, no fake length.
-    const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,0,p.y)));curve.arcLengthDivisions=item===northRoute?60000:4000
-    const km=(curve.getLength()/1000).toFixed(2).replace('.',',')
+    let distance=item.distanceM
+    if(!Number.isFinite(distance)){const curve=new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(p.x,0,p.y)));curve.arcLengthDivisions=item===northRoute?60000:4000;distance=curve.getLength()}
+    const km=(distance/1000).toFixed(2).replace('.',',')
     let time=0;try{const n=modeTime(item.recordKey);if(Number.isFinite(n)&&n>0)time=n}catch{}
     lookup('route-map-stats').textContent=km+' km · '+(time?'rekord '+clock(time):'brak rekordu')
-    lookup('route-map-apply').textContent=item.id===route.id?'Wróć do bieżącej trasy':'Wybierz trasę'
+    lookup('route-map-apply').textContent=!RoadRacerBoot.menuOnly&&item.id===route.id?'Wróć do bieżącej trasy':'Wybierz trasę'
   }
   open.addEventListener('click',()=>{show(route);article.showModal();markers.get(route.id)?.focus()})
   lookup('route-map-close').addEventListener('click',()=>article.close())
@@ -95,7 +96,7 @@
   // The dialog owns Escape/Enter, never let the game resume from dialog input.
   article.addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='Enter')e.stopPropagation()})
   lookup('route-map-apply').addEventListener('click',()=>{
-    if(selected.id===route.id){article.close();return}
+    if(!RoadRacerBoot.menuOnly&&selected.id===route.id){article.close();return}
     selector.value=selected.id
     // Reuse the game's single route-change guard (including pause confirmation).
     selector.dispatchEvent(new Event('change',{bubbles:true}))
