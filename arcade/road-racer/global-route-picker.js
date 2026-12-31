@@ -81,7 +81,7 @@
    $('rr-global-start').value=fmt(start);$('rr-global-finish').value=fmt(finish);resetResult()
    status(areaMode?'Punkt wybrany. Kliknij Graj.':start&&finish?'Punkty wybrane. Kliknij „Wyznacz trasę”.':'Kliknij punkt mety.')
   }
-  function setAreaMode(value){
+  function setAreaMode(value){if(areaMode===value)return;
    areaMode=value;controller?.abort();resetResult();phaseSet('start');
    $('rr-global-area-mode').setAttribute('aria-pressed',String(value));$('rr-global-area-mode').textContent=value?'Wróć do trasy A → B':'Generuj obszar Free Drive';$('rr-global-area-info').hidden=!value;
    for(const id of ['rr-global-start-phase','rr-global-finish-phase','rr-global-finish','rr-global-plan','rr-global-show-map','rr-global-context','rr-global-drive'])$(id).hidden=value;
@@ -197,5 +197,5 @@
   const params=new URLSearchParams(location.search),existing=params.get('route')==='global'&&!params.get('free')?GlobalRoutes.saved(params.get('global')):null
   if(existing){start=existing.start;finish=existing.finish;$('rr-global-start').value=fmt(start);$('rr-global-finish').value=fmt(finish);ready(existing)}
  }
- window.GlobalRoutePicker={mount,area:()=>instance?.area(),hide:()=>instance?.hide()}
+ window.GlobalRoutePicker={mount,area:(value=true)=>instance?.area(value),hide:()=>instance?.hide()}
 })()
