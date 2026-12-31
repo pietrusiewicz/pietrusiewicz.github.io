@@ -63,11 +63,26 @@ window.AirportScene=(()=>{
   // Accent guide stripe and directional chevrons, no real airport signage.
   box(1.05,.012,37,0,.015,-.5,s.accent);
   for(let z=17;z>=-15;z-=5){const a=box(.13,.02,.72,-.16,.031,z,0xffe6aa);a.rotation.y=-.55;const b=box(.13,.02,.72,.16,.031,z,0xffe6aa);b.rotation.y=.55;}
-  // Seating islands at sides; the aisle stays clear for keyboard and touch movement.
-  for(const side of [-1,1])for(let row=0;row<3;row++)for(let i=0;i<4;i++){const x=side*(5.8+i*1.35),z=-9+row*3;box(1.08,.14,.95,x,.56,z,s.accent);box(1.08,.72,.14,x,.93,z+.46,s.accent);box(.12,.48,.12,x-.35,.25,z,0x576a70);box(.12,.48,.12,x+.35,.25,z,0x576a70);}
-  // Check-in/transfer counters with departure board and luggage icons.
-  for(const side of [-1,1]){box(6.7,1.1,2.2,side*8.6,.55,8.5,0xf0f0ec);box(6.85,.13,2.3,side*8.6,1.13,8.5,s.accent);box(6.6,.19,.08,side*8.6,.75,9.64,s.accent);for(let i=0;i<2;i++){box(.68,.46,.13,side*(7+i*2),1.41,8.22,0x253f4c);box(.12,.18,.12,side*(7+i*2),1.17,8.22,0x50676d);}}
-  sign(name==="transfer"?"TRANSFER  /  B04":"ODPRAWY  /  CHECK-IN",name==="transfer"?"SPRAWDŹ POŁĄCZENIE":"PRZYGOTUJ KARTĘ POKŁADOWĄ",0,4.35,5.0,9,2.25);
+  // Refined seating islands and check-in desks remain within the existing collision rectangles.
+  const V=TravelVisual,props=new THREE.Group();scene.add(props);
+  for(const side of [-1,1])for(let row=0;row<3;row++)for(let i=0;i<4;i++){
+   const x=side*(5.8+i*1.35),z=-9+row*3;V.round(props,1.08,.14,.95,x,.56,z,s.accent,.068);const back=V.round(props,1.08,.69,.19,x,.965,z+.46,s.accent,.086);back.rotation.x=.095;
+   V.round(props,.83,.11,.21,x,1.30,z+.50,0x80999d,.05);for(const n of [-1,1]){V.cylinder(props,.045,.045,.48,x+n*.35,.25,z,0x526970,10);V.round(props,.075,.075,.59,x+n*.49,.81,z+.02,0xc0c9c4,.034);V.cylinder(props,.039,.039,.25,x+n*.49,.69,z+.19,0x75868c,8)}V.box(props,.94,.045,.13,x,.27,z,0x586f77);
+  }
+  for(const side of [-1,1]){
+   V.round(props,6.7,1.09,2.2,side*8.6,.55,8.5,0xe3e7df,.10);V.round(props,6.85,.13,2.3,side*8.6,1.13,8.5,s.accent,.06);V.round(props,6.6,.2,.08,side*8.6,.78,9.64,s.accent,.035);
+   for(let i=0;i<2;i++){const x=side*(7+i*2);V.round(props,.72,.47,.13,x,1.41,8.22,0x253f4c,.055);V.round(props,.63,.36,.025,x,1.42,8.302,0x80acb5,.024);V.cylinder(props,.055,.07,.18,x,1.18,8.22,0x50676d);V.round(props,.40,.025,.19,x,1.22,8.66,0x344c56,.02);}
+   for(const z of [-10.2,-2.0]){V.round(props,.55,.44,.55,side*11.7,.22,z,0x9caea9,.09);V.tree(props,side*11.7,z,.42)}
+   V.suitcase(props,side*10.4,9.15,side>0?0xc38651:0x48768b);V.suitcase(props,side*11.25,8.9,0x655f57);
+  }
+  // Overhead light coves, exposed curved structural supports and glazing frame.
+  for(let z=-20;z<22;z+=7){for(const x of [-12.7,12.7]){V.cylinder(props,.13,.16,6.1,x,3.05,z,0x8caaa8,12);V.cylinder(props,.24,.24,.08,x,.04,z,0x667f87,12)}for(const x of [-7,7])V.round(props,6.4,.09,.16,x,6.08,z,0xf5edcf,.04)}
+  for(const x of [-10.9,10.9])V.round(props,.32,.16,43,x,6.5,-1,0x95afb2,.075);
+  for(let z=-19.5;z<=19;z+=4.2)V.box(props,.08,.105,4.0,13.97,2.42,z,0x94afb5);
+  for(const side of [-1,1]){V.round(props,.92,.16,.65,side*2.7,.08,-20,0xb6c4c0,.065);V.cylinder(props,.047,.055,1.10,side*2.7,.55,-20,0x738a92,10);V.round(props,.12,.08,.12,side*2.7,1.12,-20,s.accent,.04);}
+  V.batch(props);
+  V.sign(scene,'ODLOTY / DEPARTURES',name==='transfer'?'B04 • TRANSFER':'A12 • CHECK-IN',6.3,1.25,8.4,3.72,7.9,{accent:"#e4b979"});
+  V.sign(scene,'INFORMACJA','KIERUNEK → BRAMKI',3.3,.82,-8.6,2.45,8.25,{accent:"#e4b979"});  sign(name==="transfer"?"TRANSFER  /  B04":"ODPRAWY  /  CHECK-IN",name==="transfer"?"SPRAWDŹ POŁĄCZENIE":"PRZYGOTUJ KARTĘ POKŁADOWĄ",0,4.35,5.0,9,2.25);
   sign(s.gate+"  ·  BOARDING",name==="transfer"?"LIPAWA  /  PODRÓŻ TESTOWA":"RYGA  /  POŁĄCZENIE TESTOWE",s.points[1].x,4.35,-20.4,8.5,2.12);
   box(4.4,3.3,.16,s.points[1].x,1.65,-23.65,0x3a606e);box(.13,3.2,.19,s.points[1].x-2.25,1.6,-23.53,0xadc2c8);box(.13,3.2,.19,s.points[1].x+2.25,1.6,-23.53,0xadc2c8);
   box(3.9,.18,.35,s.points[1].x,3.54,-23.45,s.accent);
