@@ -169,8 +169,8 @@ function buildFreeCity(net){
     // plausible architectural silhouette; OSM footprint coordinates stay exact.
     const area=Math.abs(T.ShapeUtils.area(ring)),utility=area<36
     const floors=utility?1:area>250?3:1+id%2,h=utility?2.65:floors*3.18
-    const rgb=new T.Color([0xe5ddd0,0xd1bb94,0xeeeece,0xcaccc2,0xd5c4b8,0xb7c4c0,0xd9c38b][id%7])
-    const roofColor=new T.Color([0x9e503d,0x755446,0x8c4230,0x595c5e,0x875b49,0x646565][id%6])
+    const style=OSMSceneKit.describeBuilding({id,footprint:ring.map(p=>[p.x,p.y]),heightMeters:h,heightSource:"estimate",levels:floors,kind:utility?"garage":"yes",roof:floors<3&&(!utility||id%3!==0)?(id%3===0?"hipped":"gabled"):"flat"})
+    const rgb=new T.Color(style.wallColor),roofColor=new T.Color(style.roofColor)
     const roofVertex=(p,y)=>{roofs.push(p.x,y,p.y);roofUV.push(p.x/4,p.y/4);roofColors.push(roofColor.r,roofColor.g,roofColor.b)}
     const edges=ring.map((a,i)=>({a,q:ring[(i+1)%ring.length],length:a.distanceTo(ring[(i+1)%ring.length])}))
     const entrance=edges.reduce((best,e)=>e.length>best.length?e:best,edges[0])
