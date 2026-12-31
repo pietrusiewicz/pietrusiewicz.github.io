@@ -219,3 +219,10 @@
   #penalties #pk-lanes button:not([hidden]) { font-size:12px; padding:4px; min-height:31px; margin-bottom:4px; }
   #penalties .pk-bottom { width:96%; }
 }
+
+/* Tactical interventions use the existing pitch overview, with explicit controls. */
+#pk-tactical:not([hidden]){position:absolute;z-index:6;left:50%;bottom:16px;transform:translateX(-50%);width:min(90%,420px);text-align:center;padding:10px;background:#16221d;color:#fff8df;border:1px solid #617968;border-radius:8px;}
+#pk-tactical p{font-size:14px;min-height:20px;margin:0 0 7px;}
+#penalties #pk-tactical-action{min-height:44px;width:100%;font-weight:800;font-size:16px;}
+#penalties #pk-tactical-action.ready{background:#e6ff9a;color:#16221d;border-color:#e6ff9a;}
+#penalties.tactical #pk-movement:not([hidden]){display:grid;right:10px;bottom:122px;}

@@ -54,6 +54,38 @@
     const scored=tl.goals.find(g=>m>=g.minute&&m<g.minute+1.6);
     return {minute:m,home,away,ball,team:seg.team,event:scored?"Goal":seg.goal&&t>.65?"Shot on goal":t<.12?"Possession":"Pass",goal:scored?.team||null};
   }
+  // Play a bounded, real-time off-ball intervention on the same pitch.
+  const roles={through:"support",cross:"intercept",wing:"press"};
+  const roleLabels={support:"Run into space",intercept:"Intercept the pass",press:"Press the carrier"};
+  function tacticalStart(scenario,team){
+    const role=roles[scenario]||"support", dir=team==="home"?1:-1;
+    const p=(x,y)=>point(dir===1?x:100-x,y);
+    const player=role==="support"?p(43,38):role==="press"?p(49,38):p(47,44);
+    const from=role==="support"?p(31,35):role==="press"?p(61,32):p(65,14);
+    const to=role==="support"?p(63,24):role==="press"?p(50,27):p(34,39);
+    return {role,team,player,from,to,ball:{...from},elapsed:0,result:null};
+  }
+  function tacticalStep(state,move,dt,action=false){
+    if(state.result)return state;
+    const delta=clamp(dt,0,.06),elapsed=Math.min(8,state.elapsed+delta);
+    const length=Math.max(1,Math.hypot(move.x,move.y)),player=point(clamp(state.player.x+move.x/length*18*delta,6,94),clamp(state.player.y+move.y/length*18*delta,5,59));
+    const f=clamp(state.role==="support"?0:elapsed/(state.role==="press"?7.5:6),0,1);
+    const ball=point(mix(state.from.x,state.to.x,f),mix(state.from.y,state.to.y,f));
+    const target=state.role==="support"?state.to:ball;
+    const near=Math.hypot(player.x-target.x,player.y-target.y)<=5;
+    const success=action&&near;
+    return {...state,player,ball:success?{...player}:ball,elapsed,near,result:success?"won":elapsed>=8?"missed":null};
+  }
+  function tacticalData(state){
+    const {role,team,player,ball,from,to}=state;
+    const home=BASE.map(([x,y])=>point(x,y)),away=BASE.map(([x,y])=>point(100-x,y));
+    const own=team==="home"?home:away,opposition=team==="home"?away:home;
+    own[9]=player;
+    if(role==="support")own[6]=from;else opposition[6]=role==="press"?ball:from;
+    if(role==="intercept")opposition[9]=to;
+    return {home,away,team,ball,event:roleLabels[role],goal:null,tactical:state};
+  }
+
   function create(canvas){
     const ctx=canvas.getContext("2d");
     function render(data,clubs){
@@ -80,14 +112,22 @@
         if(width>480){ctx.fillStyle="#161513";ctx.font="bold "+Math.max(7,radius*.95)+"px Arial";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(String(i+1),X(p.x),Y(p.y));}
       });
       draw(data.home,clubs.home);draw(data.away,clubs.away);
+      if(data.tactical){
+        const t=data.tactical,dest=t.role==="support"?t.to:t.ball;
+        ctx.strokeStyle=t.near?"#e6ff9a":"#f0ca78";ctx.lineWidth=2;ctx.setLineDash([6,4]);
+        ctx.beginPath();ctx.arc(X(dest.x),Y(dest.y),width*.05,0,Math.PI*2);ctx.stroke();
+        ctx.beginPath();ctx.moveTo(X(t.player.x),Y(t.player.y));ctx.lineTo(X(dest.x),Y(dest.y));ctx.stroke();ctx.setLineDash([]);
+        ctx.beginPath();ctx.arc(X(t.player.x),Y(t.player.y),radius+5,0,Math.PI*2);ctx.strokeStyle="#fff5b0";ctx.lineWidth=3;ctx.stroke();
+        ctx.fillStyle="#fff5b0";ctx.textAlign="center";ctx.font="bold 12px Arial";ctx.fillText("YOU",X(t.player.x),Y(t.player.y)-radius-8);
+      }
       circle("#fff7e6",X(data.ball.x),Y(data.ball.y),Math.max(3,radius*.5),"#161513",1.3);
       ctx.font="700 "+Math.max(11,Math.min(16,w*.032))+"px Arial";ctx.textBaseline="middle";
       const labelY=top+height+Math.min(24,(h-top-height)*.4);
       ctx.textAlign="left";ctx.fillStyle="#f7e6d3";circle(clubs.home.color,left+7,labelY,5,"#f7e6d3");ctx.fillText(clubs.home.short,left+17,labelY);
       ctx.textAlign="right";circle(clubs.away.color,left+width-7,labelY,5,"#f7e6d3");ctx.fillStyle="#f7e6d3";ctx.fillText(clubs.away.short,left+width-17,labelY);
-      ctx.textAlign="center";ctx.fillStyle="#ffb4a5";ctx.font="600 "+Math.max(10,Math.min(14,w*.025))+"px Arial";ctx.fillText("Accelerated match",w/2,labelY);ctx.restore();
+      ctx.textAlign="center";ctx.fillStyle="#ffb4a5";ctx.font="600 "+Math.max(10,Math.min(14,w*.025))+"px Arial";ctx.fillText(data.tactical?roleLabels[data.tactical.role]:"Accelerated match",w/2,labelY);ctx.restore();
     }
     return {render};
   }
-  return {timeline,sample,create};
+  return {timeline,sample,create,tacticalStart,tacticalStep,tacticalData,roleLabels};
 });

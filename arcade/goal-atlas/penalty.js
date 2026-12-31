@@ -11,14 +11,14 @@
   const C=window.CareerModel, careerToken=new URLSearchParams(location.search).get("highlight"), KEY="virsliga-career-v1";
   let activeCareer=null, careerMinute=0, careerOutcome=[], visualTimeline=null;
   let receivedAt=-Infinity, frozenAt=0,dribblePointer=null,dribbleTarget=null,preCharge=null;
-  let passIndex=0;
+  let passIndex=0, tactical=null,tacticalAction=false,tacticalResult=null,tacticalFinished=0;
   let layout=M.layoutFor(null),passMode=false,heading=0,opponent=null,ballOrigin=layout.origin,defenderPosition=null,pressureStart=0;
   const introSeconds=10,outroSeconds=5;
   let overviewMinute=0,matchSpeed=1,matchPaused=false,called=false,chances=[],chanceIndex=0;
   const scenarioNames={through:"Through ball",cross:"Cross - first touch",wing:"Wing attack",penalty:"Penalty opportunity"};
   const contactDuration=()=>layout.kind==="open"?M.contactTime:M.runTime;
-  function recordOutcome(outcome){if(careerOutcome.length===chanceIndex)careerOutcome.push({minute:careerMinute,outcome});}
-  function nextChance(){const c=activeCareer;const item=chances[chanceIndex];c.match={...c.match,...item};layout=M.layoutFor(c.match);screen.dataset.chanceKind=layout.kind;screen.dataset.scenario=layout.scenario||"penalty";called=false;request.textContent="Call for ball";view.resize(layout);ready();}
+  function recordOutcome(outcome){if(careerOutcome.length===chanceIndex)careerOutcome.push({minute:careerMinute,outcome,...(tacticalResult?{offBall:tacticalResult}:{})});}
+  function nextChance(){const c=activeCareer;const item=chances[chanceIndex];tacticalResult=null;delete screen.dataset.offballResult;c.match={...c.match,...item};layout=M.layoutFor(c.match);screen.dataset.chanceKind=layout.kind;screen.dataset.scenario=layout.scenario||"penalty";called=false;request.textContent="Call for ball";view.resize(layout);ready();}
   const simControls=get("simulation"), speed=get("speed"), pause=get("pause"), request=get("request");
   speed.onchange=()=>{matchSpeed=Number(speed.value);};
   pause.onclick=()=>{matchPaused=!matchPaused;pause.textContent=matchPaused?"Resume":"Pause";};
@@ -44,7 +44,7 @@
       :"Aim at the goal. Hold left click or Space, then release at 55–80%.";
     get("chance").textContent=(scenarioNames[layout.scenario]||scenarioNames.penalty)+" · "+(chanceIndex+1)+"/"+chances.length;
     get("instructions").textContent=open ? aim+" "+(touch.matches
-      ?"Tap Pass #10 or Through #7.":"Tap E to pass to #10 or Q to lead #7.")+" You have "+decisionTime+" seconds before pressure."
+      ?"Tap Pass #10 or Through #7.":"Tap E to pass to #10 or Q to lead #7.")+" First, move off the ball to win space or possession. Then you have "+decisionTime+" seconds before pressure."
       :"Press in green. "+aim;
     startPointer=null;
     brief.hidden=false;
@@ -56,11 +56,40 @@
     startAction.hidden=false;startAction.focus({preventScroll:true});
     get("feedback").textContent="";matchClock(careerMinute);
   }
+  const tacticalControls=get("tactical"),tacticalButton=get("tactical-action"),tacticalHint=get("tactical-hint");
+  function beginReceive(){
+    start=last=seconds();keys.clear();tacticalControls.hidden=true;get("movement").hidden=true;
+    screen.classList.remove("tactical");
+    if(layout.kind==="open"){
+      if(tacticalResult==="won"&&tactical?.role!=="support"){ready();get("feedback").textContent="Ball won - counterattack!";return;}
+      phase="receive";if(layout.scenario==="cross"){careerControls(true);get("pass").disabled=passTargetButton.disabled=true;get("guide").textContent="Aim and hold to strike as the cross arrives.";}
+      get("feedback").textContent=tacticalResult==="won"?"In space - pass incoming":layout.scenario==="cross"?"Incoming cross":"Receiving pass";
+    }else ready();
+  }
+  function beginTactical(){
+    const c=activeCareer,team=c.state.club===c.match.home?"home":"away";
+    tactical=MatchOverview.tacticalStart(layout.scenario,team);phase="tactical";tacticalAction=false;tacticalFinished=0;
+    keys.clear();careerControls(false);simulationVisibility(false);get("movement").hidden=!touch.matches;
+    tacticalControls.hidden=false;screen.classList.add("overview","tactical");
+    tacticalButton.textContent=tactical.role==="support"?"Call for pass":tactical.role==="press"?"Tackle":"Intercept";
+    pitch.focus({preventScroll:true});
+  }
+  tacticalButton.onclick=()=>{if(phase==="tactical")tacticalAction=true;};
+  function renderTactical(){
+    const c=activeCareer, label=MatchOverview.roleLabels[tactical.role],teams={home:C.club(c.match.home),away:C.club(c.match.away)};
+    const msg=tactical.result==="won"?(tactical.role==="support"?"Space created!":"Possession won!"):tactical.result==="missed"?"Opportunity missed - play continues":label+" • "+Math.ceil(8-tactical.elapsed)+"s";
+    if(get("feedback").textContent!==msg)get("feedback").textContent=msg;
+    const guide=tactical.result?"Next: attack":tactical.near?"NOW! Use "+tacticalButton.textContent:"Move toward the highlighted ring • "+(touch.matches?"Use arrows":"WASD / arrows • Space or E");
+    if(tacticalHint.textContent!==guide)tacticalHint.textContent=guide;
+    tacticalButton.disabled=!!tactical.result;tacticalButton.classList.toggle("ready",tactical.near);
+    screen.dataset.matchPhase=phase;screen.dataset.offballRole=tactical.role;screen.dataset.offballX=tactical.player.x.toFixed(2);screen.dataset.offballY=tactical.player.y.toFixed(2);screen.dataset.offballNear=String(!!tactical.near);
+    const destination=tactical.role==="support"?tactical.to:tactical.ball;screen.dataset.offballTargetX=destination.x.toFixed(2);screen.dataset.offballTargetY=destination.y.toFixed(2);
+    overview.render(MatchOverview.tacticalData(tactical),teams);
+  }
   function resumeAction(){
     if(phase!=="waiting")return;
     brief.hidden=startAction.hidden=true;start=last=seconds();
-    if(layout.kind==="open"){phase="receive";if(layout.scenario==="cross"){careerControls(true);get("pass").disabled=passTargetButton.disabled=true;get("guide").textContent="Aim and hold to strike as the cross arrives.";}get("feedback").textContent=layout.scenario==="cross"?"Incoming cross":"Receiving pass";}
-    else ready();
+    if(layout.kind==="open")beginTactical();else beginReceive();
     pitch.focus({preventScroll:true});
   }
   // A held pointer from the previous play must never start the next one.
@@ -171,7 +200,7 @@
     shot=null;
     plan={side:0};
     target=M.aim(0,1.25);
-    if(!preserve){ballOrigin={...layout.origin};defenderPosition=M.defenderAt(layout,seconds());pressureStart=seconds()+decisionTime;}
+    if(!preserve){ballOrigin={...layout.origin};defenderPosition=M.defenderAt(layout,seconds());pressureStart=seconds()+decisionTime+(tacticalResult==="won"?2.5:0);}
     passMode=false;screen.classList.remove("passing-mode");passIndex=0;passTargetButton.hidden=layout.kind!=="open";passTargetButton.disabled=false;shoot.textContent="Shoot";delete screen.dataset.passTarget;delete screen.dataset.passExecuted;heading=Math.atan2(-ballOrigin.x,11-ballOrigin.z);
     screen.classList.toggle("open-play",layout.kind==="open");
     get("movement").hidden=layout.kind!=="open"||!touch.matches;get("pass").hidden=layout.kind!=="open";get("pass").disabled=false;get("pass").textContent=touch.matches?"Pass #10":"E · Pass #10";
@@ -258,22 +287,28 @@
     const now=seconds(), rawDelta=Math.max(0,now-last),delta=Math.min(.06,rawDelta);
     // Under sustained frame pressure only remove ornamental actor detail. Keep
     // the same pose, contact/flight timings, kit, numbers and ball physics.
-    if(rawDelta>0 && rawDelta<1)frameInterval=frameInterval*.9+Math.min(rawDelta,.1)*.1;
-    if(frameInterval>.025)reducedActors=true;
-    else if(phase==="ready"&&frameInterval<.019)reducedActors=false;
+    if(phase!=="waiting"){
+      if(rawDelta>0 && rawDelta<1)frameInterval=frameInterval*.9+Math.min(rawDelta,.1)*.1;
+      if(frameInterval>.025)reducedActors=true;
+      else if(phase==="ready"&&frameInterval<.019)reducedActors=false;
+    }
     last=now;
     let elapsed=now-start;
     if(activeCareer && phase==="intro"){
       if(!matchPaused)overviewMinute=Math.min(activeCareer.match.minute,overviewMinute+delta*65/introSeconds*matchSpeed);
       matchClock(Math.floor(overviewMinute));
       if(careerMinute===activeCareer.match.minute){waitForAction(now);elapsed=0;}
+    }else if(activeCareer && phase==="tactical"){
+      const move=M.moveDirection(keys), x=Number(keys.has("ArrowRight"))-Number(keys.has("ArrowLeft")), y=Number(keys.has("ArrowDown"))-Number(keys.has("ArrowUp"));
+      tactical=MatchOverview.tacticalStep(tactical,{x:move.x+x,y:-move.z+y},delta,tacticalAction);tacticalAction=false;
+      if(tactical.result){if(!tacticalFinished){tacticalFinished=now;tacticalResult=tactical.result;screen.dataset.offballResult=tacticalResult;}else if(now-tacticalFinished>.7){beginReceive();elapsed=0;}}
     }else if(activeCareer && phase==="receive"){
       if(preCharge)strength=M.power((preCharge.released??now)-preCharge.start);
       if(elapsed>=.85){const pending=preCharge,aim=target;preCharge=null;ready();receivedAt=now;elapsed=0;if(pending){target=aim;input=pending.id;phase="charge";start=pending.start;mouse.disabled=buttons.disabled=true;get("pass").disabled=passTargetButton.disabled=true;if(pending.released!==null){start=now-(pending.released-pending.start);release(pending.id);}}}
     }else if(activeCareer && phase==="outro"){
       if(!matchPaused)overviewMinute=Math.min(90,overviewMinute+delta*(90-activeCareer.match.minute)/outroSeconds*matchSpeed);
       matchClock(Math.floor(overviewMinute));
-      if(careerMinute===90){phase="final";simulationVisibility(false);get("feedback").textContent="";const final=C.scoreAt(activeCareer.state,activeCareer.match,90,careerOutcome);get("total").textContent=final.homeGoals+" - "+final.awayGoals+" · "+careerOutcome.map(e=>e.outcome).join(" / ");renderOverview(90);get("final").hidden=false;get("back").focus();return;}
+      if(careerMinute===90){phase="final";simulationVisibility(false);get("feedback").textContent="";const final=C.scoreAt(activeCareer.state,activeCareer.match,90,careerOutcome);get("total").textContent=final.homeGoals+" - "+final.awayGoals+" · "+careerOutcome.map(e=>e.outcome).join(" / ")+(careerOutcome.some(e=>e.offBall)?" · Off-ball: "+careerOutcome.filter(e=>e.offBall==="won").length+"/"+careerOutcome.filter(e=>e.offBall).length+" won":"");renderOverview(90);get("final").hidden=false;get("back").focus();return;}
     }
     if(canAim()&&!passMode){
       const dir=M.aimDirection(keys);
@@ -344,7 +379,7 @@
     updateHud("low",low,value=>track.style.setProperty("--low",value*100+"%"));
     updateHud("range",high-low,value=>track.style.setProperty("--range",value*100+"%"));
     updateHud("color",strength<low?"#d9bd87":strength>high?"#ff7651":"#a1ee6a",value=>{fill.style.background=value;});
-    if(activeCareer&&["intro","outro"].includes(phase)){
+    if(activeCareer&&phase==="tactical"){renderTactical();}else if(activeCareer&&["intro","outro"].includes(phase)){
       const minute=overviewMinute;
       renderOverview(minute);
     }else{
@@ -352,7 +387,7 @@
       if(screen.dataset.matchPhase!==phase)screen.dataset.matchPhase=phase;
       const receiving=layout.kind==="open"&&(phase==="receive"||phase==="waiting"), t=phase==="receive"?M.clamp(elapsed/.85,0,1):0;
       const incomingBall=receiving?{x:layout.incoming.x+(layout.origin.x-layout.incoming.x)*t,z:layout.incoming.z+(layout.origin.z-layout.incoming.z)*t,y:layout.scenario==="cross"?.11+1.6*Math.sin(t*Math.PI):.11}:null;
-      view.render({club,target,plan,shot,reducedActors,adjustResolution:phase==="ready"||phase==="waiting"||phase==="charge",now:phase==="waiting"?frozenAt:now,approach,walk,walkBlend,heading,ballOrigin,defender:shot?.defender||defenderPosition,opponent,passMode,passIndex,incomingBall,
+      view.render({club,target,plan,shot,reducedActors,adjustResolution:phase==="ready"||phase==="charge",now:phase==="waiting"?frozenAt:now,approach,walk,walkBlend,heading,ballOrigin,defender:shot?.defender||defenderPosition,opponent,passMode,passIndex,incomingBall,
         trap:receiving?M.clamp((t-.58)/.42,0,1):M.clamp(1-(now-receivedAt)/.38,0,1),
         run:shot&&shot.result!=="Tackled"?1:phase==="run"?elapsed/contactDuration():0,flight:shot?elapsed:0});
     }
@@ -388,6 +423,7 @@
       }
       return;
     }
+    if(phase==="tactical"){if(/^(Arrow(Left|Right|Up|Down)|Key[WASD])$/.test(e.code)){e.preventDefault();keys.add(e.code);}else if(e.code==="Space"||e.code==="KeyE"){e.preventDefault();if(!e.repeat)tacticalAction=true;}return;}
     if(phase==="final"||phase==="intro"||phase==="outro"||phase==="receive") return;
     if(e.code==="KeyE"||e.code==="KeyQ"){
       if(!e.repeat)beginPass(e.code==="KeyE"?0:1,e.code);
@@ -428,7 +464,7 @@
     }
   }
   pitch.onpointerdown=e=>{
-    if(phase==="waiting")return;
+    if(phase==="waiting"||phase==="tactical")return;
     if(phase==="ready"&&layout.kind==="open"&&e.button===2&&aimPointer===null){e.preventDefault();dribblePointer=e.pointerId;dribbleTarget=view.groundAt(e.clientX,e.clientY);pitch.setPointerCapture(e.pointerId);return;}
     if(!canAim() || e.button!==0 || aimPointer!==null || dribblePointer!==null) return;
     e.preventDefault();
