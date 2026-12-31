@@ -139,10 +139,56 @@ function facadePanels(a,b,length,floors,mode,emit){
     for(let floor=0;floor<floors;floor+=4){
       const levels=Math.min(4,floors-floor)
       const visualMode=floor>0&&(faceMode===1||faceMode===3)?0:faceMode
-      emit(p,q,facadeUV(levels,count,visualMode),floor/floors,(floor+levels)/floors)
+      emit(p,q,facadeUV(levels,count,visualMode),floor/floors,(floor+levels)/floors,{levels,bays:count,mode:visualMode,floor})
     }
     used+=count
   }
+}
+// Real inset window holes in the wall mesh, not a second plane in front of it.
+// A small per-building budget limits triangles; remaining windows keep their atlas.
+function emitFacade(p,q,uv,lo,hi,paint,layout,ring,budget,emit){
+  const coord=(x,y,d=0)=>p.clone().lerp(q,x).addScaledVector(inward,d);
+  const v=(x,y,d=0)=>[coord(x,y,d),lo+y*(hi-lo),T.MathUtils.lerp(uv[0][0],uv[1][0],x),T.MathUtils.lerp(uv[0][1],uv[3][1],y)];
+  const quad=(a,b,c,d,col,material)=>{emit(a,b,c,col,material);emit(a,c,d,col,material)};
+  const wall=(x0,x1,y0,y1,depth=0,col=paint,mat='facade')=>{if(x1-x0>1e-6&&y1-y0>1e-6)quad(v(x0,y0,depth),v(x1,y0,depth),v(x1,y1,depth),v(x0,y1,depth),col,mat)};
+  const edge=q.clone().sub(p),length=edge.length(),signed=T.ShapeUtils.area(ring),inward=new T.Vector2(-edge.y,edge.x).normalize().multiplyScalar(signed>=0?1:-1);
+  const inside=v=>{let yes=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){const a=ring[i],b=ring[j];if((a.y>v.y)!==(b.y>v.y)&&v.x<(b.x-a.x)*(v.y-a.y)/(b.y-a.y)+a.x)yes=!yes;}return yes};
+  const {levels,bays,mode,floor}=layout;
+  if(!budget.left||length<2.1||hi-lo<1.6||mode===2||floor>0){wall(0,1,0,1);return 0;}
+  // Match the exact pixel coordinates of the existing atlas's lowest row.
+  // Door and commercial shopfront stay flat: never claim surveyed openings.
+  const size=192,row=(size-11-7)/levels,bay=size/bays,w=Math.min(bay*.57,row*.49),h=row*.48,atlasY=7+(levels-1)*row+row*.22;
+  const y0=1-(atlasY+h)/size,y1=1-atlasY/size,holes=[];
+  const candidates=Array.from({length:bays},(_,i)=>i).sort((a,b)=>Math.abs(a-(bays-1)/2)-Math.abs(b-(bays-1)/2));
+  for(const i of candidates){
+    if(!budget.left||holes.length>=2)break;
+    if(mode===3||mode===1&&i===Math.floor((bays-1)/2))continue;
+    const center=(i+.5)*bay,x0=(center-w/2)/size,x1=(center+w/2)/size;
+    const depth=Math.min(.32,(x1-x0)*length*.29,(y1-y0)*(hi-lo)*.25);
+    if(depth<.12||![x0,(x0+x1)/2,x1].every(x=>inside(coord(x,0,depth))))continue;
+    holes.push({x0,x1,depth});budget.left--;
+  }
+  if(!holes.length){wall(0,1,0,1);return 0;}
+  holes.sort((a,b)=>a.x0-b.x0);wall(0,1,0,y0);wall(0,1,y1,1);
+  let cursor=0;
+  for(const {x0,x1,depth} of holes){
+    wall(cursor,x0,y0,y1);cursor=x1;
+    const front=[v(x0,y0),v(x1,y0),v(x1,y1),v(x0,y1)],back=[v(x0,y0,depth),v(x1,y0,depth),v(x1,y1,depth),v(x0,y1,depth)];
+    // Four actual reveal faces; the bottom is a light stone sill contained
+    // within the mapped footprint. The glass sits behind the facade plane.
+    quad(front[0],front[1],back[1],back[0],0xc8bda8,'plain');
+    quad(front[1],front[2],back[2],back[1],0x99978c,'plain');
+    quad(front[2],front[3],back[3],back[2],0x77796f,'plain');
+    quad(front[3],front[0],back[0],back[3],0xaaa79a,'plain');
+    wall(x0,x1,y0,y1,depth,0xe6e2d6,'facade');
+    // Raised rear frame and mullion have thickness in depth, distinct from
+    // the front wall; reuse the existing plain batch, no new material.
+    const frame=Math.min(.065/length,(x1-x0)*.10),fh=Math.min(.065/(hi-lo),(y1-y0)*.10),fr=depth-.05;
+    wall(x0,x0+frame,y0,y1,fr,0xe3e0d4,'plain');wall(x1-frame,x1,y0,y1,fr,0xe3e0d4,'plain');
+    wall(x0+frame,x1-frame,y0,y0+fh,fr,0xcac9b9,'plain');wall(x0+frame,x1-frame,y1-fh,y1,fr,0xe3e0d4,'plain');
+    const mid=(x0+x1)/2;wall(mid-frame*.5,mid+frame*.5,y0+fh,y1-fh,fr,0xe0ded2,'plain');
+  }
+  wall(cursor,1,y0,y1);return holes.length;
 }
 function buildingRoofTexture(){
   if(roofAtlas)return roofAtlas
@@ -247,14 +293,14 @@ function roofChimney(ring,faces,peak,emit){
   const desc=describeBuilding(input),base=Number(input.baseY)||0,ring=input.footprint.map(([x,z])=>new T.Vector2(x,z));
   const edges=ring.map((a,i)=>({a,b:ring[(i+1)%ring.length],length:a.distanceTo(ring[(i+1)%ring.length])})).filter(e=>e.length>.05);
   if(edges.length<3||footprintArea(input.footprint)<.01)return desc;
-  const entry=edges.reduce((best,e)=>e.length>best.length?e:best,edges[0]);
+  const entry=edges.reduce((best,e)=>e.length>best.length?e:best,edges[0]);const budget={left:8};
   const eave=base+desc.eave,sill=base+Math.min(.12,desc.eave*.09),trim=Math.min(.15,desc.eave*.08);
   const v=(p,y,uv=[0,0])=>[p,y,...uv];
   const quad=(a,b,c,d,col,material)=>{emit(a,b,c,col,material);emit(a,c,d,col,material);};
   for(const edge of edges){const {a,b,length}=edge;
     quad(v(a,base),v(b,base),v(b,sill),v(a,sill),0x8c877d,'plain');
     const mode=desc.utility?2:desc.commercial?3:edge===entry?1:0;
-    facadePanels(a,b,length,desc.floors,mode,(p,q,uv,low,high)=>{const lo=T.MathUtils.lerp(sill,eave-trim,low),hi=T.MathUtils.lerp(sill,eave-trim,high);quad(v(p,lo,uv[0]),v(q,lo,uv[1]),v(q,hi,uv[2]),v(p,hi,uv[3]),desc.wallColor,'facade')});
+    facadePanels(a,b,length,desc.floors,mode,(p,q,uv,low,high,layout)=>{const lo=T.MathUtils.lerp(sill,eave-trim,low),hi=T.MathUtils.lerp(sill,eave-trim,high);emitFacade(p,q,uv,lo,hi,desc.wallColor,layout,ring,budget,emit)});
     quad(v(a,eave-trim),v(b,eave-trim),v(b,eave),v(a,eave),0xb1a99c,'plain');
   }
   const rv=([p,y])=>v(p,y,[p.x/4,p.y/4]),faces=[];
@@ -262,7 +308,7 @@ function roofChimney(ring,faces,peak,emit){
   else for(const face of T.ShapeUtils.triangulateShape(ring,[]))emit(...face.map(i=>rv([ring[i],eave])),desc.roofColor,'roof');
   return desc;
  }
- return {facadeTexture,facadeUV,facadePanels,buildingRoofTexture,gableRoof,buildingRoof,roofChimney,emitBuilding};
+ return {facadeTexture,facadeUV,facadePanels,emitFacade,buildingRoofTexture,gableRoof,buildingRoof,roofChimney,emitBuilding};
 }
 return Object.freeze({describeBuilding,footprintArea,createThree});
 });

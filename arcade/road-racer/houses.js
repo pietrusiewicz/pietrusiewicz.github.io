@@ -4,7 +4,7 @@ function blockedByHouse(p,r){
 }
 // Shared original procedural building vocabulary, loaded only with 3D scenery.
 const rrArchitecture=OSMSceneKit.createThree(THREE,document)
-const {facadeTexture,facadeUV,facadePanels,buildingRoofTexture,gableRoof,buildingRoof,roofChimney}=rrArchitecture
+const {facadeTexture,facadeUV,facadePanels,emitFacade,buildingRoofTexture,gableRoof,buildingRoof,roofChimney}=rrArchitecture
 function buildHouses(){
   const outlines=new Map(mapOSM.blocks),groups=new Map(),placed=[],facades=facadeTexture(),roofMap=buildingRoofTexture()
   const kx=111195*Math.cos(lat*Math.PI/180)
@@ -57,16 +57,16 @@ function buildHouses(){
     function quad(a,b,c,d,col,material){
       triangle(a,b,c,col,material);triangle(a,c,d,col,material)
     }
-    const entry=edges.reduce((best,e)=>e.length>best.length?e:best,edges[0])
+    const entry=edges.reduce((best,e)=>e.length>best.length?e:best,edges[0]),windowBudget={left:8}
     const commercial=/retail|office|supermarket|service/.test(type)
     for(const edge of edges){
       const {a,b,length}=edge
       const sill=base+.12
       quad([a,bottom],[b,bottom],[b,sill],[a,sill],0x8c877d)
       const mode=utility||type==='outbuilding'?2:commercial?3:edge===entry?1:0
-      facadePanels(a,b,length,floors,mode,(p,q,uv,low,high)=>{
+      facadePanels(a,b,length,floors,mode,(p,q,uv,low,high,layout)=>{
         const bottomY=T.MathUtils.lerp(sill,eave-.15,low),topY=T.MathUtils.lerp(sill,eave-.15,high)
-        quad([p,bottomY,...uv[0]],[q,bottomY,...uv[1]],[q,topY,...uv[2]],[p,topY,...uv[3]],paint,'facade')
+        emitFacade(p,q,uv,bottomY,topY,paint,layout,ring,windowBudget,triangle)
       })
       quad([a,eave-.15],[b,eave-.15],[b,eave],[a,eave],0xb1a99c)
     }

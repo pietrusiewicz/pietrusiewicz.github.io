@@ -173,15 +173,19 @@ function buildFreeCity(net){
     const rgb=new T.Color(style.wallColor),roofColor=new T.Color(style.roofColor)
     const roofVertex=(p,y)=>{roofs.push(p.x,y,p.y);roofUV.push(p.x/4,p.y/4);roofColors.push(roofColor.r,roofColor.g,roofColor.b)}
     const edges=ring.map((a,i)=>({a,q:ring[(i+1)%ring.length],length:a.distanceTo(ring[(i+1)%ring.length])}))
-    const entrance=edges.reduce((best,e)=>e.length>best.length?e:best,edges[0])
+    const entrance=edges.reduce((best,e)=>e.length>best.length?e:best,edges[0]),windowBudget={left:8}
     for(const edge of edges){
       const {a,q,length}=edge
       if(length<.1)continue
       const mode=utility?2:edge===entrance?1:0
-      facadePanels(a,q,length,floors,mode,(p,b,tex)=>{
-        for(const [v,y,j] of [[p,0,0],[b,0,1],[b,h,2],[b,h,2],[p,h,3],[p,0,0]]){
-          walls.push(v.x,y-.1,v.y);colors.push(rgb.r,rgb.g,rgb.b);uv.push(...tex[j])
-        }
+      facadePanels(a,q,length,floors,mode,(p,b,tex,low,high,layout)=>{
+        emitFacade(p,b,tex,low*h-.1,high*h-.1,style.wallColor,layout,ring,windowBudget,(a,b,c,color,category)=>{
+          const paint=new T.Color(color)
+          for(const [v,y,u=0,w=0] of [a,b,c]){
+            if(category==='facade'){walls.push(v.x,y,v.y);colors.push(paint.r,paint.g,paint.b);uv.push(u,w)}
+            else {trim.push(v.x,y,v.y);trimColors.push(paint.r,paint.g,paint.b)}
+          }
+        })
       })
     }
     const width=Math.min(b.max.x-b.min.x,b.max.y-b.min.y)
