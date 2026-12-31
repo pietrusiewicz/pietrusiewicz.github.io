@@ -17,28 +17,54 @@ function freeNetwork(graph){
   }
   const spawn=start.edges.find(e=>e.u===towards||e.v===towards)
   const heading=Math.atan2(start.x-towards.x,start.z-towards.z)
+  // Match the rendered width minus the car half-width. A shared junction
+  // extends beyond its centre disk where two angled road strips overlap.
+  const limit=3.7,lane=4.65
+  // A mapped one-way continuation is excluded by this game mode. For
+  // other tips the extract cannot distinguish a real dead end from a cut.
+  const restricted=new Set(graph.ways.filter(w=>w.direction!==0).flatMap(w=>w.segments.flat()))
+  for(const n of active)if(n.edges.length===1)n.restricted=restricted.has(n.id)
+  // Follow degree-two geometry points up to the next decision, never
+  // predicting a branch at a junction. This covers very short last edges.
+  function terminal(edge,n){
+    let distance=0
+    while(n.edges.length===2&&distance<90){
+      edge=n.edges.find(e=>e!==edge)
+      distance+=edge.len
+      n=edge.u===n?edge.v:edge.u
+    }
+    return n.edges.length===1?{distance,restricted:n.restricted}:null
+  }
+  for(const edge of roads){
+    edge.ends=[terminal(edge,edge.u),terminal(edge,edge.v)]
+    edge.links=[]
+    for(const n of [edge.u,edge.v])for(const e of n.edges){
+      if(e===edge)continue
+      const dot=(edge.dx*e.dx+edge.dz*e.dz)*(edge.u===n?1:-1)*(e.u===n?1:-1)
+      // Intersection of the two kerb lines along the angle bisector.
+      const radius=Math.min(2*lane,Math.max(5.5,lane/Math.sqrt(Math.max(.01,(1-dot)/2))))
+      edge.links.push({e,n,r2:radius*radius})
+    }
+  }
   const clamp=T.MathUtils.clamp
   function nearest(x,z,edge){
     // Crossing roads do not connect unless they share an OSM node.
-    let best=null,dist=Infinity
-    for(const e of [edge,...edge.u.edges,...edge.v.edges]){
-      if(e!==edge){
-        const n=e.u===edge.u||e.v===edge.u?edge.u:edge.v
-        if(Math.hypot(x-n.x,z-n.z)>5.5)continue
-      }
+    let best,dist2=Infinity,end=null
+    for(let i=-1;i<edge.links.length;i++){
+      const link=edge.links[i]
+      if(link&&(x-link.n.x)**2+(z-link.n.z)**2>link.r2)continue
+      const e=link?link.e:edge
       const along=(x-e.u.x)*e.dx+(z-e.u.z)*e.dz
       const t=clamp(along,0,e.len)
       const dx=x-e.u.x-e.dx*t,dz=z-e.u.z-e.dz*t
-      const gap=Math.hypot(dx,dz)
-      if(gap<dist){
-        dist=gap
-        const end=(e.u.edges.length===1&&along<0)||(e.v.edges.length===1&&along>e.len)
-        best={edge:e,gap,end}
-      }
+      const d2=dx*dx+dz*dz
+      if(d2>=dist2)continue
+      dist2=d2;best=e
+      end=e.u.edges.length===1&&along<0?e.u:e.v.edges.length===1&&along>e.len?e.v:null
     }
-    return best
+    return {edge:best,gap:Math.sqrt(dist2),end:!!end}
   }
-  return {nodes:active,roads,spawn,heading,start,towards,nearest}
+  return {nodes:active,roads,limit,lane,spawn,heading,start,towards,nearest}
 }
 
 function createFreeDrive(graph){
@@ -92,13 +118,25 @@ function createFreeDrive(graph){
         p.yaw+=arc;p.bearing=p.yaw;p.turn-=arc
       }
     }
-    const nx=p.x-Math.sin(p.bearing)*p.speed*dt,nz=p.z-Math.cos(p.bearing)*p.speed*dt
-    const hit=net.nearest(nx,nz,p.edge)
-    if(hit.end||hit.gap>3.7){
+    let dx=-Math.sin(p.bearing)*p.speed*dt,dz=-Math.cos(p.bearing)*p.speed*dt
+    let hit=net.nearest(p.x+dx,p.z+dz,p.edge)
+    if(!hit.end&&hit.gap>net.limit){
+      // A glancing scrape loses the outward component, never the whole
+      // forward velocity. Recheck the shorter move against the same network.
+      const e=hit.edge,along=dx*e.dx+dz*e.dz
+      if(Math.abs(along)>.75*Math.abs(p.speed)*dt){
+        dx=along*e.dx;dz=along*e.dz
+        hit=net.nearest(p.x+dx,p.z+dz,p.edge)
+        p.speed=Math.sign(p.speed)*Math.abs(along)/dt
+        const heading=Math.atan2(-dx*Math.sign(p.speed),-dz*Math.sign(p.speed))
+        p.bearing+=wrap(heading-p.bearing)
+      }
+    }
+    if(hit.end||hit.gap>net.limit+1e-8){
       p.speed=0;p.blocked=true;p.end=hit.end
     }else if(p.speed){
-      p.edge=hit.edge;p.x=nx;p.z=nz;p.blocked=false;p.end=false
-      s+=Math.abs(p.speed)*dt
+      p.edge=hit.edge;p.x+=dx;p.z+=dz;p.blocked=false;p.end=false
+      s+=Math.hypot(dx,dz)
     }
     v=Math.abs(p.speed)
     p.view+=wrap(p.yaw-p.view)*(1-Math.exp(-7*dt))
@@ -113,20 +151,29 @@ function createFreeDrive(graph){
     const portrait=1-T.MathUtils.smoothstep(camera.aspect,.5,.9)
     camera.position.copy(car.position).addScaledVector(f,intro?-7.7:-7.9+.55*fast).setY(intro?2.45:3.85-.5*fast)
     camera.lookAt(car.position.clone().addScaledVector(f,intro?-.5:8).setY(intro?1:.86-1.6*portrait))
-    const cell=Math.floor(p.x/50)+':'+Math.floor(p.z/50)
+    const cell=Math.floor(p.x/100)+':'+Math.floor(p.z/100)
     if(lastCell!==cell){refreshContext(car.position);lastCell=cell}
     const deg=p.view*180/Math.PI
     $('#mini-world').setAttribute('transform','translate(72 72) rotate('+deg+') translate('+(-p.x*mapScale)+' '+(-p.z*mapScale)+')')
     $('#mini-player').setAttribute('transform','translate(72 72) rotate('+((p.view-p.yaw)*180/Math.PI)+')')
     $('#mini-north').setAttribute('transform','rotate('+deg+' 72 72) translate(72 13) rotate('+(-deg)+')')
-    const street=p.turn?'Nawrót':p.blocked?(p.end?'Koniec sieci · zawróć':'Pobocze · cofnij'):(p.edge.name||graph.city)
+    const e=p.edge
+    const forward=(-Math.sin(p.yaw)*e.dx-Math.cos(p.yaw)*e.dz)*(p.speed<0?-1:1)
+    const tip=e.ends[forward>0?1:0]
+    const along=(p.x-e.u.x)*e.dx+(p.z-e.u.z)*e.dz
+    const remaining=tip?tip.distance+(forward>0?e.len-along:along):Infinity
+    const warning=tip?.restricted?'Droga niedostępna':'Koniec sieci'
+    const street=p.turn?'Nawrót':p.blocked?(p.end?'Zapora · zawróć':'Pobocze · cofnij'):
+      remaining<Math.max(35,3*v)?warning+' · '+Math.max(1,Math.ceil(remaining))+' m':(e.name||graph.city)
     if(street!==lastStreet){$('#free-street').textContent=street;lastStreet=street}
     $('#gear').textContent=p.speed<0?'R':gear
   }
   function mount(){
     $('#mini-track').setAttribute('d',[...net.roads].map(({u,v})=>'M'+u.x*mapScale+' '+u.z*mapScale+'L'+v.x*mapScale+' '+v.z*mapScale).join(''))
     $('#mini-title').textContent='Free Drive · '+graph.city+' · jasne drogi są przejezdne'
-    $('#free-ends').setAttribute('d',[...net.nodes].filter(n=>n.edges.length===1).map(n=>'M'+(n.x*mapScale-3)+' '+(n.z*mapScale-3)+'h6v6h-6Z').join(''))
+    // Orange stop marks identify network limits, not legal road signs.
+    $('#free-ends').setAttribute('fill-rule','evenodd')
+    $('#free-ends').setAttribute('d',[...net.nodes].filter(n=>n.edges.length===1).map(n=>'M'+(n.x*mapScale-4)+' '+(n.z*mapScale-4)+'h8v8h-8Z m1 3h6v2h-6Z').join(''))
     $('#free-turn').onclick=turnBack
     document.body.classList.add('freestyle')
     $('footer span').textContent='BEGINNER3D / Free Drive · '+graph.city
