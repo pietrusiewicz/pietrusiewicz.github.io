@@ -207,7 +207,7 @@ document.querySelectorAll('[data-free]').forEach(button=>button.onclick=()=>swit
 $('#leave-free').onclick=()=>switchDrive(null)
 function requestRouteChange(id,from,to,area){
  if(id==='global'&&!from)return false
- if(id===route.id&&(id==='global'?from===new URLSearchParams(location.search).get('global'):id!=='custom'||from===route.start&&to===route.finish))return false
+ if(id===route.id&&id!=='global'&&(id!=='custom'||from===route.start&&to===route.finish))return false
  if(state==='drive')return false
  if(state==='pause'&&!window.confirm('Zmiana trasy zakończy obecną próbę. Wybrać nową trasę?'))return false
  const url=new URL(location.href);url.searchParams.set('route',id)

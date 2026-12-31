@@ -81,7 +81,18 @@
   $('rr-global-in').onclick=()=>setZoom(z+1)
   $('rr-global-random').onclick=()=>{const p=places[Math.floor(Math.random()*places.length)];jump(p.slice(1));status('Rejon: '+p[0]+'. Wybierz dwie ulice.') }
   $('rr-global-jump').onclick=()=>{try{jump(parse($('rr-global-center').value))}catch(e){status(e.message)}}
- $('rr-global-show-map').onclick=()=>map.scrollIntoView({block:'start'})
+ function fitPlanned(){
+  if(!planned)return
+  const pts=planned.coords.map(toWorld),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=[Math.min(...xs),Math.min(...ys)],b=[Math.max(...xs),Math.max(...ys)],[w,h]=dim(),extent=Math.max(Math.abs(a[0]-b[0])/Math.max(1,w-80),Math.abs(a[1]-b[1])/Math.max(1,h-80))
+  center=[(a[0]+b[0])/2,(a[1]+b[1])/2];z=clamp(Math.floor(Math.log2(1/Math.max(1e-10,extent)/256)),12,16);paint()
+ }
+ function ready(result){
+  planned=result
+  status((result.length/1000).toFixed(2).replace('.',',')+' km · OSRM · dopasowanie startu/mety '+result.snapM.join('/')+' m. '+(result.context?'Korytarz dostępny.':'Płaski tor bez budynków; możesz pobrać korytarz jednym kliknięciem.'))
+  $('rr-global-drive').disabled=false;$('rr-global-context').disabled=false;$('rr-global-show-map').disabled=false
+  fitPlanned()
+ }
+ $('rr-global-show-map').onclick=()=>{fitPlanned();map.scrollIntoView({block:'start'})}
   $('rr-global-start').oninput=$('rr-global-finish').oninput=()=>{if(controller)controller.abort();resetResult()}
   $('rr-global-clear').onclick=()=>{if(controller)controller.abort();start=finish=null;phaseSet('start');$('rr-global-start').value=$('rr-global-finish').value='';resetResult();status('Wybierz dwa punkty.')}
   $('rr-global-plan').onclick=async()=>{
@@ -92,10 +103,7 @@
     status('Wyznaczam rzeczywistą trasę samochodową…');await RoadRacerBoot.planner()
     const result=await GlobalRoutes.plan(start,finish,THREE,controller.signal)
     if(id!==gen||!active)return
-    planned=result;status((result.length/1000).toFixed(2).replace('.',',')+' km · OSRM · dopasowanie startu/mety '+result.snapM.join('/' )+' m. '+(result.context?'Korytarz dostępny.':'Płaski tor bez budynków; możesz pobrać korytarz jednym kliknięciem.'))
-    $('rr-global-drive').disabled=false;$('rr-global-context').disabled=false;$('rr-global-show-map').disabled=false
-    const pts=result.coords.map(toWorld),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),a=[Math.min(...xs),Math.min(...ys)],b=[Math.max(...xs),Math.max(...ys)],[w,h]=dim(),extent=Math.max(Math.abs(a[0]-b[0])/Math.max(1,w-80),Math.abs(a[1]-b[1])/Math.max(1,h-80))
-    center=[(a[0]+b[0])/2,(a[1]+b[1])/2];z=clamp(Math.floor(Math.log2(1/Math.max(1e-10,extent)/256)),12,16);paint()
+    ready(result)
    }catch(e){status(e.message)}
    finally{busy=false;controller=null;$('rr-global-plan').disabled=false}
   }
@@ -149,6 +157,8 @@
   instance={show(){active=true;requestAnimationFrame(paint)},hide(){active=false;gen++;controller?.abort();clearTimeout(drawTimer);clearTimeout(resizeTimer)}}
   dialog.addEventListener('close',()=>instance.hide())
   instance.show()
+  const params=new URLSearchParams(location.search),existing=params.get('route')==='global'&&!params.get('free')?GlobalRoutes.saved(params.get('global')):null
+  if(existing){start=existing.start;finish=existing.finish;$('rr-global-start').value=fmt(start);$('rr-global-finish').value=fmt(finish);ready(existing)}
  }
  window.GlobalRoutePicker={mount,hide:()=>instance?.hide()}
 })()

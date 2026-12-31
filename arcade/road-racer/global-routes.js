@@ -136,8 +136,9 @@
   const mapped=contextFrom(result.elements,data.coords)
   return save({...data,context:{provider:url,...mapped}})
  }
+ function saved(token){return readCache().find(d=>d.token===token)||null}
  function load(token,T){
-  const v=readCache().find(d=>d.token===token)
+  const v=saved(token)
   if(!v)throw Error('Trasa online wygasła lub należy do innej karty. Wyznacz ją ponownie w menu.')
   const g=validateGeometry(v.coords,T)
   const data=v.context||{blocks:[],pilot:[],road:[]}
@@ -159,5 +160,5 @@
   }}
   if(pos.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();mesh(g,{color:0x858d87,side:T.DoubleSide})}
  }
- window.GlobalRoutes={config,MIN,LIMIT,plan,context,load,sideRoads,validateGeometry,distance,valid}
+ window.GlobalRoutes={config,MIN,LIMIT,plan,context,load,saved,sideRoads,validateGeometry,distance,valid}
 })()
