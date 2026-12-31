@@ -65,6 +65,26 @@ function texture(base,n,palette){
   return map
 }
 const asphalt=texture('#505660',78000,['#19253514','#eeeeff0c','#171d300f'])
+// Artwork only. One 512 px repeat covers the full 8.90 m strip. Keep the
+// scenery seed intact and bake the wheel tracks into this single surface.
+if(!freeGraph){
+  const g=asphalt.image.getContext('2d'),image=g.getImageData(0,0,512,512)
+  let grain=931
+  for(let i=0;i<512;i++){
+    const x=Math.abs((i+.5)/512-.5)*8.9
+    const wear=Math.min(Math.abs(x-1.08),Math.abs(x-2.68))
+    const shade=-10*Math.exp(-12*wear*wear)-14*T.MathUtils.smoothstep(x,3.8,4.45)
+    for(let j=0;j<512;j++){
+      grain=grain*16807%2147483647
+      const k=4*(j*512+i),stone=grain/2147483647
+      const delta=shade+3+(stone-.5)*31+(stone>.96?19:stone<.04?-15:0)
+      image.data[k]+=delta+2
+      image.data[k+1]+=delta
+      image.data[k+2]+=delta-6
+    }
+  }
+  g.putImageData(image,0,0)
+}
 const grass=texture('#7c9f55',38000,['#38762e1e','#cde46522'])
 const gravel=texture('#b99b71',41000,['#745b4220','#ffedb926'])
 function mesh(geo,options,parent=scene){
@@ -109,20 +129,16 @@ if(!freeGraph){
 const soil=texture('#917853',27000,['#493f2a66','#cfad7340'])
 ribbon(-6.1,6.1,-.03,0xffffff,soil,5)
 ribbon(-5.4,5.4,-.014,0xffffff,gravel)
-ribbon(-4.45,4.45,0,0xffffff,asphalt)
+ribbon(-4.45,4.45,0,0xffffff,asphalt,8.9)
 for(const side of [-1,1]){
   const edge=side*railX
   ribbon(edge,edge,.29,0x59666b,null,8,false,.55)
   ribbon(edge,edge+side*.16,.55,0xd3d5cb)
   ribbon(edge,edge-side*.025,.39,0xa9b3b0,null,8,false,.46)
-  ribbon(side*4.29,side*4.45,.005,0xb7af9a,asphalt)
   ribbon(side*4.51,side*4.68,-.009,0xffe6c6,gravel,4)
-  for(const lane of [1.25,3.05]){
-    const x=side*lane
-    ribbon(x-.18,x+.18,.003,0xe9e9ea,asphalt,8)
-  }
 }
-for(const x of [-4.16,4.16])ribbon(x-.07,x+.07,.012,0xfff9df)
+// Two 3.75 m visual lanes plus paved margins, with 15 cm edge paint.
+for(const x of [-3.75,3.75])ribbon(x-.075,x+.075,.012,0xfffcf4)
 ribbon(-.08,.08,.013,0xfff9df,null,8,true)
 }
 // The road runs north to south. A wide normal-offset ribbon can fold when
@@ -178,11 +194,24 @@ function put(type,p,x,y,z,color,yaw=0){
   const m=new T.Matrix4().makeRotationY(yaw).scale(new V(x,y,z)).setPosition(p)
   groupFor(type).push([m,new T.Color(color)])
 }
+// Store local canopy footprints for a one-time vertex tint. No shadow pass.
+const canopies=new Map()
 function tree(s,x,h){
   const {at}=frame(s)
   if(crossCountry&&blockedByHouse(at(x),h*.36))return
   if(x>0&&x<17&&signs.some(a=>s>=a.distance-55&&s<=a.distance+8))return
   if(inland&&nearOtherRoad(at(x),s,7))return
+  if(Math.abs(x)<32){
+    const p=at(x)
+    const cx=p.x+h*.33,cz=p.z-h*.2,r=h*.51
+    for(let i=Math.floor((cx-r)/16);i<=Math.floor((cx+r)/16);i++){
+      for(let j=Math.floor((cz-r)/16);j<=Math.floor((cz+r)/16);j++){
+        const key=i*65536+j
+        if(!canopies.has(key))canopies.set(key,[])
+        canopies.get(key).push({cx,cz,r2:r*r})
+      }
+    }
+  }
   if(!crossCountry)put('disk',at(x+1,-.044),h*.29,1,h*.22,0x558541)
   const birch=random()<.38
   put('box',at(x,h*.22),.29,h*.52,.29,birch?0xe2d6bb:0x614539)
@@ -381,6 +410,44 @@ for(const s of [0,lengthM]){
     const color=(i+j)%2?0x142434:0xd9ff46
     put('box',at((i-9.5)*.49,5.36+j*.48),.49,.48,.6,color,yaw)
     put('box',at((i-9.5)*.44,.016).addScaledVector(frame(s).f,j*.44),.44,.009,.44,color,yaw)
+  }
+}
+// Cast soft, static shade from nearby crowns on the road and verge.
+for(const obj of scene.children){
+  if(!obj.isMesh||![grass,asphalt,gravel].includes(obj.material.map))continue
+  const g=obj.geometry,pos=g.attributes.position
+  const colors=new Uint8Array(pos.count*3).fill(255)
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i),z=pos.getZ(i)
+    const trees=canopies.get(Math.floor(x/16)*65536+Math.floor(z/16))
+    if(!trees)continue
+    let shade=0
+    for(const {cx,cz,r2} of trees)shade=Math.max(shade,1-((x-cx)**2+(z-cz)**2)/r2)
+    colors[i*3]=255-123*shade;colors[i*3+1]=255-107*shade;colors[i*3+2]=255-74*shade
+  }
+  g.setAttribute('color',new T.BufferAttribute(colors,3,true))
+  obj.material.vertexColors=true
+}
+canopies.clear()
+// Illustrative bend guides, facing the approaching driver. Use the existing
+// warning peaks and check the local turn again before placing each board.
+for(const {bend,turn} of signs){
+  if(!turn)continue
+  for(const d of [bend-9,bend+3,bend+15]){
+    const approach=frame(d-19),exit=frame(d+13),{at}=frame(d)
+    if(turn*exit.f.dot(approach.r)<.12||signs.some(a=>Math.abs(a.distance-d)<5))continue
+    const x=-turn*5.96,base=at(x)
+    if(nearOtherRoad(base,d,7)||(crossCountry&&blockedByHouse(base,1.2)))continue
+    section=Math.floor(d/256)
+    const yaw=Math.atan2(approach.p.x-base.x,approach.p.z-base.z)
+    put('box',at(x,.65),.09,1.55,.09,0x59666b,yaw)
+    put('box',at(x,1.38),1.04,1.04,.08,0xfff9e9,yaw)
+    for(const side of [-1,1]){
+      const m=new T.Matrix4().makeRotationY(yaw)
+      m.multiply(new T.Matrix4().makeTranslation(0,side*.206,.055))
+      m.multiply(new T.Matrix4().makeRotationZ(-turn*side*.77))
+      groupFor('box').push([m.scale(new V(.68,.21,.03)).setPosition(new V().setFromMatrixPosition(m).add(at(x,1.38))),new T.Color(0xcd3023)])
+    }
   }
 }
 for(const {type,center,items} of batches.values()){

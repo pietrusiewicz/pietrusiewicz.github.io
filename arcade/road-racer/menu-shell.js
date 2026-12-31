@@ -1,4 +1,5 @@
 // Lightweight garage: no WebGL, road graph, terrain or building extract.
+document.body.classList.add('rr-menu-stage')
 const $=s=>document.querySelector(s)
 const getSetting=key=>{try{return localStorage.getItem(key)}catch{return null}}
 const putSetting=(key,value)=>{try{localStorage.setItem(key,value)}catch{}}
@@ -15,9 +16,9 @@ function requestRouteChange(id,from,to,area){
 }
 function showPanel(id){
  document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id)
- document.querySelectorAll('.pages button').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='tab-'+id)))
+ document.querySelectorAll('.pages button[aria-controls]').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='tab-'+id)))
  $(id==='settings'?'#settings-controls':'#quick-controls').append($('#controls'))
- $('.strip').hidden=id==='free-panel';$('aside').scrollTop=0
+ $('.strip').hidden=false;$('#go').hidden=id==='free-panel';$('aside').scrollTop=0
 }
 document.querySelectorAll('.pages button,[data-show]').forEach(b=>b.onclick=()=>showPanel(b.dataset.show||b.getAttribute('aria-controls')))
 const modes={keyboard:['Klawiatura','W/S gaz i hamulec, A/D skręt.'],mouse:['Mysz','Przesuwaj mysz, aby skręcić. LPM gaz, PPM hamulec.'],'touch-mode':['Dotyk','Przyciski na ekranie.']}
@@ -34,7 +35,7 @@ selector.onchange=()=>requestRouteChange(selector.value)
 document.querySelectorAll('[data-free]').forEach(b=>b.onclick=()=>{
  const url=new URL(location.href);url.searchParams.set('free',b.dataset.free);location.assign(url.href)
 })
-$('#go').textContent='Wczytaj trasę ▶'
+$('#go').textContent='Start ▶'
 $('#go').onclick=()=>requestRouteChange(selector.value)
 const routeBest=()=>{$('#record').textContent=(assisted?'Asysta · ':'Ręcznie · ')+(modeTime(route.recordKey)?'Rekord '+clock(modeTime(route.recordKey)):'Pierwsza próba')}
 function showAssist(){$('#assist').textContent='Asysta zakrętów · '+(assisted?'włączona':'wyłączona');$('#assist').setAttribute('aria-pressed',String(assisted));routeBest()}
@@ -47,14 +48,24 @@ $('#sound-volume').oninput=e=>{audio.volume=Number(e.target.value)/100;putSettin
 $('#sound-mute').onclick=()=>{audio.muted=!audio.muted;putSetting('rr-audio-v1',JSON.stringify(audio));soundSettings()}
 soundSettings()
 $('#route-city').textContent='Mazury · Wybierz obszar'
-$('#heading').textContent='Garaż'
+$('#heading').textContent='Road Racer'
 $('#road').textContent=route.city+' · '+route.name
 $('#km').textContent=(route.distanceM/1000).toFixed(2).replace('.',',')+' km'
 $('#service').textContent='Gotowy'
 $('#xp-goal').textContent='Wczytamy tylko wybraną trasę lub obszar Free Drive.'
 const preview=$('#preview')
 preview.classList.add('rr-menu-preview')
-preview.innerHTML='<small>ROAD RACER / MAZURY</small><strong>Wybierz kierunek</strong><span>4 gotowe trasy · 2 lokalne obszary Free Drive</span><button type="button" class="rr-preview-map">Wybierz na mapie →</button>'
-preview.querySelector('button').onclick=()=>{showPanel('routes');$('#route-map-open')?.click()}
+preview.innerHTML='<div class="rr-stage-copy"><small>MAZURY / WIRTUALNE DROGI</small><strong>Ruszaj w drogę.</strong><span>4 gotowe trasy · 2 lokalne obszary Free Drive</span><button type="button" class="rr-preview-map">Własna trasa →</button></div>'
+function openCustomMap(){
+ showPanel('routes')
+ $('#route-map-open')?.click()
+ $('#rr-custom-tab')?.click()
+}
+preview.querySelector('button').onclick=openCustomMap
+const direct=document.createElement('button')
+direct.type='button';direct.id='rr-direct-custom';direct.textContent='Własna trasa';direct.setAttribute('aria-haspopup','dialog')
+$('#tab-routes').after(direct)
+direct.onclick=openCustomMap
+
 showPanel('garage')
 window.ArcadeXP?.refresh?.()

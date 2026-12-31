@@ -8,7 +8,7 @@
    if(scripts.has(name))return scripts.get(name)
    const promise=new Promise((resolve,reject)=>{
     const el=document.createElement('script')
-    el.src=name+(name==='custom-route-picker.js'?'?v=mapfix1':['free-city.js','free-drive.js'].includes(name)?'?v=junction1':'?v=lazy1');el.async=false
+    el.src=name+(name==='custom-route-picker.js'?'?v=mapfix1':['free-city.js','free-drive.js'].includes(name)?'?v=junction1':['game.js','world.js','menu-shell.js'].includes(name)?'?v=visual1':'?v=lazy1');el.async=false
     el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
     document.head.append(el)
    }).catch(error=>{scripts.delete(name);throw error})
