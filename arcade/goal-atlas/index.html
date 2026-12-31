@@ -8,10 +8,16 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="penalty.css?v=offball-1" />
+  <link rel="stylesheet" href="../assets/arcade-header.css?v=1" />
 </head>
 
 <body>
   <section id="main-menu" class="screen active">
+    <header id="arcade-header" class="arcade-game-header">
+      <a class="arcade-back" data-arcade-back href="../" aria-label="Return to Arcade">← Arcade</a>
+      <a class="arcade-game-title" href="career.html">Goal <span>Atlas</span></a>
+      <div class="xp-badge" title="Shared Arcade XP from saved achievements"><span aria-hidden="true">✦</span><strong id="arcade-xp" aria-live="polite">0 XP</strong></div>
+    </header>
     <div class="panel">
       <p class="kicker">Football player career</p>
       <h1 class="title">Goal Atlas</h1>
@@ -223,5 +229,7 @@
   <script src="penalty-view.js?v=integrated-1"></script>
   <script src="match-view.js?v=physics-counter1"></script>
   <script src="penalty.js?v=physics-counter1"></script>
+  <script src="assets/arcade-xp.js?v=racer-1"></script>
+  <script>(()=>{const showXP=()=>{const el=document.getElementById('arcade-xp');if(el&&window.ArcadeXP)el.textContent=ArcadeXP.readXP(localStorage)+' XP'};showXP();addEventListener('pageshow',showXP);addEventListener('storage',showXP)})();</script>
 </body>
 </html>

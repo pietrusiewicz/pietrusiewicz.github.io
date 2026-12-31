@@ -129,3 +129,10 @@ body{background:#16221d;isolation:isolate}.card{background:#24342b}.travel{backg
 @media(max-width:680px){#scene-caption{padding:7px 10px}#scene-caption strong{font-size:12px}#scene-caption span{font-size:11px}}
 
 .travel-map{height:200px}@media(max-width:780px){.travel-map{height:190px}}
+
+/* Shared Arcade bar is separate from the career-specific navigation below it. */
+.topbar{display:block;min-height:0;padding:0;gap:0;border:0;background:#16221d;box-shadow:none}
+.career-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px max(24px,calc((100vw - 1300px)/2));border-bottom:1px solid #435749;background:#16221d}
+.career-toolbar .career-nav{flex:0 1 auto;min-width:0;justify-content:flex-start}
+.career-toolbar .header-tools{flex:0 1 auto;min-width:0}
+@media(max-width:680px){.career-toolbar{flex-wrap:wrap;padding:6px 15px;gap:6px}.career-toolbar .career-nav{width:100%;justify-content:center}.career-toolbar .header-tools{width:100%;justify-content:center;flex-wrap:wrap;gap:6px}}
