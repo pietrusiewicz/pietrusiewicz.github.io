@@ -104,7 +104,7 @@
   const data=load(params.get('global'));
   if(params.get('dem')==='1'){
    try{
-    await Promise.all([RoadRacerBoot.script('../../assets/terrain-grid.js'),RoadRacerBoot.script('online-terrain.js')])
+    await Promise.all([RoadRacerBoot.script('../assets/terrain-grid.js'),RoadRacerBoot.script('online-terrain.js')])
     window.driveDEM=await OnlineTerrain.load(data.graph.nodes[0])
    }catch{window.driveDEM=null}
   }
