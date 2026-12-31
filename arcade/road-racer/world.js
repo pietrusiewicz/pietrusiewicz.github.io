@@ -23,7 +23,7 @@ const points=(freeGraph?freeGraph.nodes.slice(0,2):route.points).map(([,,x,y])=>
 const curve=new T.CatmullRomCurve3(points)
 const crossCountry=!freeGraph&&(route===northRoute||route.corridor)
 const inland=route.custom||crossCountry
-curve.arcLengthDivisions=crossCountry?60000:4000
+curve.arcLengthDivisions=crossCountry||route.regional?60000:4000
 const lengthM=curve.getLength()
 // Custom DK63 paths use the existing measured DTM, translated to the chosen start and direction.
 let corridorRefStart=0,corridorRefEnd=lengthM,corridorRefLength=lengthM
@@ -347,7 +347,7 @@ if(crossCountry){
 const buildings=crossCountry?buildHouses():[]
 const signs=freeGraph?[]:generateSigns()
 if(!freeGraph){
-for(let s=-22;s<lengthM+65;s+=(crossCountry?6:3)+random()*6){
+for(let s=-22;s<lengthM+65;s+=(crossCountry||route.regional?6:3)+random()*6){
   section=Math.floor(s/256)
   const {at,yaw}=frame(s)
   for(const side of [-1,1]){
@@ -364,7 +364,7 @@ for(let s=-22;s<lengthM+65;s+=(crossCountry?6:3)+random()*6){
     }
   }
   if(!inland)put('box',at(18+random()*56,-.107),1+random()*7,.01,.16,0x8ddfec,yaw)
-  for(let i=0;i<(crossCountry?2:5);i++){
+  for(let i=0;i<(crossCountry||route.regional?2:5);i++){
     const x=(random()>.5?1:-1)*(6+random()*7)
     if(inland&&nearOtherRoad(at(x),s,5))continue
     for(let k=0;k<3;k++)put('pine',at(x+k*.21,.1),.16,.22+random()*.32,.18,k%2?0xc1ba62:0x739449)
