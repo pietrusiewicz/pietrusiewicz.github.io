@@ -23,7 +23,7 @@ const points=(freeGraph?freeGraph.nodes.slice(0,2):route.points).map(([,,x,y])=>
 const curve=new T.CatmullRomCurve3(points)
 const crossCountry=!freeGraph&&(route===northRoute||route.corridor)
 const inland=route.custom||crossCountry
-curve.arcLengthDivisions=crossCountry||route.regional?60000:4000
+curve.arcLengthDivisions=crossCountry||route.regional?60000:route.online?12000:4000
 const lengthM=curve.getLength()
 // Custom DK63 paths use the existing measured DTM, translated to the chosen start and direction.
 let corridorRefStart=0,corridorRefEnd=lengthM,corridorRefLength=lengthM
@@ -194,9 +194,9 @@ if(crossCountry||freeGraph){
   // Arbitrary orientations use a single flat terrain plane, not the narrow
   // north-to-south lake strips designed only for the three preset scenes.
   const minZ=Math.min(...samples.map(v=>v.p.z))-180,maxZ=Math.max(...samples.map(v=>v.p.z))+180
-  const width=worldEast-worldWest,depth=maxZ-minZ,tex=grass.clone()
-  tex.repeat.set(width/14,depth/14);tex.needsUpdate=true
-  const base=mesh(new T.PlaneGeometry(width,depth),{color:0xffffff,map:tex})
+  const width=worldEast-worldWest,depth=maxZ-minZ,tex=route.online?null:grass.clone()
+  if(tex){tex.repeat.set(width/14,depth/14);tex.needsUpdate=true}
+  const base=mesh(new T.PlaneGeometry(width,depth),{color:route.online?0xa9b3a9:0xffffff,map:tex})
   base.rotation.x=-Math.PI/2;base.position.set((worldWest+worldEast)/2,-.06,(minZ+maxZ)/2)
 }else{
   terrainStrip(worldEast,-.06,0xffffff,grass)
@@ -313,7 +313,7 @@ function cottagePaint(roof){
   return map
 }
 const paints=crossCountry?{lake:surfacePaint(true),crop:surfacePaint(false)}:
-  freeGraph?{}:{housewall:cottagePaint(false),housetile:cottagePaint(true)}
+  freeGraph||route.online?{}:{housewall:cottagePaint(false),housetile:cottagePaint(true)}
 shapes.housewall=shapes.housetile=shapes.box
 shapes.lake=shapes.crop=new T.PlaneGeometry().rotateX(-Math.PI/2)
 const zones=[[],[]]
@@ -344,10 +344,11 @@ if(crossCountry){
     }
   }
 }
-const buildings=crossCountry?buildHouses():[]
-const signs=freeGraph?[]:generateSigns()
+if(route.online){ground=()=>0;if(globalRouteData.contextLoaded)GlobalRoutes.sideRoads(T,mesh,mapOSM,lon,lat)}
+const buildings=crossCountry||route.online&&mapOSM.pilot.length?buildHouses():[]
+const signs=freeGraph||route.online?[]:generateSigns()
 if(!freeGraph){
-for(let s=-22;s<lengthM+65;s+=(crossCountry||route.regional?6:3)+random()*6){
+for(let s=-22;!route.online&&s<lengthM+65;s+=(crossCountry||route.regional?6:3)+random()*6){
   section=Math.floor(s/256)
   const {at,yaw}=frame(s)
   for(const side of [-1,1]){
@@ -386,7 +387,7 @@ if(crossCountry)for(let s=10;s<lengthM-10;s+=4){
     if(!blockedByHouse(at(x+side),2.5))put('box',at(x+side,.31),1,1.27,3.98,0x56813c,yaw)
   }
 }
-for(let s=35;!crossCountry&&s<lengthM;s+=118){
+for(let s=35;!route.online&&!crossCountry&&s<lengthM;s+=118){
   const right=landscape(s,1)==='residential',left=landscape(s,-1)==='residential'
   if(!left&&!right)continue
   const side=inland&&right&&(!left||random()<.48)?1:-1
@@ -439,7 +440,7 @@ for(let s=-16;s<lengthM+48;s+=4){
     if(s%12===0)put('box',at(side*railX,.48),.06,.08,.28,side>0?0xff653c:0xfff1cf,yaw)
   }
 }
-for(let s=0;s<lengthM+50;s+=20){
+for(let s=0;!route.online&&s<lengthM+50;s+=20){
   section=Math.floor(s/256)
   const {at,yaw}=frame(s)
   for(const x of [-5.7,5.7]){

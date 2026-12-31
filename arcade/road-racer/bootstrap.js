@@ -8,7 +8,7 @@
    if(scripts.has(name))return scripts.get(name)
    const promise=new Promise((resolve,reject)=>{
     const el=document.createElement('script')
-    el.src=name+(["custom-route-picker.js","custom-routes.js","game.js","map-viewport.js","mazury-graph.js","route.js","world.js"].includes(name)?"?v=mazury1":name==="../assets/osm-scene-kit.js"?"?v=windows1":["free-city.js","houses.js"].includes(name)?"?v=windows1":name==="world.js"?"?v=buildings1":["custom-route-picker.js","custom-routes.js","dk63-graph.js","free-drive.js","game.js","map-viewport.js","regional-overview.js","relief.js","route.js","signs.js"].includes(name)?"?v=intercity1":["gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":name==="menu-shell.js"?"?v=visual1":"?v=lazy1");el.async=false
+    el.src=name+(["custom-route-picker.js","game.js","global-route-picker.js","global-routes.js","menu-shell.js","route.js","world.js"].includes(name)?'?v=global-window1':(["custom-route-picker.js","custom-routes.js","game.js","map-viewport.js","mazury-graph.js","route.js","world.js"].includes(name)?"?v=mazury1":name==="../assets/osm-scene-kit.js"?"?v=windows1":["free-city.js","houses.js"].includes(name)?"?v=windows1":name==="world.js"?"?v=buildings1":["custom-route-picker.js","custom-routes.js","dk63-graph.js","free-drive.js","game.js","map-viewport.js","regional-overview.js","relief.js","route.js","signs.js"].includes(name)?"?v=intercity1":["gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":name==="menu-shell.js"?"?v=visual1":"?v=lazy1"));el.async=false
     el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
     document.head.append(el)
    }).catch(error=>{scripts.delete(name);throw error})
@@ -34,7 +34,7 @@
  retry.onclick=()=>location.reload()
  document.querySelector('#rr-loading-back').onclick=()=>{
   const url=new URL(location.href)
-  for(const key of ['route','free','area','start','finish'])url.searchParams.delete(key)
+  for(const key of ['route','free','area','start','finish','global'])url.searchParams.delete(key)
   location.assign(url.href)
  }
  const show=(phase)=>{status.hidden=false;message.textContent=phase}
@@ -60,16 +60,18 @@
    await boot.script('custom-routes.js')
    if(!free)await boot.graph(area)
   }
+  if(params.get('route')==='global'&&!free){await boot.script('global-routes.js');window.globalRouteData=GlobalRoutes.load(params.get('global'),THREE)}
   await boot.script('north.js');await boot.script('route.js')
   const region=freeGraph?(freeGraph.city==='Węgorzewo'?'wegorzewo':'goldap'):
-    route.custom?area:route===northRoute?'dk63':route.id
-  if(region==='mazury'){
+    route.online?'global':route.custom?area:route===northRoute?'dk63':route.id
+  if(region==='global'){window.mapOSM=globalRouteData.map;window.sceneryOSM={land:[],goldap:[],localities:[]}}
+  else if(region==='mazury'){
    const xy=new Map(MAZURY_GRAPH.nodes.map(([id,,x,y])=>[id,[Math.round(x*1e7),Math.round(y*1e7)]]))
    window.mapOSM={blocks:[],road:MAZURY_GRAPH.ways.map(w=>[w.id,[...xy.get(w.segments[0][0]),...w.segments.flatMap(([,b])=>xy.get(b))]])}
   }else await boot.script('context-'+region+'.js')
-  await boot.script('scenery.js');await boot.script('signs.js')
+  if(region!=='global'){await boot.script('scenery.js');await boot.script('signs.js')}
   if(region==='dk63'){await boot.script('relief-data.js');await boot.script('relief.js')}
-  if(region==='dk63'||freeGraph){await boot.script('../assets/osm-scene-kit.js');await boot.script('houses.js')}
+  if(region==='dk63'||freeGraph||region==='global'&&mapOSM.pilot.length){await boot.script('../assets/osm-scene-kit.js');await boot.script('houses.js')}
   show('Budowanie drogi, terenu i samochodu…')
   // Let the browser paint the loading phase before CPU-heavy world creation.
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))

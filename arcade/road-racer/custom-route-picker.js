@@ -4,8 +4,9 @@
  const dialog=document.getElementById('route-map-picker')
  if(!dialog)return
  const preset=dialog.querySelector('.rr-map-grid'),head=dialog.querySelector('.rr-map-heading'),open=document.getElementById('route-map-open')
+ const headerLabel=head.querySelector('small'),headerText=headerLabel?.textContent
  const tabs=document.createElement('div')
- tabs.className='rr-map-tabs';tabs.innerHTML='<button id="rr-custom-tab" type="button" aria-pressed="true">Własna trasa</button><button id="rr-preset-tab" type="button" aria-pressed="false">Gotowe trasy</button>'
+ tabs.className='rr-map-tabs';tabs.innerHTML='<button id="rr-custom-tab" type="button" aria-pressed="true">Własna trasa</button><button id="rr-preset-tab" type="button" aria-pressed="false">Gotowe trasy</button><button id="rr-global-tab" type="button" aria-pressed="false">Świat online</button>'
  head.after(tabs)
  const panel=document.createElement('div');panel.id='rr-custom-panel'
  panel.innerHTML=`
@@ -35,6 +36,7 @@
    <button id="rr-custom-drive" type="button" disabled>Jedź tą trasą</button>
  </div>`
  preset.before(panel)
+ const globalPanel=document.createElement('div');globalPanel.id='rr-global-panel';globalPanel.hidden=true;panel.after(globalPanel)
  const $=id=>dialog.querySelector('#'+id),ns='http://www.w3.org/2000/svg'
  const roadGroup=$('rr-custom-roads'),nodeGroup=$('rr-custom-nodes'),markerGroup=$('rr-custom-markers')
  const startSelect=$('rr-custom-start'),finishSelect=$('rr-custom-finish')
@@ -214,6 +216,7 @@
   if(planned?.ok&&requestRouteChange('custom',start,finish,$('rr-area').value))dialog.close()
  }
  function mode(custom){
+  globalPanel.hidden=true;window.GlobalRoutePicker?.hide();$('rr-global-tab').setAttribute('aria-pressed','false');if(headerLabel)headerLabel.textContent=headerText
   panel.hidden=!custom;preset.hidden=custom
   $('rr-custom-tab').setAttribute('aria-pressed',String(custom));$('rr-preset-tab').setAttribute('aria-pressed',String(!custom))
  }
@@ -223,8 +226,15 @@
   else refresh()
  }
  $('rr-preset-tab').onclick=()=>mode(false)
+ async function globalMode(){
+  panel.hidden=preset.hidden=true;globalPanel.hidden=false;if(headerLabel)headerLabel.textContent='ROAD RACER / ŚWIAT ONLINE'
+  $('rr-custom-tab').setAttribute('aria-pressed','false');$('rr-preset-tab').setAttribute('aria-pressed','false');$('rr-global-tab').setAttribute('aria-pressed','true')
+  try{await RoadRacerBoot.script('global-routes.js');await RoadRacerBoot.script('global-route-picker.js');if(dialog.open&&!globalPanel.hidden)GlobalRoutePicker.mount(globalPanel,dialog)}catch(e){globalPanel.textContent='Nie można uruchomić mapy online. '+e.message}
+ }
+ $('rr-global-tab').onclick=globalMode
  open.addEventListener('click',()=>{
   if(RoadRacerBoot.menuOnly){mode(false);return}
+  if(route.online){globalMode();return}
   mode(true)
   if(route.custom)loadArea(route.regional?'mazury':route.corridor?'dk63':route.city==='Giżycko'?'gizycko':route.city==='Węgorzewo'?'wegorzewo':'goldap',route.start,route.finish)
   else loadArea(areaSelect.value)

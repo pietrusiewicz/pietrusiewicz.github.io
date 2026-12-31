@@ -63,3 +63,23 @@
 #route-map-picker .rr-regional-map .rr-city-marker,#route-map-picker .rr-regional-map .rr-regional-area{transform:translate(-50%,-117%);min-height:28px;padding:4px 6px}
 #route-map-picker .rr-regional-map .rr-city-marker:after,#route-map-picker .rr-regional-map .rr-regional-area:after{content:"";position:absolute;top:100%;left:50%;width:1px;height:7px;background:#d9bd87}
 #route-map-picker .rr-regional-map .rr-regional-area:after{background:#b6d59f}
+/* Explicit online pilot; no tile loads until this tab is opened. */
+#rr-global-panel .rr-global-layout{display:grid;grid-template-columns:1.55fr 1fr;gap:12px}
+#rr-global-map{height:clamp(270px,49vh,430px);position:relative;overflow:hidden;background:#becac3;touch-action:none;overscroll-behavior:contain;cursor:grab;border:1px solid #718a7a}
+#rr-global-map:active{cursor:grabbing}
+#rr-global-map:focus-visible{outline:2px solid #d9bd87}
+#rr-global-tiles,#rr-global-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#rr-global-tiles img{position:absolute;width:256px;height:256px;max-width:none;max-height:none;user-select:none;pointer-events:none}
+#rr-global-attribution,.rr-global-attribution{position:absolute;bottom:0;right:0;background:#f4f3e5e8;color:#293d39;padding:3px 4px;max-width:100%;font-size:10px;z-index:2}
+.rr-global-attribution a{color:#293d39;text-decoration:underline}
+#rr-global-panel .rr-global-tools,#rr-global-panel .rr-global-phases{display:flex;gap:5px;align-items:center;margin-bottom:7px;flex-wrap:wrap}
+#rr-global-panel #rr-global-level{font-size:11px;color:#aab8a7}
+#rr-global-panel .rr-global-controls,#rr-global-panel .rr-global-jump{display:grid;gap:7px;min-width:0}
+#rr-global-panel label{font-size:12px;color:#aab8a7}
+#rr-global-panel input{width:100%;min-width:0;background:#1b2b23;color:#f4ecda;padding:9px;border:1px solid #5b6d59;border-radius:4px;font:600 12px system-ui}
+#rr-global-panel #rr-global-status{background:#1b2b23;border:1px solid #435749;padding:10px;color:#f4ecda;min-height:44px}
+#rr-global-panel .rr-global-note{font-size:11px;line-height:1.4;margin:4px 0}
+#rr-global-panel details{border:1px solid #435749;padding:8px}#rr-global-panel summary{cursor:pointer;color:#d9bd87;font-size:12px}
+#rr-global-panel #rr-global-drive:not(:disabled){background:#d9bd87;color:#16221d}#rr-global-panel button:disabled{opacity:.55;cursor:default}
+#rr-global-panel button[aria-pressed=true]{background:#b6d59f;color:#17221d}
+@media(max-width:620px){#rr-global-panel .rr-global-layout{grid-template-columns:1fr}#rr-global-map{height:clamp(250px,40vh,350px)}}
