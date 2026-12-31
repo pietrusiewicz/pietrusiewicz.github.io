@@ -3,6 +3,7 @@ window.HolidayMap=(()=>{
  const map=window.HOLIDAY_OSM, [left,right,top,bottom]=map.bounds;
  const points=map.points.map(p=>({id:p.id,name:p.name,x:p.p[0],z:p.p[1],color:p.id==="return"?0xe38942:0xf9cf71}));
  const boundsFor=p=>[Math.min(...p.map(v=>v[0])),Math.max(...p.map(v=>v[0])),Math.min(...p.map(v=>v[1])),Math.max(...p.map(v=>v[1]))];
+ const kit=OSMSceneKit.createThree(THREE,document);
  const polygons=[...map.buildings,...map.water].map(o=>({...o,b:boundsFor(o.p)}));
  function inside(x,z,p){let hit=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const a=p[i],b=p[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;}
  function blocked(x,z,r=.38){if(x<left+r||x>right-r||z<top+r||z>bottom-r)return true;return polygons.some(o=>x>=o.b[0]-r&&x<=o.b[1]+r&&z>=o.b[2]-r&&z<=o.b[3]+r&&[[0,0],[r,0],[-r,0],[0,r],[0,-r]].some(([dx,dz])=>inside(x+dx,z+dz,o.p)));}
@@ -26,12 +27,19 @@ window.HolidayMap=(()=>{
   const roadColors={footway:0xd9cdae,cycleway:0xbcaaa0,path:0xd4c59e,pedestrian:0xc9bea5,steps:0xc9bea5,track:0xb8a17e};
   for(const road of map.roads){const c=roadColors[road.kind]??0x777e81;for(const [a,b] of road.s){strip(a,b,road.w+(roadColors[road.kind]?0:1.9),.041,roadColors[road.kind]?c:0xc7c3b4);disk(a[0],a[1],(road.w+(roadColors[road.kind]?0:1.9))/2,.063,roadColors[road.kind]?c:0xc7c3b4);disk(b[0],b[1],(road.w+(roadColors[road.kind]?0:1.9))/2,.063,roadColors[road.kind]?c:0xc7c3b4);}}
   for(const road of map.roads){const c=roadColors[road.kind]??0x777e81;for(const [a,b] of road.s){strip(a,b,road.w,.075,c);disk(a[0],a[1],road.w/2,.095,c);disk(b[0],b[1],road.w/2,.095,c);if(["secondary","tertiary","primary"].includes(road.kind)){const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);for(let t=3;t<len-2;t+=9){const x=a[0]+dx*t/len,z=a[1]+dz*t/len;box(.1,.01,2.4,x,.106,z,0xe5dfb9,Math.atan2(dx,dz));}}}}
-  const walls=[0xd4c0a3,0xe7d8b8,0xc38975,0xb7bbb0,0xd1ae82,0xc8d1c5,0xbdb6a9];
-  const roofs=[0x8c5847,0x77716b,0x766159,0x555f60];
-  for(const b of map.buildings){const h=b.h,g=new THREE.ExtrudeGeometry(shape(b.p),{depth:h,bevelEnabled:false});g.rotateX(-Math.PI/2);append(g,b.id===305602687?0xe0b28d:walls[b.id%walls.length],roofs[b.id%roofs.length]);
-   // Stylized facade details, not surveyed window/roof imagery.
-   if(h>=5){for(let i=0;i<b.p.length;i++){const a=b.p[i],c=b.p[(i+1)%b.p.length],dx=c[0]-a[0],dz=c[1]-a[1],len=Math.hypot(dx,dz);if(len<5||len>85)continue;const nx=-dz/len,nz=dx/len;const midX=(a[0]+c[0])/2,midZ=(a[1]+c[1])/2;const out=inside(midX+nx*.2,midZ+nz*.2,b.p)?-1:1;
-    const count=Math.floor(len/3.6),levels=Math.min(5,Math.floor((h-.7)/3));for(let k=1;k<=count;k++){const t=k/(count+1);for(let f=0;f<levels;f++){const x=a[0]+dx*t+nx*out*.05,z=a[1]+dz*t+nz*out*.05,y=1.6+f*3;box(.85,1.05,.08,x,y,z,0x516a73,Math.atan2(-dz,dx));}}}}
+  // Shared original architectural style. Retain every mapped footprint, source ID,
+  // height and height provenance; roof and facade details are illustrative.
+  const batches=new Map();
+  function emitBuilding(a,b,c,color,category='plain'){
+   if(!batches.has(category))batches.set(category,{pos:[],uv:[],colors:[]});
+   const batch=batches.get(category),col=new THREE.Color(color);
+   for(const [p,y,u=0,v=0] of [a,b,c]){batch.pos.push(p.x,y,p.y);batch.uv.push(u,v);batch.colors.push(col.r,col.g,col.b);}
+  }
+  for(const b of map.buildings)kit.emitBuilding({id:b.id,footprint:b.p,heightMeters:b.h,heightSource:b.heightSource,levels:b.levels,kind:b.kind,roof:b.roof},emitBuilding);
+  for(const [category,batch] of batches){
+   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(batch.pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(batch.colors,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(batch.uv,2));g.computeVertexNormals();g.computeBoundingSphere();
+   const texture=category==='facade'?kit.facadeTexture():category==='roof'?kit.buildingRoofTexture():null;
+   const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,map:texture,roughness:.92}));mesh.name='OSM Scene Kit '+category;scene.add(mesh);
   }
   const combined=new THREE.BufferGeometry();combined.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));combined.setAttribute("normal",new THREE.Float32BufferAttribute(norm,3));combined.setAttribute("color",new THREE.Float32BufferAttribute(colors,3));combined.computeBoundingSphere();scene.add(new THREE.Mesh(combined,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92})));
  }
