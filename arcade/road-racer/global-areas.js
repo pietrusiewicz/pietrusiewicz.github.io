@@ -97,9 +97,14 @@
  }
  function load(token){const data=cache().find(x=>x.token===token);if(!data)throw Error('Mapa online wygasła lub należy do innej karty. Wygeneruj obszar ponownie.');return validate(data)}
  async function runtime(params){
+  if(params.get('global')==='rolling-demo'){
+   await RoadRacerBoot.script('stream-window.js');await RoadRacerBoot.script('rolling-demo-meta.js');await RoadRacerBoot.script('rolling-demo-controller.js');await RoadRacerBoot.script('rolling-demo-a.js');
+   const tile=window.RollingDemoTile;delete window.RollingDemoTile;await RoadRacerBoot.script('global-gps.js');await RoadRacerBoot.script('stream-graph.js');return RollingDemoController.init(tile)
+  }
   const data=load(params.get('global'));
   if(params.has('gps'))await RoadRacerBoot.script('global-gps.js')
   if(params.get('stream')==='1'){await RoadRacerBoot.script('stream-graph.js');await RoadRacerBoot.script('stream-controller.js')}
+  if(params.get('stream')==='2'){await RoadRacerBoot.script('stream-graph.js');await RoadRacerBoot.script('stream-window.js');await RoadRacerBoot.script('stream-rolling-controller.js');return OnlineRollingController.init(data)}
   return data
  }
  async function adjacent(center,base,signal){return generate(center,signal,new Set(base.graph.nodes.map(n=>n[0])))}

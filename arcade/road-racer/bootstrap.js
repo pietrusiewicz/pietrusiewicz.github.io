@@ -5,7 +5,7 @@ script(name){
 if(scripts.has(name))return scripts.get(name)
 const promise=new Promise((resolve,reject)=>{
 const el=document.createElement('script')
-const k=name.slice(0,-3);el.src=name+'?v='+(/(terrain-grid|relief)$/.test(k)?'terrain1':k==='cat-drive'?'cat-estate1':/^(custom-route-picker|game|global-route-picker|global-routes|global-areas|free-drive|free-city|route)$/.test(k)?'online-gps1':/^(menu-shell|world)$/.test(k)?'global-window2':/(osm-scene-kit|houses)$/.test(k)?'windows1':/^(custom-routes|map-viewport|mazury-graph)$/.test(k)?'mazury1':/^(dk63-graph|regional-overview|signs)$/.test(k)?'intercity1':/^(gizycko-graph|regional-map-data|route-picker)$/.test(k)?'regional2':'lazy1');el.async=false
+const k=name.slice(0,-3);el.src=name+'?v='+(/(terrain-grid|relief)$/.test(k)?'terrain1':k==='cat-drive'?'cat-estate1':/^(custom-route-picker|game|global-route-picker|global-routes|global-areas|free-drive|free-city|route|stream-controller)$/.test(k)?'rolling-gps1':/^(menu-shell|world)$/.test(k)?'global-window2':/(osm-scene-kit|houses)$/.test(k)?'windows1':'mazury1');el.async=false
 el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
 document.head.append(el)
 }).catch(error=>{scripts.delete(name);throw error})
@@ -59,8 +59,8 @@ const xy=new Map(MAZURY_GRAPH.nodes.map(([id,,x,y])=>[id,[Math.round(x*1e7),Math
 window.mapOSM={blocks:[],road:MAZURY_GRAPH.ways.map(w=>[w.id,[...xy.get(w.segments[0][0]),...w.segments.flatMap(([,b])=>xy.get(b))]])}
 }else await boot.script('context-'+region+'.js')
 if(region!=='global'&&region!=='online-area'){await boot.script('scenery.js');await boot.script('signs.js')}
-if(region==='dk63'){await boot.script('../assets/terrain-grid.js');await boot.script('relief-data.js');await boot.script('relief.js')}
-if(region==='dk63'||freeGraph||region==='global'&&mapOSM.pilot.length){await boot.script('../assets/osm-scene-kit.js');await boot.script('houses.js')}
+if(region==='dk63'){await boot.script('../../assets/terrain-grid.js');await boot.script('relief-data.js');await boot.script('relief.js')}
+if(region==='dk63'||freeGraph||region==='global'&&mapOSM.pilot.length){await boot.script('../../assets/osm-scene-kit.js');await boot.script('houses.js')}
 show(params.has('cat')?'Koci spacer…':'Budowanie sceny…')
 await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
 await boot.script('world.js')

@@ -177,7 +177,7 @@ function createFreeDrive(graph){
     const p=pose
     car.position.set(p.x,0,p.z)
     cullCity(car.position)
-    if(!intro&&graph.onlineArea){window.GlobalStreamController?.tick(p,net,extend);window.GlobalGPS?.tick(p,net)}
+    if(!intro&&graph.onlineArea){(window.RollingDemoController||window.OnlineRollingController||window.GlobalStreamController)?.tick(p,net,extend);window.GlobalGPS?.tick(p,net)}
     car.rotation.set(0,p.yaw,-steer*v*.0018,'YXZ')
     const look=intro?p.yaw-.48:p.view
     const f=new V(-Math.sin(look),0,-Math.cos(look))
@@ -202,15 +202,15 @@ function createFreeDrive(graph){
     $('#gear').textContent=p.speed<0?'R':gear
   }
   function extend(adjacent){
-    if(!graph.onlineArea||expanded)throw Error('Dostępny jest najwyżej jeden dodatkowy obszar.')
-    const next=GlobalStreamGraph.merge(window.onlineAreaData,adjacent),target=freeNetwork(next.graph),old=pose.edge;
+    if(!graph.onlineArea||expanded&&!window.RollingDemoController&&!window.OnlineRollingController)throw Error('Dostępny jest najwyżej jeden dodatkowy obszar.')
+    const tx=(window.RollingDemoController||window.OnlineRollingController)?.prepare(adjacent,pose.edge),next=tx?.data||GlobalStreamGraph.merge(window.onlineAreaData,adjacent),target=freeNetwork(next.graph),old=pose.edge;
     const match=[...target.roads].find(e=>GlobalStreamGraph.edgeKey(e.id,e.u.id,e.v.id)===GlobalStreamGraph.edgeKey(old.id,old.u.id,old.v.id))
     if(!match||target.nearest(pose.x,pose.z,match).gap>target.limit+1e-8)throw Error('Nie można zachować pozycji samochodu na wspólnej drodze.')
     const before=new Set(scene.children),previousMap=window.mapOSM,previousSeed=seed,t0=performance.now();let built
     try{window.mapOSM=next.map;seed=citySeed;built=buildCity(target,cullCity.textures)}
     catch(e){dropCity(scene.children.filter(o=>!before.has(o)));window.mapOSM=previousMap;throw e}
     finally{seed=previousSeed}
-    dropCity(cityObjects);cityObjects=built.objects;cullCity=built.cull;net=target;pose.edge=match;graph=next.graph;window.onlineAreaData=next;expanded=true
+    dropCity(cityObjects);cityObjects=built.objects;cullCity=built.cull;net=target;pose.edge=match;graph=next.graph;window.onlineAreaData=next;expanded=true;tx?.commit()
     refreshContext=mapContext();lastCell='';lastStreet='';mount();cullCity(new V(pose.x,0,pose.z))
     return {added:next.added,ms:performance.now()-t0}
   }
