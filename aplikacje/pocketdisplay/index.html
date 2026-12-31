@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PocketDisplay — Kacper Pietrusiewicz</title>
-<meta name="description" content="PocketDisplay (ALPHA): telefon z Androidem jako dodatkowy monitor komputera z Windows lub Linux. Wersja testowa 0.1.0 — interfejs i integracja z rdzeniem C++20; transmisja obrazu i połączenia USB/Wi-Fi w przygotowaniu.">
+<meta name="description" content="PocketDisplay: testowy Android LAN Preview z szyfrowanym parowaniem i syntetycznym obrazem H.264. Nie jest jeszcze dodatkowym monitorem Windows.">
 <meta name="theme-color" content="#161513">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -98,28 +98,38 @@
   <p class="opis">
     <span lang="pl">PocketDisplay to rozwijana aplikacja umożliwiająca wykorzystanie telefonu z Androidem jako dodatkowego monitora komputera z Windows lub Linux. Projekt powstaje w natywnym C++20.
 
-Aktualna wersja 0.1.0 Alpha służy do testowania interfejsu oraz integracji Androida z rdzeniem C++. Transmisja obrazu i połączenia USB oraz Wi-Fi są jeszcze w przygotowaniu.
+Nowa wersja LAN Test Preview (31.12.2026) sprawdza pierwsze połączenie: kod parowania, zgodę na komputerze i odbiór ruchomego wzorca H.264 z hosta Linux. Test jest jednokierunkowy, trwa 30 sekund i nie udostępnia prawdziwego pulpitu. Nie przesyła dotyku ani nie rozszerza ekranu.
 
-Wersja testowa (ALPHA): to wczesny etap rozwoju — funkcje łączenia i przesyłania obrazu nie są jeszcze dostępne, a aplikacja służy do sprawdzenia interfejsu i działania rdzenia.
+APK można zainstalować obok dotychczasowej wersji 0.1.0. Testy połączenia i transmisji odbyły się na kontrolowanym środowisku testowym; fizyczne Wi-Fi telefonu nie zostało jeszcze sprawdzone. Host Windows jest rozwijany, nie ma jeszcze samodzielnego instalatora PC. Host Linux wymaga kompilacji ze źródeł i własnego certyfikatu TLS.
 
-Wymagania: Android 10 (API 29) lub nowszy; architektury arm64-v8a i x86_64.</span>
+Wymagania: Android 10 (API 29) lub nowszy; arm64-v8a i x86_64. Używaj zaufanej sieci lokalnej, nie otwieraj portów routera.</span>
     <span lang="en">PocketDisplay is an app under development that lets you use an Android phone as a secondary monitor for a Windows or Linux computer. The project is written in native C++20.
 
-The current 0.1.0 Alpha release is for testing the interface and the integration of Android with the C++ core. Image streaming and USB as well as Wi-Fi connections are still in preparation.
+The new LAN Test Preview (31 Dec 2026) tests initial pairing: a pairing code, confirmation on the computer and reception of a moving H.264 pattern from the Linux host. The 30-second test is one-way, not actual desktop sharing. It does not send touch input or extend the display.
 
-Test version (ALPHA): an early development preview — connection and image streaming features are not available yet, and the app is meant for checking the UI and core integration.
+The APK installs alongside the original 0.1.0 app. Pairing and streaming were checked in a controlled test environment; physical phone Wi-Fi has not been tested yet. A Windows host is in development and no standalone PC installer is available. The Linux host requires a source build and your own TLS certificate.
 
-Requirements: Android 10 (API 29) or newer; arm64-v8a and x86_64 architectures.</span>
+Requirements: Android 10 (API 29) or newer; arm64-v8a and x86_64. Use a trusted local network; do not forward router ports.</span>
   </p>
 </article>
 
 
 <article>
-  <h2><span lang="pl">Pobierz</span><span lang="en">Download</span></h2>
+  <h2>LAN Test Preview · <time datetime="2026-12-31">31.12.2026</time></h2>
+  <p class="opis"><span lang="pl">Testowy APK debug, osobna aplikacja PocketDisplay LAN. To podgląd techniczny, nie gotowy drugi monitor. Android może poprosić o zgodę na instalację spoza sklepu. Bez uruchomionego zgodnego hosta testowego aplikacja nie pokaże obrazu.</span><span lang="en">Debug test APK, a separate PocketDisplay LAN app. This is a technical preview, not a finished second monitor. Android may ask permission to install from outside the store. A compatible running test host is required to receive an image.</span></p>
+  <div class="pobrania" style="margin-top:14px">
+    <a class="pobierz" href="../../downloads/pocketdisplay/PocketDisplay-LAN-debug.apk" download="PocketDisplay-LAN-debug.apk"><span><span lang="pl">Pobierz LAN Test APK</span><span lang="en">Download LAN Test APK</span></span><small>10.93 MB</small></a>
+  </div>
+  <p class="suma">10 933 181 B · pl.pocketdisplay.lanpreview<br>SHA-256 <code>6dc7a32ac57d5ac4469df91ecc5084761420e5a211baa05ccf7c637732c4498f</code></p>
+  <p class="suma"><span lang="pl">Pierwsze połączenie: na własnym komputerze uruchom zgodny host testowy Linux, otwórz „Pierwsze połączenie” na telefonie, wpisz kod z terminala i potwierdź zgodę na PC. Nie udostępniaj kodu parowania. Windows i fizyczne Wi-Fi nadal wymagają osobnego odbioru.</span><span lang="en">First connection: start the compatible Linux test host on your own computer, open First Connection on the phone, enter the terminal pairing code and confirm on the PC. Never share the pairing code. Windows and physical Wi-Fi still require separate validation.</span></p>
+</article>
+
+<article>
+  <h2><span lang="pl">Poprzednia wersja 0.1.0</span><span lang="en">Previous release 0.1.0</span></h2>
   
   <div class="pobrania">
     
-    <a class="pobierz" href="https://github.com/pietrusiewicz/apps/releases/download/pocketdisplay-v0.1.0/PocketDisplay-0.1.0-alpha.apk" download>
+    <a class="pobierz pobierz--drugi" href="https://github.com/pietrusiewicz/apps/releases/download/pocketdisplay-v0.1.0/PocketDisplay-0.1.0-alpha.apk" download>
       <span><span lang="pl">Pobierz APK</span><span lang="en">Download APK</span></span>
       <small>0.1.0 · 3.5 MB</small>
     </a>
@@ -146,6 +156,7 @@ Requirements: Android 10 (API 29) or newer; arm64-v8a and x86_64 architectures.<
 <article>
   <h2><span lang="pl">Historia wersji</span><span lang="en">Version history</span></h2>
   <ul class="historia">
+    <li><h3>LAN Test Preview (debug)</h3><time datetime="2026-12-31">31 December 2026</time><p lang="pl">Osobny APK, parowanie i odbiór syntetycznego obrazu H.264 z hosta testowego Linux. Bez rzeczywistego pulpitu, rozszerzenia ekranu lub sterowania. Fizyczne Wi-Fi niezweryfikowane, Windows w przygotowaniu.</p><p lang="en">Separate APK, pairing and synthetic H.264 reception from a Linux test host. No actual desktop, display extension or control. Physical Wi-Fi unverified; Windows host in development.</p></li>
     
     <li>
       <h3>0.1.0</h3>
