@@ -9,10 +9,11 @@
  let instance=null
  function mount(panel,dialog){
   if(instance)return instance.show()
-  panel.innerHTML='<div class="rr-global-layout"><div><div class="rr-global-tools"><button id="rr-global-out" type="button" aria-label="Oddal mapę świata">−</button><button id="rr-global-in" type="button" aria-label="Przybliż mapę świata">+</button><button id="rr-global-random" type="button">Losuj rejon</button><span id="rr-global-level"></span></div><div id="rr-global-map" tabindex="0" role="application" aria-label="Mapa świata OSM, przeciągnij, przybliż, kliknij start i metę"><div id="rr-global-tiles"></div><svg id="rr-global-overlay" aria-hidden="true"></svg><div class="rr-global-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Zgłoś błąd mapy</a></div></div><p class="rr-global-note" id="rr-global-tile-status" role="status">Przeciągnij i przybliż mapę do ulic. Kliknij start, potem metę.</p><div class="rr-global-jump"><label for="rr-global-center">Przejdź do współrzędnych (szer., dł.)</label><input id="rr-global-center" value="52.52, 13.40" aria-label="Szerokość i długość mapy"><button id="rr-global-jump" type="button">Pokaż</button></div></div><div class="rr-global-controls"><small>ŚWIAT ONLINE · PILOT</small><p class="rr-global-note">Prawdziwy przebieg drogi z OSRM. Zasięg 350 m–8 km. Za ciasne zakręty, promy i brak połączenia są odrzucane. Tor ma ilustracyjną szerokość i płaski teren; drogi obok są tylko tłem. To nie jest nawigacja drogowa.</p><div class="rr-global-phases"><button id="rr-global-start-phase" type="button" aria-pressed="true">● Start</button><button id="rr-global-finish-phase" type="button" aria-pressed="false">◆ Meta</button></div><label for="rr-global-start">Start (szer., dł.)</label><input id="rr-global-start" placeholder="Kliknij ulicę albo wpisz współrzędne"><label for="rr-global-finish">Meta (szer., dł.)</label><input id="rr-global-finish" placeholder="Kliknij ulicę albo wpisz współrzędne"><button id="rr-global-plan" type="button">Wyznacz trasę</button><button id="rr-global-clear" type="button">Wyczyść punkty</button><div id="rr-global-status" role="status" aria-live="polite">Wybierz dwa punkty.</div><button id="rr-global-show-map" type="button" disabled>Pokaż przebieg na mapie</button><details><summary>Opcjonalne budynki i drogi obok trasy</summary><p class="rr-global-note">Domyślnie Private.coffee Overpass, który zezwala na użycie w aplikacjach. Jedno ręczne zapytanie o obszar do 1,8 km² przy trasie do 4 km, z którego zachowujemy tylko korytarz 100 m. Bez automatycznych pobrań. <a href="https://overpass.private.coffee/" target="_blank" rel="noopener">Warunki i prywatność</a>. Nie wysyłaj prywatnych adresów ani danych osobowych. Wysokości z tagów, brakujące parametry są szacowane.</p><label for="rr-global-context-url">Opcjonalna zmiana dostawcy (HTTPS, bez kluczy)</label><input id="rr-global-context-url" type="url" placeholder="https://…/api/interpreter"></details><button id="rr-global-context" type="button" disabled>Pobierz budynki i drogi OSM</button><button id="rr-global-drive" type="button" disabled>Jedź tą trasą</button><p class="rr-global-note">Nie wybieraj lokalizacji prywatnych. Po kliknięciu „Wyznacz trasę” współrzędne trafiają do usługi FOSSGIS/OSRM i są zapisywane w jej dziennikach. <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">Zasady i prywatność</a> · <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a>. Dostęp bez gwarancji; trasa jest zapisana tylko w pamięci tej karty.</p></div></div>'
+  panel.innerHTML='<div class="rr-global-layout"><div><div class="rr-global-tools"><button id="rr-global-out" type="button" aria-label="Oddal mapę świata">−</button><button id="rr-global-in" type="button" aria-label="Przybliż mapę świata">+</button><button id="rr-global-random" type="button">Losuj rejon</button><span id="rr-global-level"></span></div><div id="rr-global-map" tabindex="0" role="application" aria-label="Mapa świata OSM, przeciągnij, przybliż, kliknij start i metę"><div id="rr-global-tiles"></div><svg id="rr-global-overlay" aria-hidden="true"></svg><div class="rr-global-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Zgłoś błąd mapy</a></div></div><p class="rr-global-note" id="rr-global-tile-status" role="status">Przeciągnij i przybliż mapę do ulic. Kliknij start, potem metę.</p><div class="rr-global-jump"><label for="rr-global-center">Przejdź do współrzędnych (szer., dł.)</label><input id="rr-global-center" value="52.52, 13.40" aria-label="Szerokość i długość mapy"><button id="rr-global-jump" type="button">Pokaż</button></div></div><div class="rr-global-controls"><small>ŚWIAT ONLINE · PILOT</small><div class="rr-global-phases"><button id="rr-global-area-mode" type="button" aria-pressed="false">Generuj obszar Free Drive</button></div><div id="rr-global-area-info" hidden><p class="rr-global-note">Jeden punkt, kwadrat 500 × 500 m (0,25 km²), tylko połączone publiczne ulice dwukierunkowe. Teren płaski, wysokości budynków szacowane. Dane OSM przez Private.coffee po kliknięciu Generuj, bez prywatnych adresów. <a href="https://overpass.private.coffee/" target="_blank" rel="noopener">Warunki i prywatność</a>.</p><label><input id="rr-global-stream-opt" type="checkbox"> Doładuj automatycznie jeden sąsiedni obszar w czasie jazdy (jedno dodatkowe zapytanie Overpass, maks. dwa obszary).</label><button id="rr-global-area-generate" type="button">Generuj mapę</button><button id="rr-global-gps-goal" type="button" disabled>Wybierz opcjonalny cel GPS</button><button id="rr-global-gps-clear" type="button" hidden>Usuń cel GPS</button><button id="rr-global-area-drive" type="button" disabled>Rozpocznij swobodną jazdę</button></div><p class="rr-global-note rr-route-only">Prawdziwy przebieg drogi z OSRM. Zasięg 350 m–8 km. Za ciasne zakręty, promy i brak połączenia są odrzucane. Tor ma ilustracyjną szerokość i płaski teren; drogi obok są tylko tłem. To nie jest nawigacja drogowa.</p><div class="rr-global-phases"><button id="rr-global-start-phase" type="button" aria-pressed="true">● Start</button><button id="rr-global-finish-phase" type="button" aria-pressed="false">◆ Meta</button></div><label for="rr-global-start">Start (szer., dł.)</label><input id="rr-global-start" placeholder="Kliknij ulicę albo wpisz współrzędne"><label for="rr-global-finish">Meta (szer., dł.)</label><input id="rr-global-finish" placeholder="Kliknij ulicę albo wpisz współrzędne"><button id="rr-global-plan" type="button">Wyznacz trasę</button><button id="rr-global-clear" type="button">Wyczyść punkty</button><div id="rr-global-status" role="status" aria-live="polite">Wybierz dwa punkty.</div><button id="rr-global-show-map" type="button" disabled>Pokaż przebieg na mapie</button><details><summary>Opcjonalne budynki i drogi obok trasy</summary><p class="rr-global-note">Domyślnie Private.coffee Overpass, który zezwala na użycie w aplikacjach. Jedno ręczne zapytanie o obszar do 1,8 km² przy trasie do 4 km, z którego zachowujemy tylko korytarz 100 m. Bez automatycznych pobrań. <a href="https://overpass.private.coffee/" target="_blank" rel="noopener">Warunki i prywatność</a>. Nie wysyłaj prywatnych adresów ani danych osobowych. Wysokości z tagów, brakujące parametry są szacowane.</p><label for="rr-global-context-url">Opcjonalna zmiana dostawcy (HTTPS, bez kluczy)</label><input id="rr-global-context-url" type="url" placeholder="https://…/api/interpreter"></details><button id="rr-global-context" type="button" disabled>Pobierz budynki i drogi OSM</button><button id="rr-global-drive" type="button" disabled>Jedź tą trasą</button><p class="rr-global-note rr-route-only">Nie wybieraj lokalizacji prywatnych. Po kliknięciu „Wyznacz trasę” współrzędne trafiają do usługi FOSSGIS/OSRM i są zapisywane w jej dziennikach. <a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener">Zasady i prywatność</a> · <a href="https://project-osrm.org/" target="_blank" rel="noopener">OSRM</a>. Dostęp bez gwarancji; trasa jest zapisana tylko w pamięci tej karty.</p></div></div>'
   const $=id=>panel.querySelector('#'+id),map=$('rr-global-map'),tiles=$('rr-global-tiles'),overlay=$('rr-global-overlay')
   $('rr-global-context-url').value=GlobalRoutes.config.context||''
   let z=3,center=toWorld([18,30]),start=null,finish=null,phase='start',planned=null,active=false,busy=false,controller=null,gen=0,lastPaint=0
+  let areaMode=false,generated=null,goal=null,goalPhase=false;
   let pointers=new Map(),gesture=null,drawTimer,resizeTimer,tileErrors=0
   const tileNodes=new Map()
   function status(s){$('rr-global-status').textContent=s}
@@ -26,11 +27,13 @@
   function paintOverlay(){
    overlay.replaceChildren();const [w,h]=dim();if(!w||!h)return
    overlay.setAttribute('viewBox','0 0 '+w+' '+h)
-   if(planned){
+   if(generated&&areaMode){const [s,w,n,e]=GlobalAreas.bounds(generated.center),a=project([w,n]),b=project([e,s]);shape('rect',{x:a[0],y:a[1],width:b[0]-a[0],height:b[1]-a[1],fill:'#81b66b','fill-opacity':.12,stroke:'#c5efa1','stroke-width':2,'stroke-dasharray':'5 3'});for(const [,xy] of generated.map.road){const pts=[];for(let i=0;i<xy.length;i+=2)pts.push(project([xy[i]/1e7,xy[i+1]/1e7]));shape('path',{d:pts.map((p,i)=>(i?'L':'M')+p.join(' ')).join(' '),fill:'none',stroke:'#9edb83','stroke-width':3,'stroke-linecap':'round'})}}
+   if(goal&&areaMode){shape('path',{d:goal.coords.map((p,i)=>(i?'L':'M')+project(p).join(' ')).join(' '),fill:'none',stroke:'#76e5ff','stroke-width':5,'stroke-linecap':'round','stroke-linejoin':'round'});const [x,y]=project(goal.coords.at(-1));shape('circle',{cx:x,cy:y,r:7,fill:'#76e5ff',stroke:'#142b37','stroke-width':2});shape('text',{x:x+9,y:y-8,fill:'#fff8eb',stroke:'#142b37','stroke-width':3,'paint-order':'stroke','font-size':12},'GPS CEL')}
+   if(planned&&!areaMode){
     shape('path',{d:planned.coords.map((p,i)=>(i?'L':'M')+project(p).map(x=>x.toFixed(1)).join(' ')).join(' '),fill:'none',stroke:'#17485a','stroke-width':7,'stroke-linecap':'round','stroke-linejoin':'round'})
     shape('path',{d:planned.coords.map((p,i)=>(i?'L':'M')+project(p).map(x=>x.toFixed(1)).join(' ')).join(' '),fill:'none',stroke:'#ffcb68','stroke-width':4,'stroke-linecap':'round','stroke-linejoin':'round'})
    }
-   for(const [p,label,color] of [[planned?.snapped?.[0]||start,'START','#b6d59f'],[planned?.snapped?.[1]||finish,'META','#ffc36f']]){
+   for(const [p,label,color] of [[planned?.snapped?.[0]||start,areaMode?'OBSZAR':'START','#b6d59f'],[areaMode?null:planned?.snapped?.[1]||finish,'META','#ffc36f']]){
     if(!p)continue;const [x,y]=project(p)
     shape('circle',{cx:x,cy:y,r:7,fill:color,stroke:'#142b37','stroke-width':2})
     shape('text',{x:x+10,y:y-9,fill:'#fff8eb',stroke:'#142b37','stroke-width':3,'paint-order':'stroke','font-size':12,'font-weight':800},label)
@@ -68,18 +71,46 @@
    queuePaint()
   }
   function jump(p,level=14){center=toWorld(p);z=level;paint()}
-  function resetResult(){planned=null;$('rr-global-drive').disabled=true;$('rr-global-context').disabled=true;$('rr-global-show-map').disabled=true;paintOverlay()}
+  function resetResult(){planned=null;generated=null;goal=null;goalPhase=false;$('rr-global-gps-goal').disabled=true;$('rr-global-gps-clear').hidden=true;$('rr-global-area-drive').disabled=true;$('rr-global-drive').disabled=true;$('rr-global-context').disabled=true;$('rr-global-show-map').disabled=true;paintOverlay()}
   function setPoint(p){
    if(z<12){status('Przybliż mapę do ulic (zoom co najmniej 12).');return}
-   if(phase==='start'){start=p;finish=null;phaseSet('finish')}else finish=p
+   if(areaMode&&goalPhase&&generated){
+    try{goal=GlobalGPS.choose(generated.graph,p);goalPhase=false;$('rr-global-gps-clear').hidden=false;status('GPS: '+Math.round(goal.meters)+' m · '+goal.name+'. Możesz skręcać w inne przejezdne ulice.');paintOverlay()}catch(e){status(e.message)}return
+   }
+   if(areaMode){start=p;finish=null;generated=null;$('rr-global-area-drive').disabled=true;phaseSet('start')}else if(phase==='start'){start=p;finish=null;phaseSet('finish')}else finish=p
    $('rr-global-start').value=fmt(start);$('rr-global-finish').value=fmt(finish);resetResult()
-   status(start&&finish?'Punkty wybrane. Kliknij „Wyznacz trasę”.':'Kliknij punkt mety.')
+   status(areaMode?'Punkt wybrany. Kliknij Generuj mapę.':start&&finish?'Punkty wybrane. Kliknij „Wyznacz trasę”.':'Kliknij punkt mety.')
+  }
+  function setAreaMode(value){
+   areaMode=value;controller?.abort();resetResult();phaseSet('start');
+   $('rr-global-area-mode').setAttribute('aria-pressed',String(value));$('rr-global-area-mode').textContent=value?'Wróć do trasy A → B':'Generuj obszar Free Drive';$('rr-global-area-info').hidden=!value;
+   for(const id of ['rr-global-start-phase','rr-global-finish-phase','rr-global-finish','rr-global-plan','rr-global-show-map','rr-global-context','rr-global-drive'])$(id).hidden=value;
+   panel.querySelectorAll('.rr-route-only').forEach(e=>e.hidden=value);panel.querySelector('label[for="rr-global-finish"]').hidden=value;panel.querySelector('.rr-global-controls details').hidden=value;
+   panel.querySelector('label[for="rr-global-start"]').textContent=value?'Środek obszaru (szer., dł.)':'Start (szer., dł.)';
+   $('rr-global-start').placeholder=value?'Kliknij ulicę albo wpisz współrzędne':'Kliknij ulicę albo wpisz współrzędne';
+   map.setAttribute('aria-label',value?'Mapa świata OSM, kliknij środek obszaru':'Mapa świata OSM, kliknij start i metę');
+   $('rr-global-tile-status').textContent=value?'Przybliż mapę i kliknij środek obszaru.':'Przeciągnij i przybliż mapę do ulic. Kliknij start, potem metę.';status(value?'Wybierz jeden punkt, a następnie Generuj mapę.':'Wybierz dwa punkty.');paintOverlay()
+  }
+  $('rr-global-area-mode').onclick=()=>setAreaMode(!areaMode)
+  $('rr-global-area-generate').onclick=async()=>{
+   if(busy||!areaMode)return;
+   try{start=parse($('rr-global-start').value);resetResult();busy=true;const id=++gen;controller=new AbortController();$('rr-global-area-generate').disabled=true;status('Pobieram ograniczony obszar OSM…');
+    await RoadRacerBoot.script('global-areas.js');const result=await GlobalAreas.generate(start,controller.signal);if(id!==gen||!active||!areaMode)return;
+    generated=result;const [w,h]=dim();const level=Math.floor(Math.log2(Math.max(1,Math.min(w,h)-45)*40075017*Math.cos(start[1]*Math.PI/180)/(256*500)));jump(start,clamp(level,12,16));status((result.meters/1000).toFixed(2)+' km połączonych ulic · '+result.junctions+' skrzyżowań · '+result.map.blocks.length+' obrysów budynków. Start '+result.snapM+' m od punktu. Płaski teren. Ronda i miejscowości z tagów OSM są na razie metadanymi.');$('rr-global-area-drive').disabled=false;$('rr-global-gps-goal').disabled=false
+   }catch(e){status(e.message)}finally{busy=false;controller=null;$('rr-global-area-generate').disabled=false}
+  }
+  $('rr-global-gps-goal').onclick=async()=>{
+   if(!generated||busy)return;try{await RoadRacerBoot.script('global-gps.js');goalPhase=true;status('Kliknij cel GPS na zielonej, przejezdnej drodze.')}catch(e){status(e.message)}
+  }
+  $('rr-global-gps-clear').onclick=()=>{goal=null;goalPhase=false;$('rr-global-gps-clear').hidden=true;status('Jazda swobodna bez celu GPS.');paintOverlay()}
+  $('rr-global-area-drive').onclick=()=>{
+   if(!generated||busy)return;const url=new URL(location.href);for(const key of ['route','free','area','start','finish','global'])url.searchParams.delete(key);url.searchParams.set('free','online');url.searchParams.set('global',generated.token);if(goal)url.searchParams.set('gps',goal.id);else url.searchParams.delete('gps');if($('rr-global-stream-opt').checked)url.searchParams.set('stream','1');else url.searchParams.delete('stream');location.assign(url.href)
   }
   $('rr-global-start-phase').onclick=()=>phaseSet('start')
   $('rr-global-finish-phase').onclick=()=>phaseSet('finish')
   $('rr-global-out').onclick=()=>setZoom(z-1)
   $('rr-global-in').onclick=()=>setZoom(z+1)
-  $('rr-global-random').onclick=()=>{const p=places[Math.floor(Math.random()*places.length)];jump(p.slice(1));status('Rejon: '+p[0]+'. Wybierz dwie ulice.') }
+  $('rr-global-random').onclick=()=>{const p=places[Math.floor(Math.random()*places.length)];jump(p.slice(1));status('Rejon: '+p[0]+(areaMode?'. Wybierz jeden punkt.':'. Wybierz dwie ulice.')) }
   $('rr-global-jump').onclick=()=>{try{jump(parse($('rr-global-center').value))}catch(e){status(e.message)}}
  function fitPlanned(){
   if(!planned)return
@@ -94,7 +125,7 @@
  }
  $('rr-global-show-map').onclick=()=>{fitPlanned();map.scrollIntoView({block:'start'})}
   $('rr-global-start').oninput=$('rr-global-finish').oninput=()=>{if(controller)controller.abort();resetResult()}
-  $('rr-global-clear').onclick=()=>{if(controller)controller.abort();start=finish=null;phaseSet('start');$('rr-global-start').value=$('rr-global-finish').value='';resetResult();status('Wybierz dwa punkty.')}
+  $('rr-global-clear').onclick=()=>{if(controller)controller.abort();start=finish=null;phaseSet('start');$('rr-global-start').value=$('rr-global-finish').value='';resetResult();status(areaMode?'Wybierz jeden punkt.':'Wybierz dwa punkty.')}
   $('rr-global-plan').onclick=async()=>{
    if(busy)return
    try{
@@ -154,11 +185,11 @@
    else if(e.key==='Enter')setPoint(toPoint(center))
   })
   const observer=new ResizeObserver(()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(paint,100)});observer.observe(map)
-  instance={show(){active=true;requestAnimationFrame(paint)},hide(){active=false;gen++;controller?.abort();clearTimeout(drawTimer);clearTimeout(resizeTimer)}}
+  instance={show(){active=true;requestAnimationFrame(paint)},area:()=>setAreaMode(true),hide(){active=false;gen++;controller?.abort();clearTimeout(drawTimer);clearTimeout(resizeTimer)}}
   dialog.addEventListener('close',()=>instance.hide())
   instance.show()
   const params=new URLSearchParams(location.search),existing=params.get('route')==='global'&&!params.get('free')?GlobalRoutes.saved(params.get('global')):null
   if(existing){start=existing.start;finish=existing.finish;$('rr-global-start').value=fmt(start);$('rr-global-finish').value=fmt(finish);ready(existing)}
  }
- window.GlobalRoutePicker={mount,hide:()=>instance?.hide()}
+ window.GlobalRoutePicker={mount,area:()=>instance?.area(),hide:()=>instance?.hide()}
 })()

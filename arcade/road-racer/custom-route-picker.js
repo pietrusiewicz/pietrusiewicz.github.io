@@ -1,4 +1,3 @@
-/* User-selected start/finish on a local OSM road graph. */
 (function(){
  'use strict'
  const dialog=document.getElementById('route-map-picker')
@@ -198,9 +197,7 @@
   if(!pts)return
   let nearest=null,d=Infinity
   for(const id of nodes.keys()){const [x,y]=pts.get(id);const ds=Math.hypot(c.x-x,c.y-y);if(ds<d){nearest=id;d=ds}}
-  // Don't select an arbitrary distant point when clicking in blank space.
   if(graph.regional){
-   // Finger-sized targets at overview scale. Zoom in to choose adjacent junctions.
    const radius=6*$('rr-custom-map').viewBox.baseVal.width/360
    let best=radius
    for(const id of Object.keys(graph.places)){
@@ -232,6 +229,7 @@
   try{await RoadRacerBoot.script('global-routes.js');await RoadRacerBoot.script('global-route-picker.js');if(dialog.open&&!globalPanel.hidden)GlobalRoutePicker.mount(globalPanel,dialog)}catch(e){globalPanel.textContent='Nie można uruchomić mapy online. '+e.message}
  }
  $('rr-global-tab').onclick=globalMode
+ document.getElementById('rr-open-online-area').onclick=async()=>{dialog.showModal();await globalMode();window.GlobalRoutePicker?.area()}
  open.addEventListener('click',()=>{
   if(RoadRacerBoot.menuOnly){mode(false);return}
   if(route.online){globalMode();return}

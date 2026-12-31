@@ -160,5 +160,5 @@
   }}
   if(pos.length){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.computeVertexNormals();mesh(g,{color:0x858d87,side:T.DoubleSide})}
  }
- window.GlobalRoutes={config,MIN,LIMIT,plan,context,load,saved,sideRoads,validateGeometry,distance,valid}
+ window.GlobalRoutes={config,fetchBounded:json,MIN,LIMIT,plan,context,load,saved,sideRoads,validateGeometry,distance,valid}
 })()

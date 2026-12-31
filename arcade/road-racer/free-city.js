@@ -41,11 +41,11 @@ function freeSurface(kind){
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
   return map
 }
-function buildFreeCity(net){
+function buildFreeCity(net,reuse=null){
   const roads=[...net.roads],ends=[...net.nodes].filter(n=>n.edges.length===1)
-  const grassTile=freeSurface('grass')
+  const grassTile=reuse?.grassTile||freeSurface('grass')
   grassTile.repeat.set(400,400);grassTile.needsUpdate=true
-  const roadTile=freeSurface('road'),walkTile=freeSurface('walk'),roofTile=buildingRoofTexture()
+  const roadTile=reuse?.roadTile||freeSurface('road'),walkTile=reuse?.walkTile||freeSurface('walk'),roofTile=buildingRoofTexture()
   const base=mesh(new T.PlaneGeometry(3600,3600),{map:grassTile})
   base.rotation.x=-Math.PI/2;base.position.y=-.065
   // Every surface previously submitted the entire town in every frame.
@@ -252,11 +252,12 @@ function buildFreeCity(net){
     scene.add(batch)
   }
   let lastX=Infinity,lastZ=Infinity
-  return p=>{
+  const cull=p=>{
     if((p.x-lastX)**2+(p.z-lastZ)**2>40**2){
       lastX=p.x;lastZ=p.z
       for(const update of surfaces)update(p)
     }
     for(const b of detail)b.visible=b.boundingSphere.center.distanceToSquared(p)<(240+b.boundingSphere.radius)**2
   }
+  cull.textures={grassTile,roadTile,walkTile};cull.dispose=()=>[grassTile,roadTile,walkTile].forEach(t=>t.dispose());return cull
 }

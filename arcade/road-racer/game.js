@@ -261,7 +261,7 @@ function mapContext(){
     $('#mini-streets').setAttribute('d',[...paths[1]].join(''))
   }
 }
-const refreshContext=mapContext()
+let refreshContext=mapContext()
 let mapChunk=-1
 function mapPoint(p){
   const m=$('#mini-world').transform.baseVal.consolidate().matrix

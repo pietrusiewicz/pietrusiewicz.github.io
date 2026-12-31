@@ -1,6 +1,6 @@
 // Local, bidirectional OSM component. No route synthesis or camera-relative turns.
 function freeNetwork(graph){
-  const first=graph.city==='Węgorzewo'?[1954828859,2010658607]:[1850364851,1850364840]
+  const first=graph.spawn|| (graph.city==='Węgorzewo'?[1954828859,2010658607]:[1850364851,1850364840])
   const kx=111195*Math.cos(lat*Math.PI/180)
   const nodes=new Map(graph.nodes.map(([id,,x,y])=>[id,{id,x:(x-lon)*kx,z:(lat-y)*111195,edges:[]}]))
   for(const w of graph.ways)if(w.direction===0)for(const [a,b] of w.segments){
@@ -68,8 +68,20 @@ function freeNetwork(graph){
 }
 
 function createFreeDrive(graph){
-  const net=freeNetwork(graph)
-  const cullCity=buildFreeCity(net)
+  let net=freeNetwork(graph)
+  let cullCity,cityObjects=[],expanded=false
+  const citySeed=seed
+  function buildCity(target,reuse=null){
+    const before=new Set(scene.children),cull=buildFreeCity(target,reuse)
+    return {cull,objects:scene.children.filter(o=>!before.has(o))}
+  }
+  function dropCity(objects,cull){
+    const shared=new Set(Object.values(shapes)),geometry=new Set(),materials=new Set()
+    for(const o of objects){scene.remove(o);o.traverse(x=>{if(x.geometry&&!shared.has(x.geometry))geometry.add(x.geometry);if(x.material){for(const m of Array.isArray(x.material)?x.material:[x.material])materials.add(m)}})}
+    geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());cull?.dispose?.()
+  }
+  const initial=buildCity(net);cullCity=initial.cull;cityObjects=initial.objects
+
   const clamp=T.MathUtils.clamp
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
   const pose={}
@@ -165,6 +177,7 @@ function createFreeDrive(graph){
     const p=pose
     car.position.set(p.x,0,p.z)
     cullCity(car.position)
+    if(!intro&&graph.onlineArea){window.GlobalStreamController?.tick(p,net,extend);window.GlobalGPS?.tick(p,net)}
     car.rotation.set(0,p.yaw,-steer*v*.0018,'YXZ')
     const look=intro?p.yaw-.48:p.view
     const f=new V(-Math.sin(look),0,-Math.cos(look))
@@ -188,6 +201,19 @@ function createFreeDrive(graph){
     if(street!==lastStreet){$('#free-street').textContent=street;lastStreet=street}
     $('#gear').textContent=p.speed<0?'R':gear
   }
+  function extend(adjacent){
+    if(!graph.onlineArea||expanded)throw Error('Dostępny jest najwyżej jeden dodatkowy obszar.')
+    const next=GlobalStreamGraph.merge(window.onlineAreaData,adjacent),target=freeNetwork(next.graph),old=pose.edge;
+    const match=[...target.roads].find(e=>GlobalStreamGraph.edgeKey(e.id,e.u.id,e.v.id)===GlobalStreamGraph.edgeKey(old.id,old.u.id,old.v.id))
+    if(!match||target.nearest(pose.x,pose.z,match).gap>target.limit+1e-8)throw Error('Nie można zachować pozycji samochodu na wspólnej drodze.')
+    const before=new Set(scene.children),previousMap=window.mapOSM,previousSeed=seed,t0=performance.now();let built
+    try{window.mapOSM=next.map;seed=citySeed;built=buildCity(target,cullCity.textures)}
+    catch(e){dropCity(scene.children.filter(o=>!before.has(o)));window.mapOSM=previousMap;throw e}
+    finally{seed=previousSeed}
+    dropCity(cityObjects);cityObjects=built.objects;cullCity=built.cull;net=target;pose.edge=match;graph=next.graph;window.onlineAreaData=next;expanded=true
+    refreshContext=mapContext();lastCell='';lastStreet='';mount();cullCity(new V(pose.x,0,pose.z))
+    return {added:next.added,ms:performance.now()-t0}
+  }
   function mount(){
     $('#mini-track').setAttribute('d',[...net.roads].map(({u,v})=>'M'+u.x*mapScale+' '+u.z*mapScale+'L'+v.x*mapScale+' '+v.z*mapScale).join(''))
     $('#mini-title').textContent='Free Drive · '+graph.city+' · jasne drogi są przejezdne'
@@ -202,5 +228,5 @@ function createFreeDrive(graph){
     $('#assist').hidden=true
     $('#assist-info').textContent='Sterujesz ręcznie. Przytrzymaj hamulec po zatrzymaniu, by cofać. Spacja włącza ręczny. U wykonuje nawrót.'
   }
-  return {net,pose,drive,reset,render,turnBack,mount}
+  return {get net(){return net},pose,drive,reset,render,turnBack,mount,extend}
 }
