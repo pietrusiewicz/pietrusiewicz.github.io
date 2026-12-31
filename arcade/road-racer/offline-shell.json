@@ -1,12 +1,12 @@
 {
   "schema": "rr-shell-v1",
-  "version": "off-b1dbbb9fc6cc0da9",
+  "version": "off-9a999387e4f7f8c0",
   "index": "index.html",
   "files": [
     {
       "path": "index.html",
-      "bytes": 20357,
-      "sha256": "d3242c00805339dec8d364e55c30c189059c371fcc0af8927245963ad48d0127",
+      "bytes": 20359,
+      "sha256": "814a6f6287e2328b463f59b58534b8af56329f4c6cdfcb471e33cb7db7c0a3d1",
       "type": "text/html; charset=utf-8"
     },
     {
@@ -34,9 +34,9 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "bootstrap.js?v=nearby-gate1",
-      "bytes": 5046,
-      "sha256": "e146709b02de25aa3726a8a1c76d038ef532e9f9ea903e0022c268c2db991141",
+      "path": "bootstrap.js?v=external-maps1",
+      "bytes": 5092,
+      "sha256": "141c41baee04b2edb98de5201434944f122aefbb87742889c46ada9ff66e6f27",
       "type": "application/javascript; charset=utf-8"
     },
     {
@@ -94,9 +94,9 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "offline-region-manager.js?v=nearby-gate1",
-      "bytes": 26073,
-      "sha256": "8666ba8b7157a378510c78fdd28fdde352ad0b91789b198abf28d813a7cabbfd",
+      "path": "offline-region-manager.js?v=external-maps1",
+      "bytes": 27406,
+      "sha256": "39589502ad5a613ecb788a5f3091343083ed764c10c4095e07a4bedf6dca8874",
       "type": "application/javascript; charset=utf-8"
     },
     {
@@ -227,8 +227,8 @@
     },
     {
       "path": "offline-regions.json",
-      "bytes": 1057,
-      "sha256": "45680c67d1dff41c599d3e3c091dedc08ccb1d91ae2fe07a2fe798b688627a96",
+      "bytes": 1578,
+      "sha256": "d710ce783b235e945c079ff130321d95cd8debc67b299d135cc1d6ba752e338f",
       "type": "application/json; charset=utf-8"
     },
     {
