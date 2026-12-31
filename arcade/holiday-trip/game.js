@@ -21,7 +21,7 @@ function time(m){m=Math.floor(m);return String(Math.floor(m/60)).padStart(2,"0")
 function start(){trip=routes[$("route-choice").value];const t=transports[selected];state={wallet:trip.budget-t.cost,minutes:t.arrival,done:{map:false,museum:false,photo:false},paused:false,airport:null,airportChecked:false,airportMilestones:0,x:points[0].x+10,z:points[0].z-2};if(selected==="plane"){beginAirport("departure");return;}beginGround(selected);}
 $("depart").addEventListener("click",start);$("skip").addEventListener("click",arrive);
 let mapStream=null;
-function clearWorld(){mapStream?.dispose();mapStream=null;if(document.pointerLockElement)document.exitPointerLock();drag=null;if(frame)cancelAnimationFrame(frame);frame=0;if(renderer){scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});renderer.dispose();renderer.domElement.remove();renderer=null;}}
+function clearWorld(){mapStream?.dispose();mapStream=null;if(document.pointerLockElement)document.exitPointerLock();drag=null;if(frame)cancelAnimationFrame(frame);frame=0;if(renderer){if(player?.userData?.human){player.remove(player.userData.human.rig);player.userData.human.dispose();}scene.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)for(const m of Array.isArray(o.material)?o.material:[o.material])m.dispose();});renderer.dispose();renderer.domElement.remove();renderer=null;}}
 function runScene(k,title,text,actions){
  screen("play");hudSignature="";currentPoint=null;
  try{build();hud();last=performance.now();frame=requestAnimationFrame(loop);open(k,title,text,actions);}
@@ -54,6 +54,8 @@ function cylinder(r1,r2,h,c,x,y,z,parent,n=10){return mesh(new THREE.CylinderGeo
 // Articulated original avatar. Legs, shoes and arms share their joint
 // pivots; world displacement drives the gait, not elapsed time or held keys.
 function person(x,z,coat,hero=false){
+ if(hero&&window.ArcadeHuman){const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);if(state?.ride)return g;const model=ArcadeHuman.create(THREE,window.ArcadeHumanData,window.HolidayCharacter?.load());g.add(model.rig);model.rig.scale.setScalar(1.055);g.rotation.y=Math.PI;g.userData.human=model;g.userData.gait=model.gait;g.userData.rig=model.rig;g.userData.joints=['l','r'].map(k=>({hip:model.bones['thigh_'+k],knee:model.bones['calf_'+k],shoe:model.bones['foot_'+k],shoulder:model.bones['upperarm_'+k],elbow:model.bones['lowerarm_'+k]}));legs.push(...g.userData.joints.map(j=>j.hip));return g;}
+
  // Same dimensions in metres as the projected Goal Atlas player.
  const {body:shape,palette}=ArcadeGait.figure
  const g=new THREE.Group(),rig=new THREE.Group(),body=new THREE.Group()
@@ -167,6 +169,8 @@ function person(x,z,coat,hero=false){
  g.userData.gait=ArcadeGait.create();g.userData.rig=rig;g.userData.body=body;g.userData.joints=joints;return g;
 }
 function animatePerson(g,dx,dz,dt){
+ if(g.userData.human){const human=g.userData.human;human.pose(dx,dz,dt);if(Math.hypot(dx,dz)>1e-5)g.rotation.y=human.gait.direction;return;}
+
  const {gait,rig,body,joints}=g.userData;ArcadeGait.advance(gait,dx,dz,dt);
  if(Math.hypot(dx,dz)>1e-5)g.rotation.y=gait.direction-Math.PI;
  rig.position.y=gait.bob;body.rotation.x=-gait.lean;body.rotation.y=gait.torsoYaw;body.rotation.z=gait.torsoRoll;
