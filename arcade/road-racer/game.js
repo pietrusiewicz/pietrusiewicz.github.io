@@ -250,6 +250,7 @@ async function toggleSound(){engine.setMuted(!engine.muted);if(state==='drive'&&
 $('#sound-mute').onclick=toggleSound
 $('#sound-indicator').onclick=toggleSound
 $('#sound-volume').oninput=e=>{engine.setVolume(Number(e.target.value)/100)}
+if(freeGraph?.onlineArea&&new URLSearchParams(location.search).get('play')==='1')for(const type of ['pointerdown','keydown'])addEventListener(type,()=>{if(state==='drive')engine.unlock().then(syncSound)},{once:true})
 const selector=$('#route-select')
 for(const item of routes){const option=document.createElement('option');option.value=item.id;option.textContent=item.city+' · '+item.name;selector.append(option)}
 if(route.custom){const option=document.createElement("option");option.value=route.id;option.textContent=route.city+" · "+route.name;selector.append(option)}

@@ -223,13 +223,13 @@
   else refresh()
  }
  $('rr-preset-tab').onclick=()=>mode(false)
- async function globalMode(world=false){world=world===true;tabs.hidden=world;dialog.classList.toggle('rr-world-only',world);if(title)title.textContent=world?'Wybierz miejsce na świecie':titleText;
+ async function globalMode(world=false,storage=false){world=world===true;tabs.hidden=world;dialog.classList.toggle('rr-world-only',world);if(title)title.textContent=world?'Wybierz miejsce na świecie':titleText;
   panel.hidden=preset.hidden=true;globalPanel.hidden=false;if(headerLabel)headerLabel.textContent='ROAD RACER / ŚWIAT ONLINE'
   $('rr-custom-tab').setAttribute('aria-pressed','false');$('rr-preset-tab').setAttribute('aria-pressed','false');$('rr-global-tab').setAttribute('aria-pressed','true')
-  try{await RoadRacerBoot.script('global-routes.js');await RoadRacerBoot.script('global-route-picker.js');if(dialog.open&&!globalPanel.hidden){GlobalRoutePicker.mount(globalPanel,dialog);window.GlobalRoutePicker?.area(world)}}catch(e){globalPanel.textContent='Nie można uruchomić mapy online. '+e.message}
+  try{await RoadRacerBoot.script('global-routes.js');await RoadRacerBoot.script('global-route-picker.js');if(dialog.open&&!globalPanel.hidden){GlobalRoutePicker.mount(globalPanel,dialog,storage);GlobalRoutePicker.area(world,!storage);if(storage)GlobalRoutePicker.storage()}}catch(e){globalPanel.textContent='Nie można uruchomić mapy online. '+e.message}
  }
  $('rr-global-tab').onclick=globalMode
- document.getElementById('rr-open-online-area').onclick=async()=>{dialog.showModal();await globalMode(true)}
+ document.getElementById('rr-open-online-area').onclick=document.getElementById('rr-map-storage').onclick=e=>{dialog.showModal();globalMode(true,e.currentTarget.id==='rr-map-storage')}
  open.addEventListener('click',()=>{
   if(RoadRacerBoot.menuOnly){mode(false);return}
   if(route.online){globalMode();return}
