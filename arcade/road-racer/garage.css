@@ -69,11 +69,7 @@ aside{bottom:26px}
 
 /* Original road-stage treatment, scoped to the lightweight menu. No map or 3D assets. */
 .rr-menu-stage{--base:#101214;--card:#1b2024;--panel:#242a30;--line:#465058;--accent:#ffad64;--ink:#f7f3ed;--muted:#c0c6c9}
-.rr-menu-stage #arcade-header{background:#121619;border-color:var(--line)}
-.rr-menu-stage #arcade-header a{color:var(--muted)}
-.rr-menu-stage #arcade-header a:hover,.rr-menu-stage #arcade-header a:focus-visible{color:var(--accent)}
-.rr-menu-stage .arcade-center span,.rr-menu-stage #xp-goal{color:var(--accent)}
-.rr-menu-stage .xp-badge{background:#272c30;color:var(--accent);border-color:#554433}
+.rr-menu-stage #xp-goal{color:var(--accent)}
 .rr-menu-stage aside{
  background:
    repeating-linear-gradient(123deg,transparent 0 42px,#ffffff03 43px 44px),
