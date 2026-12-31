@@ -25,15 +25,27 @@ function mapViewport(svg,pick){
     x=clamp(x,360-360/z);y=clamp(y,420-420/z)
     svg.setAttribute('viewBox',[x,y,360/z,420/z].join(' '))
     layoutMarkers(svg)
+    const regional=svg.dataset.regional==='yes'
+    if(regional)for(const label of svg.querySelectorAll('[data-place]')){
+      const dot=svg.querySelector('[data-node="'+label.dataset.place+'"]')
+      const left=dot.cx.baseVal.value>260
+      label.setAttribute('text-anchor',left?'end':'start')
+      label.setAttribute('x',dot.cx.baseVal.value+(left?-4:4)/z)
+      label.setAttribute('y',dot.cy.baseVal.value+12/z)
+      label.setAttribute('font-size',11/z)
+      label.setAttribute('paint-order','stroke')
+      label.setAttribute('stroke','#14251c')
+      label.setAttribute('stroke-width',3/z)
+    }
     button('zoom-reset').textContent=Math.round(z*100)+'%'
     button('zoom-in').disabled=z>=8
     button('zoom-out').disabled=z<=1
     for(const n of svg.querySelectorAll('#rr-custom-nodes circle')){
-      n.setAttribute('r',(n.getAttribute('fill')==='#b6d59f'?2.1:1.35)/Math.sqrt(z))
+      n.setAttribute('r',(regional?.82:n.getAttribute('fill')==='#b6d59f'?2.1:1.35)/Math.sqrt(z))
     }
     const bar=button('custom-scale')
     bar.setAttribute('transform','translate('+x+' '+y+') scale('+1/z+')')
-    const metres=svg.dataset.corridor==='yes'?(z<2?5000:z<4?2000:1000):(z<2?250:z<4?100:50)
+    const metres=regional?(z<2?10000:z<4?5000:1000):svg.dataset.corridor==='yes'?(z<2?5000:z<4?2000:1000):(z<2?250:z<4?100:50)
     const path=bar.querySelector('path')
     if(path){
       path.setAttribute('d','M14 400v-5h'+(metres*z*Number(svg.dataset.scale))+'v5')

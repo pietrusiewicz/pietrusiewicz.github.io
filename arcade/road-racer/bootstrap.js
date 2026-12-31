@@ -8,13 +8,14 @@
    if(scripts.has(name))return scripts.get(name)
    const promise=new Promise((resolve,reject)=>{
     const el=document.createElement('script')
-    el.src=name+(name==="../assets/osm-scene-kit.js"?"?v=scene-kit-1":["free-city.js","houses.js"].includes(name)?"?v=scene-kit-rr1":name==="world.js"?"?v=buildings1":["custom-route-picker.js","custom-routes.js","dk63-graph.js","free-drive.js","game.js","map-viewport.js","regional-overview.js","relief.js","route.js","signs.js"].includes(name)?"?v=intercity1":["gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":name==="menu-shell.js"?"?v=visual1":"?v=lazy1");el.async=false
+    el.src=name+(["custom-route-picker.js","custom-routes.js","game.js","map-viewport.js","mazury-graph.js","route.js","world.js"].includes(name)?"?v=mazury1":name==="../assets/osm-scene-kit.js"?"?v=scene-kit-1":["free-city.js","houses.js"].includes(name)?"?v=scene-kit-rr1":name==="world.js"?"?v=buildings1":["custom-route-picker.js","custom-routes.js","dk63-graph.js","free-drive.js","game.js","map-viewport.js","regional-overview.js","relief.js","route.js","signs.js"].includes(name)?"?v=intercity1":["gizycko-graph.js","regional-map-data.js","route-picker.js"].includes(name)?"?v=regional2":name==="menu-shell.js"?"?v=visual1":"?v=lazy1");el.async=false
     el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
     document.head.append(el)
    }).catch(error=>{scripts.delete(name);throw error})
    scripts.set(name,promise);return promise
   },
   async graph(area){
+   if(area==='mazury'){await boot.script('mazury-graph.js');return MAZURY_GRAPH}
    if(area==='dk63'){await boot.script('dk63-graph.js');return DK63_GRAPH}
    if(area==='wegorzewo'){await boot.script('weg-graph.js');return WEG_GRAPH}
    if(area==='gizycko'){await boot.script('gizycko-graph.js');return GIZYCKO_GRAPH}
@@ -51,7 +52,7 @@
   }
   show('Pobieranie wybranych danych…')
   await boot.script('vendor/three.min.js')
-  const free=params.get('free'),area=['wegorzewo','gizycko','dk63'].includes(params.get('area'))?params.get('area'):'goldap'
+  const free=params.get('free'),area=['wegorzewo','gizycko','dk63','mazury'].includes(params.get('area'))?params.get('area'):'goldap'
   if(free==='goldap'||free==='wegorzewo')await boot.graph(free)
   if(params.get('route')==='custom'){
    // A previous custom race may remain in the URL while entering Free Drive.
@@ -62,7 +63,10 @@
   await boot.script('north.js');await boot.script('route.js')
   const region=freeGraph?(freeGraph.city==='Węgorzewo'?'wegorzewo':'goldap'):
     route.custom?area:route===northRoute?'dk63':route.id
-  await boot.script('context-'+region+'.js')
+  if(region==='mazury'){
+   const xy=new Map(MAZURY_GRAPH.nodes.map(([id,,x,y])=>[id,[Math.round(x*1e7),Math.round(y*1e7)]]))
+   window.mapOSM={blocks:[],road:MAZURY_GRAPH.ways.map(w=>[w.id,[...xy.get(w.segments[0][0]),...w.segments.flatMap(([,b])=>xy.get(b))]])}
+  }else await boot.script('context-'+region+'.js')
   await boot.script('scenery.js');await boot.script('signs.js')
   if(region==='dk63'){await boot.script('relief-data.js');await boot.script('relief.js')}
   if(region==='dk63'||freeGraph){await boot.script('../assets/osm-scene-kit.js');await boot.script('houses.js')}
