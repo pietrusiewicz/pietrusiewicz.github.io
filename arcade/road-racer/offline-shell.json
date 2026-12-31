@@ -1,0 +1,241 @@
+{
+  "schema": "rr-shell-v1",
+  "version": "off-038bbc2dda2ed64d",
+  "index": "index.html",
+  "files": [
+    {
+      "path": "index.html",
+      "bytes": 18177,
+      "sha256": "19b0e1d50cacec244ba8315f5631c31d2907bdff986ddfd3d0ea68f2a2986e37",
+      "type": "text/html; charset=utf-8"
+    },
+    {
+      "path": "route-picker.css?v=off1",
+      "bytes": 11284,
+      "sha256": "3ed151f47b38373fba96c61fc41eb72b44f87f7d68b81ee8c4b68ae491bcef56",
+      "type": "text/css; charset=utf-8"
+    },
+    {
+      "path": "garage.css?v=menu-stage1",
+      "bytes": 9833,
+      "sha256": "252627f04c3d697754391b16f5379e6075e241184255227662ea89aa9acc1be6",
+      "type": "text/css; charset=utf-8"
+    },
+    {
+      "path": "../assets/arcade-header.css?v=1",
+      "bytes": 2688,
+      "sha256": "09f76c3336f4b8a02fcb8aab56ea7a5cc64c73a7e5e471985c5a5dc11b1bbe37",
+      "type": "text/css; charset=utf-8"
+    },
+    {
+      "path": "../assets/arcade-xp.js?v=racer-1",
+      "bytes": 3021,
+      "sha256": "4ce4c36169b375baeff3ab63d7756a776b5378dc3cf96082c23b5238920cb96b",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "bootstrap.js?v=off2",
+      "bytes": 4940,
+      "sha256": "c216335e8f73b7a4d355b296c53878ac7d809e69d098e65a7f0d10691facc45a",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "route-catalog.js?v=mazury1",
+      "bytes": 17202,
+      "sha256": "1fe503fa1bba893edbca3feb9a8659733205035ad5ee0f880d94ac3cf7378905",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "menu-shell.js?v=continuous-menu2",
+      "bytes": 5017,
+      "sha256": "3dc6f4501716373a66b3502509d7e9ebe64565dd26cee21af7ac757bc740a621",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "route-picker.js?v=mazury1",
+      "bytes": 6711,
+      "sha256": "89af35a3855c978ddaf6a76b944916b45b18fe5a35495630ea06b366ec9588e0",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "map-viewport.js?v=mazury1",
+      "bytes": 5175,
+      "sha256": "6fd118bfa4ca68eadb2e7f60dd9c56cddb9f1bd8f3592bb17d07c5884322a9a2",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "custom-route-picker.js?v=off2",
+      "bytes": 17236,
+      "sha256": "c84c6e56e97f66abc61e6c6fe7eea7ebbf28bed14e33ee7623dca64c8ebdd107",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "vendor/three.min.js?v=mazury1",
+      "bytes": 669884,
+      "sha256": "170c6789f43217c96b3170f4b42fafe135de7f7cd48497a4218f9757ee1d49fa",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "global-routes.js?v=off2",
+      "bytes": 13896,
+      "sha256": "8a9a5f5be0645b164f24a10bbd92dc5f485830b235f168b11392fa31c30c6b73",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "global-areas.js?v=off2",
+      "bytes": 16115,
+      "sha256": "24b09d60d43bcb0f2e1ae5c8ee77bbc956356af3467a8a770822d4b2705279c6",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "global-route-picker.js?v=off2",
+      "bytes": 24034,
+      "sha256": "f7c6c1f26bace6149d9cc86eb324149926429679039b75c366eb9f7c0172d023",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "offline-region-manager.js?v=mazury1",
+      "bytes": 16717,
+      "sha256": "6f2a8c659bcfde28211d55c3ecfa2a43ed1ae0394cbf7611d5339a4fbfdb01c8",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "local-map-packs.js?v=mazury1",
+      "bytes": 8866,
+      "sha256": "da9296569bc05441a882302a6a57b374ac329bdd24a6a229d9cc4be2ecb17d9d",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "online-signs.js?v=off2",
+      "bytes": 13821,
+      "sha256": "90e74d73bc8878bb1f0552c1a67927f06c6ec7595d7295d508723e7601782bfb",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "global-gps.js?v=mazury1",
+      "bytes": 5385,
+      "sha256": "985f87a3f1cd2d36c16b66d1cb042a848eacafd747c855cb3475809f95e46ffa",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "north.js?v=mazury1",
+      "bytes": 22905,
+      "sha256": "90fa6d625f8ff79ae23b04c6d9ff95b3e5531bbd8b10febe425044481f263364",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "route.js?v=off2",
+      "bytes": 12547,
+      "sha256": "7278fb909fdf610f2d16786cfe9973a5387b9e74d4b0f8d21a49f760910781b2",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "houses.js?v=windows1",
+      "bytes": 5146,
+      "sha256": "30a74360927862e1d80cdeb4fd7ad658d2e91ee15014ac370646e7b8757e88d5",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "world.js?v=continuous-menu2",
+      "bytes": 23022,
+      "sha256": "527d10353545d426759d14945afc9c7e7ac3455075fb98c899a32e3121e287f8",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "free-city.js?v=off2",
+      "bytes": 13505,
+      "sha256": "0107b88384266b63ebc6e898f0cd83ab6ca5bf7043a2c77f4c4d5dc2b0b58b37",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "free-drive.js?v=off2",
+      "bytes": 13525,
+      "sha256": "bc95ff44b7d6192e9dc470aee87a7ee410cea63efff6092bbd0f4614d349cdc6",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "engine-audio.js?v=mazury1",
+      "bytes": 5228,
+      "sha256": "501fd04a1049ca1c5216ee49be38f08b78b23ff87817352a5f28e2d484517ecc",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "game.js?v=offline-hatch8",
+      "bytes": 45690,
+      "sha256": "ba983f759aa2b1df2614ac231965452dfe78164ab834d009b073d9b55683b281",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "stream-graph.js?v=mazury1",
+      "bytes": 2755,
+      "sha256": "b1fe89a673e8f3816d603d8945c3636a5e4d587c7f8fa4d6f095ddd6a7ea71d2",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "stream-window.js?v=off2",
+      "bytes": 3829,
+      "sha256": "43c60361f073a51ed7a2062cb9da9d95f2e8d5ca233d246011650a6e71dc1b3a",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "stream-rolling-controller.js?v=off2",
+      "bytes": 6564,
+      "sha256": "41950bb32e26adc6f6152b5c198a25b41f05f3cd9be1bacc338e7c26488b2876",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "stream-controller.js?v=off2",
+      "bytes": 3272,
+      "sha256": "4200c92886646ac476cbb13f63bca39ed32b5b8b1383c4eae1563c2a0576d31b",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "custom-routes.js?v=mazury1",
+      "bytes": 6138,
+      "sha256": "40b299a7a68fb53e8941854e67ed54a50cbc4019dc51e79478377ccfcc8bd81c",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "regional-map-data.js?v=mazury1",
+      "bytes": 89770,
+      "sha256": "f0616a1935fb78ea43cf6e754bc9ce7c7d64e7306f1b1246bb593628cf73d061",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "regional-overview.js?v=mazury1",
+      "bytes": 6918,
+      "sha256": "ac07a1527a4b23643064b661339868c60395731572836c437cff3feaf1c38978",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "../assets/osm-scene-kit.js?v=windows1",
+      "bytes": 18436,
+      "sha256": "a8f059547f6e18f99656187ed39881e88249b245b4fb6c6a896c2a458b1fc190",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "../assets/terrain-grid.js?v=terrain1",
+      "bytes": 3640,
+      "sha256": "d74622180392dfa2601882ee221aedaebf30d9648b0933a9cb4d382b89ced6e1",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "online-terrain.js?v=off2",
+      "bytes": 7761,
+      "sha256": "f91f89c75ef745604175cd5051cfb7182c9aae0df7cf1f005480b3dc032fcf43",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "offline-regions.json",
+      "bytes": 738,
+      "sha256": "32584d71504addf997937ad4ed8fa47a5e3d0f7155b3bd5478809b9d58bb6554",
+      "type": "application/json; charset=utf-8"
+    },
+    {
+      "path": "terrain-credits.html",
+      "bytes": 2133,
+      "sha256": "9092b27ebb150cba1898500db46de2bcb4e004254f1a14b8246f133ae3e7e186",
+      "type": "text/html; charset=utf-8"
+    }
+  ]
+}

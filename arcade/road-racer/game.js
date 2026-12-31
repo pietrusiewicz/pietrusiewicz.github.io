@@ -258,6 +258,7 @@ function switchDrive(area){
   if(state==='pause'&&!confirm('Zakończyć bieżącą jazdę i zmienić tryb?'))return
   const url=new URL(location.href)
   if(area)url.searchParams.set('free',area)
+  else if(url.searchParams.has('pack')){for(const key of ['pack','place','free','global','route','stream','dem','gps'])url.searchParams.delete(key)}
   else {url.searchParams.delete('free');if(!url.searchParams.has('route'))url.searchParams.set('route','gizycko')}
   location.assign(url.href)
 }
@@ -269,7 +270,7 @@ function requestRouteChange(id,from,to,area){
  if(state==='drive')return false
  if(state==='pause'&&!window.confirm('Zmiana trasy zakończy obecną próbę. Wybrać nową trasę?'))return false
  const url=new URL(location.href);url.searchParams.set('route',id)
- url.searchParams.delete('area');url.searchParams.delete('global')
+ for(const k of ['area','global','pack','place'])url.searchParams.delete(k)
  if(id==='global'){url.searchParams.delete('free');url.searchParams.set('global',from)}
  if(['wegorzewo','gizycko','dk63','mazury'].includes(area))url.searchParams.set('area',area)
  if(id==='custom'){url.searchParams.set('start',from);url.searchParams.set('finish',to)}

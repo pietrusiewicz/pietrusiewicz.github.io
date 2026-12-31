@@ -1,0 +1,5 @@
+© OpenStreetMap contributors
+Source: https://download.geofabrik.de/europe/latvia-latest.osm.pbf
+Snapshot: 2026-12-30T21:21:26Z
+Derived database ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+https://www.openstreetmap.org/copyright

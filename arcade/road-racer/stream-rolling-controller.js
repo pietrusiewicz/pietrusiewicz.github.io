@@ -10,8 +10,12 @@
   const k=111195*Math.cos(lat*Math.PI/180),forwardX=-Math.sin(p.yaw),forwardZ=-Math.cos(p.yaw),lookAhead=Math.max(205,Math.min(320,Math.abs(p.speed)*12));let best=null;
   for(const n of net.nodes){
    if(n.edges.length!==1||n.restricted||skip(n.id))continue;
-   const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz);if(d>lookAhead||d<.1&&!p.end||d>=.1&&(dx*forwardX+dz*forwardZ)/d<.35)continue;
+   const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz);if(d>lookAhead||d<.1&&!p.end)continue;
    const e=n.edges[0],other=e.u===n?e.v:e.u,ux=(n.x-other.x)/e.len,uz=(n.z-other.z)/e.len;
+   // Off-centre at the stop plane the node points sideways, even when
+   // the car faces straight down its own road. Use its tangent there.
+   const current=e===p.edge&&ux*forwardX+uz*forwardZ>=.35;
+   if(!current&&d>=.1&&(dx*forwardX+dz*forwardZ)/d<.35)continue;
    for(const area of areas){
     const cx=(area.center[0]-lon)*k,cz=(lat-area.center[1])*111195,x=n.x-cx,z=n.z-cz;
     const edgeDistance=Math.max(Math.abs(x),Math.abs(z));if(edgeDistance>252)continue;
@@ -20,6 +24,7 @@
     const offset=edgeDistance<90?215:175,center=[lon+(n.x+offset*ux)/k,lat-(n.z+offset*uz)/111195].map(v=>+v.toFixed(5));
     if(areas.some(a=>dist(a.center,center)<200))continue;
     try{GlobalAreas.bounds(center)}catch{continue}
+    if(current)return {center,id:n.id,distance:d};
     if(!best||d<best.distance)best={center,id:n.id,distance:d}
    }
   }
@@ -41,13 +46,13 @@
   const now=Date.now();if(now-lastProbe<250)return;lastProbe=now;const probe=p.end&&p.speed<1?{...p,yaw:lastForward}:p;
   const c=candidate(probe,net,active,id=>failed.get(id)?.permanent===true);
   if(!c){if(now<showUntil)return;const any=candidate(probe,net,active);const f=any&&failed.get(any.id);status(f?.permanent?'Granica mapy: '+f.message+' Zawróć lub wybierz inną drogę.':p.end?'Granica mapy: brak potwierdzonego połączenia. Zawróć.':'Auto: doładowano '+count+'; aktywne '+active.length+'. Jedź w kierunku granicy mapy.');return}
-  const cached=GlobalAreas.cachedAdjacent?.(c.center,rolling.current,c.id);
-  if(!cached&&typeof navigator!=='undefined'&&navigator.onLine===false){status('Auto: offline. Zapisane obszary pozostają przejezdne; czekam na sieć.');return}
+  const localPack=!!window.OfflineRegions?.active,cached=GlobalAreas.cachedAdjacent?.(c.center,rolling.current,c.id);
+  if(!cached&&!localPack&&typeof navigator!=='undefined'&&navigator.onLine===false){status('Auto: offline. Zapisane obszary pozostają przejezdne; czekam na sieć.');return}
   const f=failed.get(c.id);if(f&&now<f.at&&(!cached||f.dem)){status(f.message+' Ponowienie za '+Math.ceil((f.at-now)/1000)+' s.');return}
   history=history.filter(t=>now-t<WINDOW_MS);const wait=Math.ceil(Math.max(0,INTERVAL-(now-last),history.length>=WINDOW_MAX?WINDOW_MS-(now-history[0]):0)/1000);
-  if(!cached&&wait){status('Auto: granica za '+Math.round(c.distance)+' m; limit częstotliwości '+wait+' s.');return}
-  pending=c;busy=true;if(!cached){last=now;history.push(now)}controller=new AbortController();const signal=controller.signal,generation=sessionGeneration,retrying=!!f;
-  status(cached?'Auto: odczytuję zapisany obszar.':retrying?'Auto: ponawiam pobranie przy granicy.':'Auto: pobieram kolejny obszar; granica za '+Math.round(c.distance)+' m.');
+  if(!cached&&!localPack&&wait){status('Auto: granica za '+Math.round(c.distance)+' m; limit częstotliwości '+wait+' s.');return}
+  pending=c;busy=true;if(!cached&&!localPack){last=now;history.push(now)}controller=new AbortController();const signal=controller.signal,generation=sessionGeneration,retrying=!!f;
+  status(cached||localPack?'Auto: odczytuję zapisany obszar.':retrying?'Auto: ponawiam pobranie przy granicy.':'Auto: pobieram kolejny obszar; granica za '+Math.round(c.distance)+' m.');
   (cached?Promise.resolve(cached):GlobalAreas.adjacent(c.center,rolling.current,signal,c.id)).then(async tile=>{
    if(signal.aborted||generation!==sessionGeneration)return;
    if(window.driveDEM?.ensure){status('Auto: sprawdzam wspólną wysokość terenu…');await window.driveDEM.ensure([...rolling.current.graph.nodes,...tile.graph.nodes],p)}
