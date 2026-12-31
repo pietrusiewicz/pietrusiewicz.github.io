@@ -1,7 +1,7 @@
-/* One optional, automatically requested adjacent tile; never loops or retries. */
+/* One adjacent tile, with at most one delayed retry for HTTP 504. */
 (function(){
  'use strict'
- let attempted=false,last=0,controller=null,notice=null;
+ let attempted=false,last=0,controller=null,notice=null,retry=null,retryUsed=false,busy=false;
  function status(text){
   if(!notice){notice=document.createElement('small');notice.id='rr-stream-status';notice.setAttribute('role','status');const hud=document.querySelector('#free-hud div');hud?.append(notice)}
   notice.textContent=text
@@ -24,19 +24,31 @@
  }
  function tick(p,net,extend){
   if(state==='drive'&&!notice)status('Auto: jedź w stronę końca wczytanej drogi. Możliwe 1 dodatkowe pobranie przy granicy mapy.');
-  if(attempted||state!=='drive'||p.speed<1||performance.now()-last<350)return;last=performance.now();
+  if(state!=='drive'||busy||performance.now()-last<350)return;last=performance.now();
   const base=window.onlineAreaData;
-  // No second request immediately after generation, including after reload.
   if(Date.now()-base.time<5000)return;
-  const center=candidate(p,net,base);if(!center)return;
-  attempted=true;controller=new AbortController();status('Doładowuję jeden sąsiedni obszar…');
+  let center,requestPose;
+  if(retry){
+   const seconds=Math.ceil(Math.max(0,retry.at-Date.now())/1000);
+   const near=Math.hypot(p.x-retry.x,p.z-retry.z)<=160;
+   const aligned=Math.cos(p.yaw-retry.yaw)>.5;
+   if(!near||!aligned){status('HTTP 504: wróć w kierunku niedoczytanej drogi, aby wznowić pobieranie.');return}
+   if(seconds){status('HTTP 504: dostawca nie odpowiedział. Automatyczna próba ponownie za '+seconds+' s.');return}
+   center=retry.center;requestPose=retry;retry=null;
+  }else{
+   if(attempted||p.speed<1)return;
+   center=candidate(p,net,base);if(!center)return;
+   requestPose={center,x:p.x,z:p.z,yaw:p.yaw};
+  }
+  attempted=true;busy=true;controller=new AbortController();status(retryUsed?'Ponawiam pobranie po HTTP 504.':'Doładowuję jeden sąsiedni obszar…');
   GlobalAreas.adjacent(center,base,controller.signal).then(data=>{
    if(controller.signal.aborted)return;
-   // Work on an idle callback where available. The old geometry remains
-   // active until the verified merge succeeds; no car teleport or reset.
-   const apply=()=>{if(controller.signal.aborted)return;try{const result=extend(data);status('Dołączono obszar · '+result.added+' odcinków. Limit 2 obszarów.')}catch(e){status('Granica mapy · '+e.message)}};
+   const apply=()=>{if(controller.signal.aborted)return;try{const result=extend(data);status('Dołączono obszar · '+result.added+' odcinków. Limit 2 obszarów.')}catch(e){status('Granica mapy · '+e.message)}finally{busy=false}};
    if(window.requestIdleCallback)requestIdleCallback(apply,{timeout:1000});else setTimeout(apply,0)
-  }).catch(e=>{if(!controller.signal.aborted)status('Granica mapy · '+e.message)});
+  }).catch(e=>{if(controller.signal.aborted)return;busy=false;
+   if(!retryUsed&&/\bHTTP 504\b/.test(e.message)){retryUsed=true;retry={...requestPose,at:Date.now()+30000};status('HTTP 504: dostawca nie odpowiedział. Automatyczna próba ponownie za 30 s.');return}
+   status('Granica mapy · '+e.message+' Bez dalszych automatycznych prób.');
+  });
  }
  window.addEventListener('pagehide',()=>controller?.abort(),{once:true});
  window.GlobalStreamController={tick,candidate}
