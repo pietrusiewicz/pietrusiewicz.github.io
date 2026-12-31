@@ -135,6 +135,29 @@
   return data
  }
  async function prepare(center,signal,force=false){const data=await generate(center,signal,null,force);let terrain='flat',demBytes=0;try{await RoadRacerBoot.script('online-terrain.js');demBytes=await OnlineTerrain.prepare(data.graph.nodes[0],signal);if(demBytes>0)terrain='dem'}catch(e){if(signal?.aborted)throw e}const prepared={...data,terrain,demBytes,preparedAt:Date.now()};storePrepared(prepared);remember(prepared);return prepared}
+
+ // Explicit connected coverage: same real-node overlap as rolling driving, bounded opt-in.
+ const prepTimes=[];let preparing=false;
+ const abortWait=(ms,signal)=>new Promise((resolve,reject)=>{signal?.throwIfAborted();const stop=()=>{clearTimeout(timer);reject(signal.reason||Error('Anulowano.'))},timer=setTimeout(()=>{signal?.removeEventListener('abort',stop);resolve()},ms);signal?.addEventListener('abort',stop,{once:true})});
+ async function prepRate(signal,delay=0){const now=Date.now();while(prepTimes.length&&now-prepTimes[0]>=60000)prepTimes.shift();const wait=Math.max(delay,10000-(now-Math.max(last,prepTimes.at(-1)||0)),prepTimes.length>=4?60000-(now-prepTimes[0]):0);if(wait>0)await abortWait(wait,signal);while(prepTimes.length&&Date.now()-prepTimes[0]>=60000)prepTimes.shift();prepTimes.push(Date.now())}
+ const edgeKey=(id,a,b)=>id+':'+Math.min(a,b)+':'+Math.max(a,b);
+ function nextPrepared(tiles,seen,maxDistance){const all=new Map(),edges=new Set();for(const t of tiles){const ids=new Map(t.graph.nodes.map(n=>[n[0],n.slice(2)]));for(const w of t.graph.ways)for(const [a,b] of w.segments){const key=edgeKey(w.id,a,b);if(edges.has(key))continue;edges.add(key);for(const [u,v] of [[a,b],[b,a]]){let x=all.get(u);if(!x)all.set(u,x={p:ids.get(u),neighbors:[]});x.neighbors.push(ids.get(v))}}}
+  const out=[];for(const [id,n] of all){if(n.neighbors.length!==1||seen.has(id))continue;const p=n.p,q=n.neighbors[0],k=111195*Math.cos(p[1]*Math.PI/180),dx=(p[0]-q[0])*k,dy=(p[1]-q[1])*111195,len=Math.hypot(dx,dy);if(len<.1)continue;
+   for(const t of tiles){const x=(p[0]-t.center[0])*k,y=(p[1]-t.center[1])*111195,edge=Math.max(Math.abs(x),Math.abs(y));if(edge<90||edge>252||x*dx/len+y*dy/len<20)continue;const center=[p[0]+175*dx/len/k,p[1]+175*dy/len/111195].map(v=>+v.toFixed(5));if(distance(center,tiles[0].center)>maxDistance||tiles.some(a=>distance(a.center,center)<200))continue;try{bounds(center)}catch{continue}out.push({id,center,edge,edges});break}}
+  return out.sort((a,b)=>b.edge-a.edge||distance(a.center,tiles[0].center)-distance(b.center,tiles[0].center)||a.id-b.id)[0]||null
+ }
+ async function prepareNeighborhood(center,signal,count=3,progress=()=>{}){
+  if(preparing)throw Error('Pobieranie już trwa.');if(![1,3,5].includes(count))throw Error('Niepoprawny zasięg pobierania.');preparing=true;const tiles=[],seen=new Set();let reason='',attempts=0;
+  try{progress('Pobieram punkt startowy…');await prepRate(signal);const first=await prepare(center,signal);tiles.push(first);
+   while(tiles.length<count&&attempts<count+1){signal?.throwIfAborted();const c=nextPrepared(tiles,seen,count===3?650:1100);if(!c){reason='Brak kolejnej potwierdzonej drogi w wybranym zasięgu.';break}seen.add(c.id);attempts++;progress('Zapisano '+tiles.length+' z '+count+' okien. Sprawdzam połączone drogi (limit zapytań)…');
+    let t;try{await prepRate(signal);t=await generate(c.center,signal,new Set([c.id]))}catch(e){if(signal?.aborted)throw e;const transient=/\bHTTP (504|502|503|429)\b|network|fetch/i.test(e.message);if(transient&&attempts<count+1){attempts++;progress('Dostawca: '+e.message+'. Jedno opóźnione ponowienie…');try{await prepRate(signal,/HTTP 429/.test(e.message)?60000:30000);t=await generate(c.center,signal,new Set([c.id]))}catch(err){if(signal?.aborted)throw err;reason=err.message;break}}else{reason=e.message;continue}}
+    if(!t?.graph.ways.some(w=>w.segments.some(([a,b])=>(a===c.id||b===c.id)&&!c.edges.has(edgeKey(w.id,a,b))))){reason='Brak nowego, rzeczywistego odcinka przy granicy.';continue}
+    // Every successful window persists independently; never evict a user's other map.
+    try{const item={...t,terrain:'flat',demBytes:0,preparedAt:Date.now()};storePrepared(item);remember(item);tiles.push(item)}catch(e){reason=e.message;break}
+   }
+   if(tiles.length<count&&!reason)reason='Osiągnięto limit prób.';return {first:tiles[0],tiles,requested:count,reason:tiles.length===count?'':reason}
+  }finally{preparing=false}
+ }
  function load(token){const data=preparedRows().find(x=>x.token===token)||cache().find(x=>x.token===token);if(!data)throw Error('Mapa online wygasła lub należy do innej karty. Wygeneruj obszar ponownie.');return validate(data)}
  async function runtime(params){
    await RoadRacerBoot.script('online-signs.js')
@@ -176,5 +199,5 @@
  function savedAreas(){const saved=preparedRows(),ids=new Set(saved.map(r=>r.token));return [...saved,...cache().filter(r=>!ids.has(r.token))].flatMap(row=>{try{validate(row);return [{token:row.token,center:row.center,meters:row.meters,terrain:row.terrain||'flat',demBytes:Number.isFinite(row.demBytes)?row.demBytes:0,durable:ids.has(row.token),bytes:new TextEncoder().encode(JSON.stringify(row)).length,time:row.time}]}catch{return []}})}
  function removeSaved(token){for(const [name,key] of [['localStorage',PREPARED_KEY],['localStorage',PERSIST_KEY],['sessionStorage',KEY]])try{const store=globalThis[name],rows=JSON.parse(store?.getItem(key)||'[]');if(Array.isArray(rows))store.setItem(key,JSON.stringify(rows.filter(r=>r?.token!==token)))}catch{}if([...preparedRows(),...cache()].some(r=>r.token===token))throw Error('Nie można usunąć zapisanego obszaru.')}
  function refreshSaved(token,signal,force=true){const previous=load(token);return prepare(previous.center,signal,force)}
- window.GlobalAreas={generate,prepare,load,loadPrepared,build,bounds,runtime,adjacent,cachedAdjacent,validate,savedAreas,removeSaved,refreshSaved}
+ window.GlobalAreas={generate,prepare,prepareNeighborhood,load,loadPrepared,build,bounds,runtime,adjacent,cachedAdjacent,validate,savedAreas,removeSaved,refreshSaved}
 })();
