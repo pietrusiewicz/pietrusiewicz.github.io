@@ -11,11 +11,11 @@
  panel.innerHTML=`
  <div class="rr-custom-map-wrap">
    <div class="rr-custom-caption"><button id="rr-region-open" type="button">← Cały region</button><div class="rr-zoom"><button id="rr-zoom-out" type="button" aria-label="Oddal">−</button><button id="rr-zoom-reset" type="button" aria-label="Przywróć cały obszar">100%</button><button id="rr-zoom-in" type="button" aria-label="Przybliż">+</button></div><span>N ↑</span></div>
-   <div id="rr-custom-region" hidden><div class="rr-map-caption"><span>WYBIERZ OBSZAR</span><div class="rr-regional-zoom rr-zoom"><button data-zoom="out" type="button">−</button><button data-zoom="reset" type="button">100%</button><button data-zoom="in" type="button">+</button></div><span>N ↑</span></div><div class="rr-regional-map"><svg viewBox="0 0 360 260"></svg></div><p class="rr-map-data-note">Zielone pola to dostępne własne trasy. Pozostałe drogi są podglądem, a Olecko ma tylko gotową trasę.</p></div>
+   <div id="rr-custom-region" hidden><div class="rr-map-caption"><span>WYBIERZ OBSZAR</span><div class="rr-regional-zoom rr-zoom"><button data-zoom="out" type="button">−</button><button data-zoom="reset" type="button">100%</button><button data-zoom="in" type="button">+</button></div><span>N ↑</span></div><div class="rr-regional-map"><svg viewBox="0 0 360 260"></svg></div><p class="rr-map-data-note">Zielone pola oraz zielony przebieg DK63 to dostępne własne trasy. Pozostałe drogi są podglądem, a Olecko ma tylko gotową trasę.</p></div>
    <div class="rr-map-surface">
    <svg id="rr-custom-map" tabindex="0" aria-describedby="rr-pan-help" viewBox="0 0 360 420" role="img" aria-labelledby="rr-custom-map-title">
      <title id="rr-custom-map-title">Rzeczywista sieć dróg OSM. Kliknij punkt startu i mety, albo wybierz z list.</title>
-     <g id="rr-custom-roads"></g><g id="rr-custom-nodes"></g>
+     <g id="rr-custom-roads"></g><g id="rr-custom-nodes"></g><g id="rr-custom-places"></g>
      <path id="rr-custom-line" fill="none" stroke="#d9bd87" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
      <g id="rr-custom-markers"></g><g id="rr-custom-scale"></g>
    </svg>
@@ -24,8 +24,8 @@
    <p id="rr-pan-help">Powiększ kółkiem, gestem lub +/−. Przeciągnij mapę lub użyj strzałek. 0 przywraca widok. Kliknij start, potem zieloną metę.</p><p id="rr-custom-available" aria-live="polite"></p>
  </div>
  <div class="rr-custom-controls">
-   <label for="rr-area">Obszar dostępny do jazdy</label><select id="rr-area"><option value="gizycko">Giżycko · 1,4 × 1,8 km</option><option value="goldap">Gołdap · 1,3 × 1,8 km</option><option value="wegorzewo" selected>Węgorzewo · 1,4 × 1,8 km</option></select>
-   <div class="rr-custom-phases"><button id="rr-set-start" type="button" aria-pressed="true">● Start</button><button id="rr-set-finish" type="button" aria-pressed="false">■ Meta</button></div>
+   <label for="rr-area">Obszar dostępny do jazdy</label><select id="rr-area"><option value="dk63">Między miastami · Węgorzewo ↔ Giżycko</option><option value="gizycko">Giżycko · 1,4 × 1,8 km</option><option value="goldap">Gołdap · 1,3 × 1,8 km</option><option value="wegorzewo" selected>Węgorzewo · 1,4 × 1,8 km</option></select>
+   <button id="rr-intercity" type="button">Węgorzewo ↔ Giżycko · DK63 (22 km)</button><div class="rr-custom-phases"><button id="rr-set-start" type="button" aria-pressed="true">● Start</button><button id="rr-set-finish" type="button" aria-pressed="false">■ Meta</button></div>
    <label for="rr-custom-start">Start</label><select id="rr-custom-start"><option value="">Wybierz na mapie lub z listy</option></select>
    <label for="rr-custom-finish">Meta</label><select id="rr-custom-finish"><option value="">Wybierz na mapie lub z listy</option></select>
    <small>2 / PRZEBIEG I DŁUGOŚĆ</small>
@@ -60,13 +60,19 @@
   roadGroup.append(elem('path',{d,fill:'none',stroke:'#81917e','stroke-width':w.name?2:1.4,'stroke-linecap':'round'}))
  }
  for(const [id,p] of pts)nodeGroup.append(elem('circle',{cx:p[0],cy:p[1],r:1.35,fill:'#aab8a7','data-node':id}))
+ const places=$('rr-custom-places');places.replaceChildren()
+ for(const [id,label] of Object.entries(graph.places||{})){
+  const [x,y]=pts.get(+id)
+  places.append(elem('text',{x:x+7,y:y+(label.includes('wjazd')?14:-8),fill:'#f4ecda','font-size':9,'font-weight':700,'data-place':id},label.split(' · ')[0]+(label.includes('wyjazd')?' (wyjazd)':label.includes('wjazd')?' (wjazd)':'')))
+ }
+ $('rr-custom-map').dataset.corridor=graph.corridor?'yes':'no'
  const sb=$('rr-custom-scale');sb.append(elem('path',{d:'M14 400v-5h'+(250*scale).toFixed(2)+'v5',stroke:'#aab8a7',fill:'none'}),elem('text',{x:14,y:412,fill:'#aab8a7','font-size':9},'250 m'))
  $('rr-custom-map').dataset.scale=scale
  resetView()
- const candidates=[...nodes.values()].sort((a,b)=>(names.get(a[0])||'').localeCompare(names.get(b[0])||'','pl')||a[3]-b[3]||a[2]-b[2])
+ const candidates=[...nodes.values()].sort((a,b)=>Number(!!graph.places?.[b[0]])-Number(!!graph.places?.[a[0]])||(names.get(a[0])||'').localeCompare(names.get(b[0])||'','pl')||a[3]-b[3]||a[2]-b[2])
  for(const n of candidates){
   const option=document.createElement('option');option.value=String(n[0])
-  option.textContent=(names.get(n[0])||'Droga bez nazwy')+' · '+n[3].toFixed(4)+', '+n[2].toFixed(4)
+  option.textContent=(graph.places?.[n[0]]||names.get(n[0])||'Droga bez nazwy')+' · '+n[3].toFixed(4)+', '+n[2].toFixed(4)
   startSelect.append(option);finishSelect.append(option.cloneNode(true))
  }
  }
@@ -74,7 +80,7 @@
  const areaSelect=$('rr-area'),notice=$('rr-map-notice'),retry=$('rr-map-retry')
  const regionPanel=$('rr-custom-region'),surface=panel.querySelector('.rr-map-surface')
  const region=deferredRegionalOverview(regionPanel.querySelector('.rr-regional-map'),routes,item=>{
-  if(!item||!['gizycko','goldap','wegorzewo'].includes(item.id)){status('Brak dostępnej sieci własnych tras w tym miejscu. Wybierz zielony obszar.');return}
+  if(!item||!['gizycko','goldap','wegorzewo','dk63'].includes(item.id)){status('Brak dostępnej sieci własnych tras w tym miejscu. Wybierz zielony obszar.');return}
   loadArea(item.id)
  },true)
  function localView(){regionPanel.hidden=true;surface.hidden=false;$('rr-region-open').textContent='← Cały region'}
@@ -99,7 +105,7 @@
    const generation=++areaGeneration
    localView();areaSelect.value=area;region.select(area)
    retry.onclick=()=>loadArea(area,initialStart,initialFinish)
-   graph=null;pts=null;nodes=null
+   graph=null;pts=null;nodes=null;$('rr-custom-places').replaceChildren();$('rr-custom-limits').textContent=area==='dk63'?'Własne punkty na DK63: 350 m – 24 km, w obie strony; w Giżycku osobne bezpieczne punkty wjazdu/wyjazdu przy rondzie. Nie obejmuje innych dróg ani miasta poza tym korytarzem.':'Pilot: od 350 m do 2,4 km, tylko połączone, łagodne odcinki w wycinku. Kierunki jednokierunkowe z OSM. Nie jest to nawigacja drogowa.'
    start=finish=scannedStart=null;scanGeneration++;planned=null
    roadGroup.replaceChildren();nodeGroup.replaceChildren();markerGroup.replaceChildren();$('rr-custom-scale').replaceChildren()
    startSelect.length=finishSelect.length=1
@@ -125,6 +131,7 @@
    }
  }
  areaSelect.onchange=()=>loadArea(areaSelect.value)
+ $('rr-intercity').onclick=()=>loadArea('dk63')
  let start=null,finish=null,phase='start',planned=null,scanGeneration=0,scannedStart=null
  function setPhase(value){phase=value;$('rr-set-start').setAttribute('aria-pressed',String(value==='start'));$('rr-set-finish').setAttribute('aria-pressed',String(value==='finish'))}
  function status(text){$('rr-custom-status').textContent=text}
@@ -144,12 +151,12 @@
   function batch(){
    if(gen!==scanGeneration)return
    for(let end=Math.min(ids.length,i+12);i<end;i++){
-    const id=ids[i];if(!CustomRoutes.build(graph,from,id,THREE).ok)continue
+    const id=ids[i];if(!(graph.corridor?CustomRoutes.route(graph,from,id):CustomRoutes.build(graph,from,id,THREE)).ok)continue
     count++;const circle=nodeGroup.querySelector('[data-node="'+id+'"]')
     circle.setAttribute('fill','#b6d59f');circle.setAttribute('r','2.1')
    }
    if(i<ids.length)setTimeout(batch,0)
-   else $('rr-custom-available').textContent=count?count+' dostępnych met z tego startu.':'Brak przejezdnych met z tego startu. Zmień start.'
+   else $('rr-custom-available').textContent=count?count+(graph.corridor?' połączonych punktów; ostry zakręt może zostać odrzucony.':' dostępnych met z tego startu.'):'Brak przejezdnych met z tego startu. Zmień start.'
   }
   setTimeout(batch,0)
  }
@@ -182,7 +189,7 @@
   let nearest=null,d=Infinity
   for(const [id,[x,y]] of pts){const ds=Math.hypot(c.x-x,c.y-y);if(ds<d){nearest=id;d=ds}}
   // Don't select an arbitrary distant point when clicking in blank space.
-  if(nearest===null||d/scale>100){status('Kliknij bliżej widocznej drogi (maks. 100 m od węzła).');return}
+  if(nearest===null||d/scale>(graph.corridor?300:100)){status('Kliknij bliżej widocznej drogi lub przybliż mapę.');return}
   choose(nearest)
  })
  $('rr-custom-clear').onclick=()=>{start=finish=null;setPhase('start');refresh()}
@@ -202,7 +209,7 @@
  open.addEventListener('click',()=>{
   if(RoadRacerBoot.menuOnly){mode(false);return}
   mode(true)
-  if(route.custom)loadArea(route.city==='Giżycko'?'gizycko':route.city==='Węgorzewo'?'wegorzewo':'goldap',route.start,route.finish)
+  if(route.custom)loadArea(route.corridor?'dk63':route.city==='Giżycko'?'gizycko':route.city==='Węgorzewo'?'wegorzewo':'goldap',route.start,route.finish)
   else loadArea(areaSelect.value)
   areaSelect.focus({preventScroll:true})
  })

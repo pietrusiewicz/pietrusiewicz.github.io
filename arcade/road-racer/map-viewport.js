@@ -33,11 +33,11 @@ function mapViewport(svg,pick){
     }
     const bar=button('custom-scale')
     bar.setAttribute('transform','translate('+x+' '+y+') scale('+1/z+')')
-    const metres=z<2?250:z<4?100:50
+    const metres=svg.dataset.corridor==='yes'?(z<2?5000:z<4?2000:1000):(z<2?250:z<4?100:50)
     const path=bar.querySelector('path')
     if(path){
       path.setAttribute('d','M14 400v-5h'+(metres*z*Number(svg.dataset.scale))+'v5')
-      bar.querySelector('text').textContent=metres+' m'
+      bar.querySelector('text').textContent=metres>=1000?(metres/1000)+' km':metres+' m'
     }
   }
   function zoom(f,p={x:x+180/z,y:y+210/z}){

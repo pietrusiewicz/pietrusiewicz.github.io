@@ -23,6 +23,14 @@ function regionalOverview(container, items, onSelect, custom=false) {
   const [x,y]=project(b[0],b[3]),[a,c]=project(b[2],b[1])
   areas.append(e('rect',{x,y,width:a-x,height:c-y,fill:'#98c37e','fill-opacity':.25,stroke:'#b6d59f','stroke-width':1.5,'vector-effect':'non-scaling-stroke','data-area':id}))
  }
+ if(custom){
+  const dk=items.find(r=>r.id==='wegorzewo'),pts=dk.points.map(p=>[p[2],p[3]])
+  const link=e('path',{d:pathOf(pts),fill:'none',stroke:'#9ccb83','stroke-width':6,'stroke-linecap':'round','vector-effect':'non-scaling-stroke','data-corridor':'dk63'})
+  areas.append(link)
+  const mid=pts[Math.floor(pts.length/2)]
+  // Register marker via the ordinary loop below (without adding synthetic geographic coordinates).
+  items=[...items,{...dk,id:'dk63',city:'DK63 ↕',points:[[0,0,...mid]],corridor:true}]
+ }
  const markers=new Map(), locations=new Map(), lines=new Map()
  for(const item of items){
   const pts=item.points.map(p=>[p[2],p[3]])
@@ -34,7 +42,7 @@ function regionalOverview(container, items, onSelect, custom=false) {
   const marker=document.createElement('button')
   marker.type='button';marker.className=custom?'rr-regional-area':'rr-city-marker';marker.dataset.route=item.id
   marker.textContent=item.city;marker.setAttribute('aria-pressed','false')
-  if(custom&&!box){marker.dataset.unavailable='true';marker.title='Brak własnych tras w tym obszarze; dostępna gotowa trasa.'}
+  if(custom&&!box&&!item.corridor){marker.dataset.unavailable='true';marker.title='Brak własnych tras w tym obszarze; dostępna gotowa trasa.'}
   marker.onclick=()=>onSelect(item);container.append(marker);markers.set(item.id,marker)
  }
  const toolbar=container.parentElement.querySelector('.rr-regional-zoom')

@@ -1,5 +1,5 @@
 // Distances stay in the original horizontal spline metric, heights in metres.
-function elevationModel(data){
+function elevationModel(data,maxDistance=lengthM){
   const values=data.raw.map(h=>h/10)
   // OSM bridge 310511447 (4084–4147 m). The DTM dips to water below
   // the deck. Connect the two approaches, preserving raw observations.
@@ -7,13 +7,13 @@ function elevationModel(data){
   const get=(a,i)=>a[Math.max(0,Math.min(i,a.length-1))]
   const smooth=values.map((v,i)=>(get(values,i-1)+2*v+get(values,i+1))/4)
   function height(d){
-    const t=Math.max(0,Math.min(d,lengthM))/10,i=Math.floor(t),u=t-i
+    const t=Math.max(0,Math.min(d,maxDistance))/10,i=Math.floor(t),u=t-i
     const a=get(smooth,i),b=get(smooth,i+1)
     const m=(b-get(smooth,i-1))/2,n=(get(smooth,i+2)-a)/2
     return a+(m+((3*(b-a)-2*m-n)+(2*(a-b)+m+n)*u)*u)*u
   }
   function side(d,offset){
-    const t=Math.max(0,Math.min(d,lengthM))/50,i=Math.floor(t)
+    const t=Math.max(0,Math.min(d,maxDistance))/50,i=Math.floor(t)
     const column=offset<0?0:1
     function sample(k){
       const j=k*4+column
@@ -57,7 +57,7 @@ function makeLand(){
   shoreGeometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
   shoreGeometry.setAttribute('uv',new T.Float32BufferAttribute(tex,2))
   shoreGeometry.computeVertexNormals()
-  clusters.push({batch:mesh(shoreGeometry,{map:paints.lake,side:T.DoubleSide}),center:4200,extent:1400})
+  clusters.push({batch:mesh(shoreGeometry,{map:paints.lake,side:T.DoubleSide}),center:localDistance(4200),extent:1400})
   const nodes=new Map(),key=(x,z)=>x*65536+z
   for(let i=0;i<samples.length;i+=10){
     const {p}=samples[i],cx=Math.round(p.x/10),cz=Math.round(p.z/10)
@@ -73,7 +73,7 @@ function makeLand(){
     const {p,f,r}=samples[n.i],dx=n.x*10-p.x,dz=n.z*10-p.z
     const d=n.i-40+dx*f.x+dz*f.z,offset=dx*r.x+dz*r.z
     const dist=Math.sqrt(n.d2),kind=landscape(d,Math.sign(offset))
-    const lakeside=d>3300&&d<5400&&offset>0
+    const ref=referenceDistance(d),lakeside=ref>3300&&ref<5400&&offset*corridorDirection>0
     n.kind=dist<15||lakeside?'grass':shore(kind)?'lake':kind==='farmland'?'crop':'grass'
     const side=relief.side(d,offset)
     const h=relief.height(d)
