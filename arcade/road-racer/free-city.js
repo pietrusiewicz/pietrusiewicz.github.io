@@ -4,6 +4,36 @@ function buildFreeCity(net){
   grassTile.repeat.set(125,125);grassTile.needsUpdate=true
   const base=mesh(new T.PlaneGeometry(3600,3600),{map:grassTile})
   base.rotation.x=-Math.PI/2;base.position.y=-.065
+  // Every surface previously submitted the entire town in every frame.
+  // Keep the same batches and all local triangles, indexing only nearby
+  // geometry. A cell is retained until even its nearest vertex bounds
+  // are beyond the fog. Long road triangles use their entire bounding box.
+  const surfaces=[]
+  function localSurface(g){
+    const pos=g.attributes.position
+    const indices=pos.count>65535?new Uint32Array(pos.count):new Uint16Array(pos.count)
+    const index=new T.BufferAttribute(indices,1).setUsage(T.DynamicDrawUsage)
+    const cells=new Map()
+    for(let i=0;i<pos.count;i+=3){
+      const x=pos.getX(i),z=pos.getZ(i)
+      const key=Math.floor(x/80)+':'+Math.floor(z/80)
+      if(!cells.has(key))cells.set(key,{bounds:new T.Box3(),ids:[]})
+      const cell=cells.get(key)
+      for(let j=i;j<i+3;j++){
+        cell.bounds.expandByPoint(new V(pos.getX(j),pos.getY(j),pos.getZ(j)))
+        cell.ids.push(j)
+      }
+    }
+    g.setIndex(index)
+    surfaces.push(p=>{
+      let count=0
+      for(const {bounds,ids} of cells.values())if(bounds.distanceToPoint(p)<455){
+        indices.set(ids,count);count+=ids.length
+      }
+      g.setDrawRange(0,count)
+      index.needsUpdate=true
+    })
+  }
   const rows=new Map()
   function tri(key,a,b,c,y,map,color){
     if(!rows.has(key))rows.set(key,{pos:[],uv:[],map,color})
@@ -13,7 +43,7 @@ function buildFreeCity(net){
       part.uv.push(p.x/9,p.z/9)
     }
   }
-  for(const [key,r,y,map,color] of [['walk',6.55,-.045,null,0xcac1ab],['curb',4.88,-.02,null,0xffeed3],['lane',4.65,0,asphalt,0xffffff]]){
+  for(const [key,r,y,map,color] of [['walk',6.55,-.045,null,0xcac1ab],['curb',4.88,-.02,null,0xffeed3],['lane',net.lane,0,asphalt,0xffffff]]){
     for(const e of roads){
       const offset=(p,k)=>({x:p.x-e.dz*k,z:p.z+e.dx*k})
       const a=offset(e.u,-r),b=offset(e.v,-r),c=offset(e.v,r),d=offset(e.u,r)
@@ -33,11 +63,20 @@ function buildFreeCity(net){
       for(let i=0;i<20;i++)tri(key,n,ring(i),ring(i+1),y,map,color)
     }
   }
+  // Mark the approach to each actual barrier in the existing paint batch.
+  for(const n of ends){
+    const e=n.edges[0],sign=n===e.u?1:-1
+    const line=(d,x)=>({x:n.x+sign*d*e.dx+x*e.dz,z:n.z+sign*d*e.dz-x*e.dx})
+    const t=Math.min(2,e.len*.4)
+    if(t<.5)continue
+    const a=line(t,-4),b=line(t,4),c=line(t+.32,4),d=line(t+.32,-4)
+    tri('paint',a,b,c,.018,null,0xf7edd0);tri('paint',a,c,d,.018,null,0xf7edd0)
+  }
   for(const {pos,uv,map,color} of rows.values()){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
-    g.computeVertexNormals();mesh(g,{side:T.DoubleSide,map,color})
+    g.computeVertexNormals();localSurface(g);mesh(g,{side:T.DoubleSide,map,color})
   }
   const batches=new Map(),detail=[]
   function add(shape,p,w,h,d,yaw,color){
@@ -95,7 +134,7 @@ function buildFreeCity(net){
       g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
       g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
     }
-    g.computeVertexNormals()
+    g.computeVertexNormals();localSurface(g)
     mesh(g,{side:T.DoubleSide,vertexColors:wall,map:wall?windowTexture():null,color:wall?0xffffff:arr===trim?0xffeed3:0xc34b2c})
   }
   // Reserve the entire junction and pavement width around every graph edge.
@@ -124,7 +163,12 @@ function buildFreeCity(net){
     detail.push(batch)
     scene.add(batch)
   }
+  let lastX=Infinity,lastZ=Infinity
   return p=>{
+    if((p.x-lastX)**2+(p.z-lastZ)**2>40**2){
+      lastX=p.x;lastZ=p.z
+      for(const update of surfaces)update(p)
+    }
     for(const b of detail)b.visible=b.boundingSphere.center.distanceToSquared(p)<(240+b.boundingSphere.radius)**2
   }
 }
