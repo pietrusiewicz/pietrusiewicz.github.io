@@ -2,14 +2,14 @@
 (function(){
  'use strict';
  const MAX=3,INTERVAL=10000;
- let rolling=null,active=[],count=0,last=0,controller=null,busy=false,failed=false,notice=null,pending=null;
+ let rolling=null,active=[],count=0,last=0,controller=null,busy=false,failed=false,notice=null,pending=null,lastForward=null;
  const dist=(a,b)=>GlobalRoutes.distance(a,b);
  function status(text){if(!notice){notice=document.createElement('small');notice.id='rr-stream-status';notice.setAttribute('role','status');document.querySelector('#free-hud div')?.append(notice)}if(notice.textContent!==text)notice.textContent=text}
  function candidate(p,net,areas){
-  const k=111195*Math.cos(lat*Math.PI/180),forwardX=-Math.sin(p.yaw),forwardZ=-Math.cos(p.yaw);let best=null;
+  const k=111195*Math.cos(lat*Math.PI/180),forwardX=-Math.sin(p.yaw),forwardZ=-Math.cos(p.yaw),lookAhead=Math.max(205,Math.min(320,Math.abs(p.speed)*12));let best=null;
   for(const n of net.nodes){
    if(n.edges.length!==1||n.restricted)continue;
-   const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz);if(d>205||d<.1||(dx*forwardX+dz*forwardZ)/d<.35)continue;
+   const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz);if(d>lookAhead||d<.1&&!p.end||d>=.1&&(dx*forwardX+dz*forwardZ)/d<.35)continue;
    const e=n.edges[0],other=e.u===n?e.v:e.u,ux=(n.x-other.x)/e.len,uz=(n.z-other.z)/e.len;
    for(const area of areas){
     const cx=(area.center[0]-lon)*k,cz=(lat-area.center[1])*111195,x=n.x-cx,z=n.z-cz;
@@ -39,9 +39,10 @@
   if(state!=='drive'||failed||busy)return;
   if(count>=MAX){status('Auto online: limit 3 dodatkowych pobrań. Wczytane '+active.length+' obszary. Dalej tylko dostępne drogi.');return}
   if(!notice)status('Auto online: oczekiwanie na granicę drogi (maks. 3 dodatkowe pobrania).');
-  if(p.speed<1)return;
-  const c=candidate(p,net,active);
-  if(!c){status('Auto online: jedź w kierunku granicy mapy. Pobrano '+count+'/3; aktywne '+active.length+'.');return}
+  if(p.speed>=1)lastForward=p.yaw;else if(lastForward===null)return;
+  const probe=p.end&&p.speed<1?{...p,yaw:lastForward}:p;
+  const c=candidate(probe,net,active);
+  if(!c){status(p.end?'Granica mapy: nie znaleziono potwierdzonego kierunku do kolejnego obszaru. Zawróć.':'Auto online: jedź w kierunku granicy mapy. Pobrano '+count+'/3; aktywne '+active.length+'.');return}
   const wait=Math.ceil(Math.max(0,INTERVAL-(Date.now()-last))/1000);
   if(wait){status('Auto online: granica za '+Math.round(c.distance)+' m; limit częstotliwości '+wait+' s.');return}
   pending=c;busy=true;count++;last=Date.now();controller=new AbortController();status('Auto online: pobieram '+count+'/3 obszar; granica za '+Math.round(c.distance)+' m.');
