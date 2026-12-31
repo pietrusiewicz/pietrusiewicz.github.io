@@ -1,0 +1,107 @@
+/* Opt-in bounded OSM Free Drive. Real shared OSM node ids, no fabricated links.
+   Only public, bidirectional roads are included by the existing Free Drive engine. */
+(function(){
+ 'use strict'
+ const SIZE=250,MIN=300,MAX_NODES=1800,MAX_WAYS=450,MAX_BUILDINGS=260,MAX_VERTICES=9000,TTL=12*60*60*1000,KEY='rr-online-area-v1';
+ const kinds=new Set(['primary','secondary','tertiary','unclassified','residential','living_street','service'])
+ const blocked=new Set(['no','private','destination','customers','delivery','permit','agricultural','forestry'])
+ const distance=GlobalRoutes.distance
+ let last=0
+ function bounds(p){
+  if(!GlobalRoutes.valid(p)||Math.abs(p[0])>179.95)throw Error('Nieprawidłowy punkt lub obszar blisko granicy mapy.')
+  const [lon,lat]=p,dx=SIZE/(111195*Math.cos(lat*Math.PI/180)),dy=SIZE/111195;
+  return [lat-dy,lon-dx,lat+dy,lon+dx]
+ }
+ function inside(p,b){return GlobalRoutes.valid(p)&&p[0]>=b[1]&&p[0]<=b[3]&&p[1]>=b[0]&&p[1]<=b[2]}
+ function accessible(t){return kinds.has(t.highway)&&!['construction','proposed'].includes(t.highway)&&!t.junction&&!t.bridge&&!t.tunnel&&!t['oneway:conditional']&&!t['access:conditional']&&!t['motor_vehicle:conditional']&&!t['motorcar:conditional']&&[undefined,'no','0','false'].includes(t.oneway)&&!['access','vehicle','motor_vehicle','motorcar'].some(k=>blocked.has(t[k]))&&!['parking_aisle','driveway','emergency_access','drive-through'].includes(t.service)}
+ function cache(){try{return JSON.parse(sessionStorage.getItem(KEY)||'[]').filter(v=>v&&Date.now()-v.time<TTL).slice(0,2)}catch{return []}}
+ function hash(p){let h=2166136261;for(const c of JSON.stringify(p)){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return (h>>>0).toString(36)}
+ function build(elements,center,connect=null){
+  if(!Array.isArray(elements)||elements.length>3000)throw Error('Obszar zawiera zbyt wiele obiektów.')
+  const deniedNodes=new Set(elements.filter(n=>n.type==='node'&&(n.tags?.barrier||['access','vehicle','motor_vehicle','motorcar'].some(k=>blocked.has(n.tags?.[k])))).map(n=>n.id));
+  const b=bounds(center),nodes=new Map(),edges=[],blocks=[],ways=[],byId=new Map(),pilot=[];let vertices=0;
+  for(const w of elements){
+   if(w.type!=='way'||!Number.isSafeInteger(w.id)||!Array.isArray(w.geometry)||w.geometry.length<2)continue
+   const c=w.geometry.map(p=>p&&[p.lon,p.lat]);if(c.some(p=>!GlobalRoutes.valid(p)))continue
+   if((vertices+=c.length)>MAX_VERTICES*3)throw Error('Obszar przekracza limit danych.')
+   const t=w.tags||{}
+   if(t.building&&t.building!=='no'&&c.length>=4&&c.every(p=>inside(p,b))&&distance(c[0],c.at(-1))<.2){
+    if(blocks.length>=MAX_BUILDINGS)continue;
+    blocks.push([w.id,c.slice(0,-1).flatMap(p=>p.map(x=>Math.round(x*1e7)))]);continue
+   }
+   if(!accessible(t)||!Array.isArray(w.nodes)||w.nodes.length!==c.length||w.nodes.some(id=>!Number.isSafeInteger(id)))continue
+   for(let i=1;i<c.length;i++){
+    const a=w.nodes[i-1],z=w.nodes[i],p=c[i-1],q=c[i],len=distance(p,q)
+    if(deniedNodes.has(a)||deniedNodes.has(z)||a===z||len<.2||!inside(p,b)||!inside(q,b))continue
+    for(const [id,coord] of [[a,p],[z,q]]){if(!nodes.has(id))nodes.set(id,{id,coord,edges:[]});else if(distance(nodes.get(id).coord,coord)>.15)throw Error('Niespójne węzły OSM.')}
+    const u=nodes.get(a),v=nodes.get(z),edge={u,v,len,id:w.id,name:String(t.name||'').slice(0,100)}
+    u.edges.push(edge);v.edges.push(edge);edges.push(edge)
+   }
+  }
+  if(nodes.size>MAX_NODES||edges.length>MAX_NODES*2)throw Error('Sieć ulic przekracza limit pilota.')
+  const seen=new Set(),options=[];
+  for(const n of nodes.values()){
+   if(seen.has(n))continue;const component=new Set([n]),roads=new Set();
+   for(const a of component){seen.add(a);for(const e of a.edges){roads.add(e);component.add(e.u);component.add(e.v)}}
+   const total=[...roads].reduce((s,e)=>s+e.len,0);
+   if(connect){if(total<25||![...component].some(n=>connect.has(n.id)))continue}else if(total<MIN||![...component].some(n=>n.edges.length>=3))continue;
+   for(const e of roads){if(e.len<(connect?3:15))continue;
+    const [lon,lat]=center,k=111195*Math.cos(lat*Math.PI/180),a=e.u.coord,z=e.v.coord,ax=(a[0]-lon)*k,ay=(a[1]-lat)*111195,dx=(z[0]-a[0])*k,dy=(z[1]-a[1])*111195,t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/(dx*dx+dy*dy)));
+    const gap=Math.hypot(ax+t*dx,ay+t*dy);if(connect||gap<=150)options.push({component,roads,total,edge:e,gap})
+   }
+  }
+  if(!options.length)throw Error(connect?'Sąsiedni obszar nie zawiera wspólnej przejezdnej sieci.':'Brak połączonej sieci publicznych dróg dwukierunkowych z zakrętem w promieniu 150 m od punktu. Wybierz inne miejsce.')
+  const best=options.sort((a,b)=>connect?b.total-a.total||a.gap-b.gap:a.gap-b.gap||b.total-a.total)[0],spawn=best.edge;
+  // Actual selected edge, no synthetic node or road.
+  const ordered=[spawn.u,spawn.v,...[...best.component].filter(n=>n!==spawn.u&&n!==spawn.v)]
+  for(const e of best.roads){let w=byId.get(e.id);if(!w){w={id:e.id,name:e.name,direction:0,segments:[]};byId.set(e.id,w);ways.push(w)}w.segments.push([e.u.id,e.v.id])}
+  if(ways.length>MAX_WAYS)throw Error('Za wiele dróg w obszarze.')
+  const graph={city:'Świat online · Free Drive',onlineArea:true,spawn:[spawn.u.id,spawn.v.id],nodes:ordered.map(n=>[n.id,0,...n.coord]),ways}
+  const map={blocks,pilot,road:[...best.roads].map(e=>[e.id,[...e.u.coord,...e.v.coord].map(x=>Math.round(x*1e7))])}
+  return {graph,map,center,metadata:metadata(elements,b),meters:Math.round(best.total),roads:best.roads.size,junctions:[...best.component].filter(n=>n.edges.length>=3).length,snapM:Math.round(best.gap)}
+ }
+ function metadata(elements,b){
+  const roundabouts=[],places=[],signs=[];
+  for(const w of elements){
+   const t=w.tags||{};
+   if(w.type==='way'&&['roundabout','circular'].includes(t.junction)&&Array.isArray(w.geometry)&&roundabouts.length<60){
+    const geometry=w.geometry.map(p=>[p.lon,p.lat]);if(geometry.length<=250&&geometry.some(p=>inside(p,b))&&geometry.every(GlobalRoutes.valid))roundabouts.push({id:w.id,junction:t.junction,name:String(t.name||'').slice(0,100),geometry})
+   }
+   if(w.type==='node'&&inside([w.lon,w.lat],b)){
+    if(t.place&&t.name&&places.length<100)places.push({id:w.id,name:String(t.name).slice(0,100),place:String(t.place).slice(0,30),lon:w.lon,lat:w.lat});
+    if(t.traffic_sign&&signs.length<150)signs.push({id:w.id,traffic_sign:String(t.traffic_sign).slice(0,120),name:String(t.name||'').slice(0,100),lon:w.lon,lat:w.lat})
+   }
+  }
+  return {roundabouts,places,signs}
+ }
+ function validate(data){
+  const b=bounds(data.center),g=data.graph,m=data.map;
+  if(!g||g.onlineArea!==true||!Array.isArray(g.nodes)||g.nodes.length<3||g.nodes.length>MAX_NODES||!Array.isArray(g.ways)||g.ways.length>MAX_WAYS||!Array.isArray(g.spawn)||g.spawn.length!==2)throw Error('Uszkodzona zapisana mapa obszaru.')
+  const ids=new Map();for(const n of g.nodes){if(!Array.isArray(n)||n.length!==4||!Number.isSafeInteger(n[0])||ids.has(n[0])||!inside(n.slice(2),b))throw Error('Uszkodzone węzły mapy.');ids.set(n[0],n)}
+  let count=0,spawn=false;for(const w of g.ways){if(!Number.isSafeInteger(w.id)||typeof w.name!=='string'||w.direction!==0||!Array.isArray(w.segments))throw Error('Uszkodzone drogi mapy.');for(const s of w.segments){if(!Array.isArray(s)||s.length!==2||!ids.has(s[0])||!ids.has(s[1])||s[0]===s[1]||++count>MAX_NODES*2)throw Error('Uszkodzone połączenia mapy.');if(s[0]===g.spawn[0]&&s[1]===g.spawn[1]||s[1]===g.spawn[0]&&s[0]===g.spawn[1])spawn=true}}
+  if(!spawn||g.nodes[0][0]!==g.spawn[0]||g.nodes[1][0]!==g.spawn[1])throw Error('Brak miejsca startowego.')
+  if(!m||!Array.isArray(m.blocks)||m.blocks.length>MAX_BUILDINGS||!Array.isArray(m.road)||m.road.length!==count)throw Error('Uszkodzone otoczenie mapy.')
+  let vertices=0;for(const layer of [m.blocks,m.road])for(const x of layer){if(!Array.isArray(x)||!Number.isSafeInteger(x[0])||!Array.isArray(x[1])||x[1].length<4||x[1].length%2||x[1].some(v=>!Number.isSafeInteger(v))||(vertices+=x[1].length/2)>MAX_VERTICES)throw Error('Uszkodzona geometria mapy.');for(let i=0;i<x[1].length;i+=2){const p=[x[1][i]/1e7,x[1][i+1]/1e7];if(!inside(p,[b[0]-1e-6,b[1]-1e-6,b[2]+1e-6,b[3]+1e-6]))throw Error('Geometria poza obszarem.')}}
+  return data
+ }
+ async function generate(center,signal,connect=null){
+  center=center.map(x=>+x.toFixed(5));const b=bounds(center),token=hash(center),hit=cache().find(x=>x.token===token);
+  if(hit){const cached=validate(hit);if(!connect||cached.graph.nodes.some(n=>connect.has(n[0])))return cached;throw Error("Zapisany obszar nie łączy się z obecnymi drogami.")}
+  if(Date.now()-last<5000)throw Error('Odczekaj 5 sekund przed następnym zapytaniem.')
+  last=Date.now();const bbox=b.map(x=>x.toFixed(6)).join(','),query='[out:json][timeout:10][maxsize:10000000];(way('+bbox+')[highway~"^(primary|secondary|tertiary|unclassified|residential|living_street|service)$"];way('+bbox+')[building];node('+bbox+')[barrier];node('+bbox+')[access];node('+bbox+')[motor_vehicle];node('+bbox+')[motorcar];node('+bbox+')[place][name];node('+bbox+')[traffic_sign];way('+bbox+')[junction~"^(roundabout|circular)$"][highway];);out body geom;'
+  const response=await GlobalRoutes.fetchBounded(GlobalRoutes.config.context,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:'data='+encodeURIComponent(query)},signal,24000)
+  if(response.remark)throw Error('Dostawca przerwał zapytanie. Wybierz inny obszar.')
+  const data=validate({...build(response.elements,center,connect),token,time:Date.now()});
+  try{sessionStorage.setItem(KEY,JSON.stringify([data,...cache().filter(x=>x.token!==token)].slice(0,2)))}catch{try{sessionStorage.setItem(KEY,JSON.stringify([data]))}catch{throw Error('Brak miejsca na zapis obszaru w tej karcie.')}}
+  return data
+ }
+ function load(token){const data=cache().find(x=>x.token===token);if(!data)throw Error('Mapa online wygasła lub należy do innej karty. Wygeneruj obszar ponownie.');return validate(data)}
+ async function runtime(params){
+  const data=load(params.get('global'));
+  if(params.has('gps'))await RoadRacerBoot.script('global-gps.js')
+  if(params.get('stream')==='1'){await RoadRacerBoot.script('stream-graph.js');await RoadRacerBoot.script('stream-controller.js')}
+  return data
+ }
+ async function adjacent(center,base,signal){return generate(center,signal,new Set(base.graph.nodes.map(n=>n[0])))}
+ window.GlobalAreas={generate,load,build,bounds,runtime,adjacent}
+})();
