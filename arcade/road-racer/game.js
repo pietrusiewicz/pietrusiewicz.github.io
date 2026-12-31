@@ -3,8 +3,8 @@ const roam=freeGraph?createFreeDrive(freeGraph):null
 const car=new T.Group();scene.add(car)
 const bodyColor=0xb9242d,black=0x202426,trim=0x313638,glass=0x253b4c
 const glossy=[]
-const paint=new T.MeshPhongMaterial({color:bodyColor,shininess:85,specular:0x736264,side:T.DoubleSide})
-const windowGlass=new T.MeshPhongMaterial({color:glass,shininess:105,specular:0xa2adb5,side:T.DoubleSide})
+const paint=new T.MeshPhongMaterial({color:bodyColor,shininess:64,specular:0x5c4c50,side:T.DoubleSide})
+const windowGlass=new T.MeshPhongMaterial({color:glass,shininess:85,specular:0x72838a,side:T.DoubleSide})
 function part(x,y,z,w,h,d,color,geo=shapes.box,parent=car){const m=mesh(geo,{color},parent);m.position.set(x,y,z);m.scale.set(w,h,d);return m}
 function surface(geo,material,parent=car){const m=new T.Mesh(geo,material);parent.add(m);glossy.push(m);return m}
 const optics=(color,shine=75)=>new T.MeshPhongMaterial({color,shininess:shine,specular:0xb5bfc2,side:T.DoubleSide})
@@ -32,8 +32,17 @@ const shellSections=[[-2.13,.77,.744,.262],[-2.08,.82,.778,.253],[-1.99,.89,.825
 const bodyGeometry=smoothShell(shellSections.map(r=>bodyRing(...r)),40,3,true)
 // The painted rear bumper is a subset of the continuous body surface, not a
 // second intersecting shell. Keep a separate vertex buffer for deformation.
-const bodyIndices=[],bumperIndices=[],valanceIndices=[],bp=bodyGeometry.attributes.position;
-for(let i=0;i<bodyGeometry.index.count;i+=3){const ids=[bodyGeometry.index.getX(i),bodyGeometry.index.getX(i+1),bodyGeometry.index.getX(i+2)],z=ids.reduce((v,j)=>v+bp.getZ(j),0)/3,y=ids.reduce((v,j)=>v+bp.getY(j),0)/3;(z>1.77&&y<.56?(y<.387&&z>1.90?valanceIndices:bumperIndices):bodyIndices).push(...ids)}
+const bodyIndices=[],bumperIndices=[],valanceIndices=[],pos=[...bodyGeometry.attributes.position.array],norm=[...bodyGeometry.attributes.normal.array];
+function clipRear(poly,axis,limit,greater){
+ const pass=i=>greater?pos[i*3+axis]>=limit:pos[i*3+axis]<=limit,out=[];
+ for(let j=0;j<poly.length;j++){const a=poly[j],b=poly[(j+1)%poly.length],pa=pass(a),pb=pass(b);if(pa)out.push(a);if(pa!==pb){const r=(limit-pos[a*3+axis])/(pos[b*3+axis]-pos[a*3+axis]),k=pos.length/3;for(let d=0;d<3;d++){pos.push(T.MathUtils.lerp(pos[a*3+d],pos[b*3+d],r));norm.push(T.MathUtils.lerp(norm[a*3+d],norm[b*3+d],r))}out.push(k)}}return out
+}
+function triangleFan(poly,indices){for(let j=1;j<poly.length-1;j++)indices.push(poly[0],poly[j],poly[j+1])}
+for(let i=0;i<bodyGeometry.index.count;i+=3){const ids=[bodyGeometry.index.getX(i),bodyGeometry.index.getX(i+1),bodyGeometry.index.getX(i+2)],z=ids.reduce((v,j)=>v+pos[j*3+2],0)/3,y=ids.reduce((v,j)=>v+pos[j*3+1],0)/3;
+ if(z<=1.77||y>=.56){bodyIndices.push(...ids);continue}
+ const ahead=clipRear(ids,2,1.90,false),back=clipRear(ids,2,1.90,true);triangleFan(ahead,bumperIndices);triangleFan(clipRear(back,1,.387,true),bumperIndices);triangleFan(clipRear(back,1,.387,false),valanceIndices)
+}
+const bp=new T.Float32BufferAttribute(pos,3);bodyGeometry.setAttribute('position',bp);bodyGeometry.setAttribute('normal',new T.Float32BufferAttribute(norm,3));
 function bodySubset(indices,material,independent=false){const g=new T.BufferGeometry();g.setAttribute('position',independent?bp.clone():bp);g.setAttribute('normal',independent?bodyGeometry.attributes.normal.clone():bodyGeometry.attributes.normal);g.setIndex(indices);return surface(g,material)}
 const shell=bodySubset(bodyIndices,paint),bumper=bodySubset([...bumperIndices,...valanceIndices],[paint.clone(),new T.MeshPhongMaterial({color:0x25282b,shininess:22,side:T.DoubleSide})],true);bumper.geometry.addGroup(0,bumperIndices.length,0);bumper.geometry.addGroup(bumperIndices.length,valanceIndices.length,1);bodyGeometry.dispose()
 // One smoothly curved greenhouse. Its roof and A/C pillars share the glass
@@ -48,7 +57,7 @@ for(let i=0;i<canopy.index.count;i+=6){const n=Math.min(6,canopy.index.count-i),
  if(i<main){const cell=i/6,row=Math.floor(cell/around),j=cell%around,side=j>=4&&j<=13||j>=22&&j<=31,top=j>=13&&j<=22;
   const roofTop=row>=9&&row<29&&top;
   const aPillar=row<9&&((j>=11&&j<=13)||(j>=22&&j<=24)||row<2&&side);
-  const cPillar=row>=28&&side;const rearSeal=row>=29&&((j===14||j===21)||(row===29&&top)||(row===35&&top));
+  const cPillar=row>=30&&side;const rearSeal=row>=30&&((j===14||j===21)||(row===30&&top));
   const lower=j<4||j>31;
   const bPillar=row===19&&side;
   kind=bPillar||rearSeal?pillars:roofTop||aPillar||cPillar||lower?painted:glazed;
@@ -68,7 +77,7 @@ function skinPoint(a,b,mode,targets,offset=.003){
 }
 function patch(points,mode,targets,material,offset=.007,segments=20){
  const contour=new T.CatmullRomCurve3(points.map(([a,b])=>new V(a,b,0)),true,'centripetal'),center=points.reduce((p,[a,b])=>p.add(new V(a,b,0)),new V()).multiplyScalar(1/points.length),q=skinPoint(center.x,center.y,mode,targets,offset);if(!q)return null;
- const layers=mode==='rear'?6:segments>=18?4:2,pos=q.toArray(),idx=[],xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minX=Math.min(...xs),minY=Math.min(...ys),width=Math.max(...xs)-minX,height=Math.max(...ys)-minY,uv=[(center.x-minX)/width,(center.y-minY)/height];for(let i=1;i<=layers;i++)for(let j=0;j<segments;j++){let v=center.clone().lerp(contour.getPoint(j/segments),i/layers),p=skinPoint(v.x,v.y,mode,targets,offset);if(!p){v.lerp(center,.12);p=skinPoint(v.x,v.y,mode,targets,offset)}pos.push(...(p||q).toArray());uv.push((v.x-minX)/width,(v.y-minY)/height)}
+ const layers=mode==='rear'||mode==='front'?6:segments>=18?4:2,pos=q.toArray(),idx=[],xs=points.map(p=>p[0]),ys=points.map(p=>p[1]),minX=Math.min(...xs),minY=Math.min(...ys),width=Math.max(...xs)-minX,height=Math.max(...ys)-minY,uv=[(center.x-minX)/width,(center.y-minY)/height];for(let i=1;i<=layers;i++)for(let j=0;j<segments;j++){let v=center.clone().lerp(contour.getPoint(j/segments),i/layers),p=skinPoint(v.x,v.y,mode,targets,offset);if(!p){v.lerp(center,.12);p=skinPoint(v.x,v.y,mode,targets,offset)}pos.push(...(p||q).toArray());uv.push((v.x-minX)/width,(v.y-minY)/height)}
  for(let j=0;j<segments;j++)idx.push(0,1+j,1+(j+1)%segments);
  for(let i=1;i<layers;i++)for(let j=0;j<segments;j++){const a=1+(i-1)*segments+j,b=1+(i-1)*segments+(j+1)%segments;idx.push(a,b,b+segments,a,b+segments,a+segments)}
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();return surface(geo,material)
@@ -100,14 +109,14 @@ const darkOptic=optics(0x18232a),lens=optics(0x727d80,125),rimLight=optics(0xa6b
 for(const side of [-1,1]){
  const mirror=p=>p.map(([x,y])=>[x*side,y]);
  // Swept sculpted front optics: a single lens in the fender with inset discs.
- const frontOuter=mirror([[.30,.657],[.38,.817],[.66,.880],[.86,.848],[.90,.770],[.78,.676],[.53,.647]]),frontLens=mirror([[.325,.672],[.405,.800],[.66,.858],[.834,.832],[.872,.772],[.755,.691],[.52,.667]]);
- patch(frontOuter,'front',front,darkOptic,.011,24)
- patch(frontLens,'front',front,panelMaterial(frontLens,'front',[[side*.49,.737,.061,'#9babb0'],[side*.67,.761,.063,'#b1bfc3'],[side*.805,.778,.030,'#b27836']]),.023,30)
+ const frontOuter=mirror([[.30,.675],[.38,.814],[.66,.865],[.86,.839],[.90,.770],[.78,.697],[.53,.674]]),frontLens=mirror([[.316,.687],[.398,.801],[.66,.850],[.847,.827],[.885,.772],[.774,.709],[.53,.687]]);
+ patch(frontOuter,'front',front,darkOptic,.006,30)
+ patch(frontLens,'front',front,panelMaterial(frontLens,'front',[[side*.49,.737,.061,'#9babb0'],[side*.67,.761,.063,'#b1bfc3'],[side*.805,.778,.030,'#b27836'] ]),.012,30)
  const mode=side<0?'left':'right';
  // Single long front door, fixed rear quarter glass, slim trim and a silver handle.
  stroke([[-.95,.95],[-.91,.73],[-.82,.39]],mode,[shell],seam,.004,.004);stroke([[.39,.99],[.44,.72],[.48,.37]],mode,[shell],seam,.004,.004);
  stroke([[-.88,.548],[-.40,.552],[.1,.555],[.6,.557],[1.05,.555]],mode,[shell],trim,.022,.015)
- patch(ellipse(.23,.82,.11,.026),mode,[shell],optics(0xbec5c8,75),.012,16)
+ patch(ellipse(.23,.82,.11,.026),mode,[shell],optics(0xbec5c8,75),.012,16);if(side===1){const filler=ellipse(1.05,.86,.084,.085);stroke([...filler,filler[0]],mode,[shell],0x72252a,.003,.003)}
 
  // Practical painted mirror, not a sharp block.
  part(side*.927,1.095,-.83,.23,.062,.10,black)
@@ -118,7 +127,7 @@ for(const side of [-1,1]){
 const grille=[[-.29,.643],[-.28,.815],[-.13,.846],[.13,.846],[.28,.815],[.29,.643],[.14,.616],[-.14,.616]],lower=[[-.54,.345],[-.51,.435],[-.26,.453],[.26,.453],[.51,.435],[.54,.345],[.30,.330],[-.30,.330]];
 patch(grille,'front',front,panelMaterial(grille,'grille'),.017,30);patch(lower,'front',front,panelMaterial(lower,'lower'),.014,28)
 // Hood crown is built into the curved shell; an understated panel join marks its back edge.
-for(const side of [-1,1])stroke([[side*.69,-1.69],[side*.77,-1.38],[side*.73,-1.09]],'top',[shell],0x711f27,.003,.001)
+// The smooth hood is continuous without projecting seam overlays.
 // Small low black surround, hatch seam and inset registration panel, no plate numbers.
 // The dark lower valance shares the painted bumper's real mesh.
 // No registration plate or disconnected decorative panel.
@@ -128,9 +137,9 @@ stroke([[-.54,.595],[-.30,.585],[0,.581],[.30,.585],[.54,.595]],'rear',rear,0x56
 for(const side of [-1,1])stroke([[side*.06,1.074],[side*.30,1.091],[side*.48,1.104]],'front',cabin,black,.008,.013)
 for(let i=0;i<5;i++){const y=1.155+i*.087;stroke([[-.56+i*.025,y],[0,y],[.56-i*.025,y]],'rear',cabin,0x52636d,.002,.003)}
 stroke([[-.10,1.11],[.12,1.128],[.40,1.16]],'rear',cabin,black,.008,.006)
-const spoiler=part(0,1.642,1.33,1.36,.043,.16,bodyColor,oval);spoiler.material=paint;glossy.push(spoiler)
-const spoilerTrim=part(0,1.622,1.36,1.26,.018,.12,black,oval)
-const stopLight=part(0,1.625,1.405,.52,.016,.024,0x8e1816,oval)
+const spoiler=part(0,1.602,1.50,1.34,.039,.15,bodyColor,oval);spoiler.material=paint;glossy.push(spoiler)
+const spoilerTrim=part(0,1.582,1.53,1.24,.018,.11,black,oval)
+const stopLight=part(0,1.585,1.572,.52,.016,.024,0x8e1816,oval)
 const tires=[],lamps=[],corners=new Map()
 for(const side of [-1,1]){
  const first=car.children.length,mirror=p=>p.map(([x,y])=>[x*side,y]);
