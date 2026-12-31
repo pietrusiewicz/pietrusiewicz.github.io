@@ -19,10 +19,10 @@ function showPanel(id){
  document.querySelectorAll('.panel').forEach(p=>p.hidden=p.id!==id)
  document.querySelectorAll('.pages button[aria-controls]').forEach(b=>b.setAttribute('aria-pressed',String(b.id==='tab-'+id)))
  $(id==='settings'?'#settings-controls':'#quick-controls').append($('#controls'))
- $('.strip').hidden=false;$('#go').hidden=id==='free-panel';$('aside').scrollTop=0
+ $('.strip').hidden=false;const go=$('#go');go.hidden=id==='free-panel';go.textContent=id==='routes'?'Wyścig ↗':'Świat ↗';go.onclick=id==='routes'?()=>requestRouteChange(selector.value):openWorld;$('aside').scrollTop=0
 }
 document.querySelectorAll('.pages button,[data-show]').forEach(b=>b.onclick=()=>showPanel(b.dataset.show||b.getAttribute('aria-controls')))
-const modes={keyboard:['Klawiatura','W/S gaz i hamulec, A/D skręt.'],mouse:['Mysz','Przesuwaj mysz, aby skręcić. LPM gaz, PPM hamulec.'],'touch-mode':['Dotyk','Przyciski na ekranie.']}
+const modes={keyboard:['Klawiatura','W/S gaz/hamulec, A/D skręt.'],mouse:['Mysz','LPM gaz, PPM hamulec; mysz skręca.'],'touch-mode':['Dotyk','Przyciski ekranowe.']}
 function setControls(id){
  for(const key of Object.keys(modes))$('#'+key).setAttribute('aria-pressed',String(key===id))
  $('#input-label').textContent=modes[id][0]+' →';$('#help').textContent=modes[id][1]
@@ -33,8 +33,6 @@ setControls(Object.hasOwn(modes,saved)?saved:matchMedia('(pointer:coarse)').matc
 const selector=$('#route-select')
 for(const item of routes){const option=document.createElement('option');option.value=item.id;option.textContent=item.city+' · '+item.name;selector.append(option)}
 selector.onchange=()=>requestRouteChange(selector.value)
-$('#go').textContent='Start ▶'
-$('#go').onclick=()=>requestRouteChange(selector.value)
 const routeBest=()=>{$('#record').textContent=(assisted?'Asysta · ':'Ręcznie · ')+(modeTime(route.recordKey)?'Rekord '+clock(modeTime(route.recordKey)):'Pierwsza próba')}
 function showAssist(){$('#assist').textContent='Asysta zakrętów · '+(assisted?'włączona':'wyłączona');$('#assist').setAttribute('aria-pressed',String(assisted));routeBest()}
 $('#assist').onclick=()=>{assisted=!assisted;putSetting('rr-assist',assisted?'1':'0');showAssist()}
@@ -45,21 +43,21 @@ function soundSettings(){$('#sound-volume').value=Math.round(audio.volume*100);$
 $('#sound-volume').oninput=e=>{audio.volume=Number(e.target.value)/100;putSetting('rr-audio-v1',JSON.stringify(audio))}
 $('#sound-mute').onclick=()=>{audio.muted=!audio.muted;putSetting('rr-audio-v1',JSON.stringify(audio));soundSettings()}
 soundSettings()
-$('#route-city').textContent='Mazury · Wybierz obszar'
+$('#route-city').textContent='Free Drive · Świat'
 $('#heading').textContent='Road Racer'
-$('#road').textContent=route.city+' · '+route.name
-$('#km').textContent=(route.distanceM/1000).toFixed(2).replace('.',',')+' km'
+$('.caption small').textContent='Tryb główny';$('#road').textContent='Swobodna jazda';$('#km').textContent='Świat'
 $('#service').textContent='Gotowy'
-$('#xp-goal').textContent='Wczytamy tylko wybraną trasę lub obszar Free Drive.'
+$('#xp-goal').textContent='Wyścigi i rekordy w zakładce Trasy.'
 const preview=$('#preview')
 preview.classList.add('rr-menu-preview')
-preview.innerHTML='<div class="rr-stage-copy"><small>MAZURY / WIRTUALNE DROGI</small><strong>Ruszaj w drogę.</strong><span>4 gotowe trasy · Świat Free Drive</span><button type="button" class="rr-preview-map">Własna trasa →</button></div>'
+preview.innerHTML='<div class="rr-stage-copy"><small>FREE DRIVE / ŚWIAT</small><strong>Odkrywaj drogi.</strong><span>Wybierz i pobierz miejsce.</span><button type="button" class="rr-preview-map">Świat →</button></div>'
 function openCustomMap(){
  showPanel('routes')
  $('#route-map-open')?.click()
  $('#rr-custom-tab')?.click()
 }
-preview.querySelector('button').onclick=openCustomMap
+function openWorld(){$('#rr-open-online-area').click()}
+preview.querySelector('button').onclick=openWorld
 const direct=document.createElement('button')
 direct.type='button';direct.id='rr-direct-custom';direct.textContent='Własna trasa';direct.setAttribute('aria-haspopup','dialog')
 $('#tab-routes').after(direct)

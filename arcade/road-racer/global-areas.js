@@ -2,7 +2,7 @@
    Only public, bidirectional roads are included by the existing Free Drive engine. */
 (function(){
  'use strict'
- const SIZE=250,MIN=300,MAX_NODES=1800,MAX_WAYS=450,MAX_BUILDINGS=260,MAX_VERTICES=9000,TTL=12*60*60*1000,KEY='rr-online-area-v1',PERSIST_KEY='rr-online-area-cache-v2',CACHE_COUNT=12,CACHE_CHARS=1000000;
+ const SIZE=250,MIN=300,MAX_NODES=1800,MAX_WAYS=450,MAX_BUILDINGS=260,MAX_VERTICES=9000,TTL=12*60*60*1000,KEY='rr-online-area-v1',PERSIST_KEY='rr-online-area-cache-v2',CACHE_COUNT=12,CACHE_CHARS=1000000,PREPARED_KEY='rr-prepared-areas-v1',PREPARED_COUNT=12,PREPARED_CHARS=1800000;
  const kinds=new Set(['primary','secondary','tertiary','unclassified','residential','living_street','service'])
  const blocked=new Set(['no','private','destination','customers','delivery','permit','agricultural','forestry'])
  const distance=GlobalRoutes.distance
@@ -20,6 +20,10 @@
   }
   return [...new Map(rows.map(v=>[v.token,v])).values()].sort((a,b)=>(b.cachedAt||b.time)-(a.cachedAt||a.time)).slice(0,CACHE_COUNT)
  }
+ // Explicitly downloaded areas are distinct from the 12 h rolling cache.
+ function preparedRows(){try{const rows=JSON.parse(localStorage.getItem(PREPARED_KEY)||'[]');return Array.isArray(rows)?rows.filter(r=>r&&typeof r.token==='string'&&GlobalRoutes.valid(r.center)&&Number.isFinite(r.preparedAt)).slice(0,PREPARED_COUNT):[]}catch{return []}}
+ function storePrepared(data){const rows=[data,...preparedRows().filter(r=>r.token!==data.token)],json=JSON.stringify(rows);if(rows.length>PREPARED_COUNT||json.length>PREPARED_CHARS)throw Error('Limit zapisanych obszarów. Usuń jeden w Ustawieniach > Pobrane mapy.');try{localStorage.setItem(PREPARED_KEY,json);if(!preparedRows().some(r=>r.token===data.token&&r.preparedAt===data.preparedAt))throw Error()}catch{throw Error('Nie można trwale zapisać obszaru. Sprawdź pamięć przeglądarki.')}return data}
+ function loadPrepared(token){const data=preparedRows().find(r=>r.token===token);if(!data)throw Error('Obszar nie jest już zapisany. Pobierz go ponownie.');return validate(data)}
  function remember(data){
   const rows=[{...data,cachedAt:Date.now()},...cache().filter(x=>x.token!==data.token)].slice(0,CACHE_COUNT);
   while(rows.length>1&&JSON.stringify(rows).length>CACHE_CHARS)rows.pop();
@@ -118,9 +122,9 @@
   let vertices=0;for(const layer of [m.blocks,m.road])for(const x of layer){if(!Array.isArray(x)||!Number.isSafeInteger(x[0])||!Array.isArray(x[1])||x[1].length<4||x[1].length%2||x[1].some(v=>!Number.isSafeInteger(v))||(vertices+=x[1].length/2)>MAX_VERTICES)throw Error('Uszkodzona geometria mapy.');for(let i=0;i<x[1].length;i+=2){const p=[x[1][i]/1e7,x[1][i+1]/1e7];if(!inside(p,[b[0]-1e-6,b[1]-1e-6,b[2]+1e-6,b[3]+1e-6]))throw Error('Geometria poza obszarem.')}}
   return data
  }
- async function generate(center,signal,connect=null){
-  center=center.map(x=>+x.toFixed(5));const b=bounds(center),token=hash(center),hit=cache().find(x=>x.token===token);
-  if(hit){const cached=validate(hit);if(!connect||cached.graph.nodes.some(n=>connect.has(n[0]))){remember(cached);return cached}throw Error("Zapisany obszar nie łączy się z obecnymi drogami.")}
+ async function generate(center,signal,connect=null,force=false){
+  center=center.map(x=>+x.toFixed(5));const b=bounds(center),token=hash(center),hit=preparedRows().find(x=>x.token===token)||cache().find(x=>x.token===token);
+  if(hit&&!force){const cached=validate(hit);if(!connect||cached.graph.nodes.some(n=>connect.has(n[0]))){remember(cached);return cached}throw Error("Zapisany obszar nie łączy się z obecnymi drogami.")}
   if(typeof navigator!=='undefined'&&navigator.onLine===false)throw Error('Brak sieci i zapisanej mapy tego obszaru.');
   if(Date.now()-last<5000)throw Error('Odczekaj 5 sekund przed następnym zapytaniem.')
   last=Date.now();const bbox=b.map(x=>x.toFixed(6)).join(','),query='[out:json][timeout:10][maxsize:10000000];(way('+bbox+')[highway~"^(primary|secondary|tertiary|unclassified|residential|living_street|service)$"];way('+bbox+')[building];node('+bbox+')[barrier];node('+bbox+')[access];node('+bbox+')[motor_vehicle];node('+bbox+')[motorcar];node('+bbox+')[place][name];node('+bbox+')[traffic_sign];node('+bbox+')[highway~"^(stop|give_way|city_limit)$"];way('+bbox+')[junction~"^(roundabout|circular)$"][highway];);out body geom;'
@@ -130,7 +134,8 @@
   remember(data);
   return data
  }
- function load(token){const data=cache().find(x=>x.token===token);if(!data)throw Error('Mapa online wygasła lub należy do innej karty. Wygeneruj obszar ponownie.');return validate(data)}
+ async function prepare(center,signal,force=false){const data=await generate(center,signal,null,force);let terrain='flat',demBytes=0;try{await RoadRacerBoot.script('online-terrain.js');demBytes=await OnlineTerrain.prepare(data.graph.nodes[0],signal);if(demBytes>0)terrain='dem'}catch(e){if(signal?.aborted)throw e}const prepared={...data,terrain,demBytes,preparedAt:Date.now()};storePrepared(prepared);remember(prepared);return prepared}
+ function load(token){const data=preparedRows().find(x=>x.token===token)||cache().find(x=>x.token===token);if(!data)throw Error('Mapa online wygasła lub należy do innej karty. Wygeneruj obszar ponownie.');return validate(data)}
  async function runtime(params){
    await RoadRacerBoot.script('online-signs.js')
   if(params.has('pack')){
@@ -145,13 +150,13 @@
    await RoadRacerBoot.script('stream-window.js');await RoadRacerBoot.script('rolling-demo-meta.js');await RoadRacerBoot.script('rolling-demo-controller.js');await RoadRacerBoot.script('rolling-demo-a.js');
    const tile=window.RollingDemoTile;delete window.RollingDemoTile;await RoadRacerBoot.script('global-gps.js');await RoadRacerBoot.script('stream-graph.js');return RollingDemoController.init(tile)
   }
-  const data=load(params.get('global'));
+  const data=params.get('prepared')==='1'?loadPrepared(params.get('global')):load(params.get('global'));
   if(params.get('dem')==='1'){
    try{
     await Promise.all([RoadRacerBoot.script('../assets/terrain-grid.js'),RoadRacerBoot.script('online-terrain.js')])
-    window.driveDEM=await OnlineTerrain.load(data.graph.nodes[0])
+    window.driveDEM=await OnlineTerrain.load(data.graph.nodes[0],{cacheOnly:params.get('prepared')==='1'})
    }catch{window.driveDEM=null}
-  }
+  }else if(params.get('prepared')==='1')window.driveDEM=null
   if(params.has('gps'))await RoadRacerBoot.script('global-gps.js')
   if(params.get('stream')==='1'){await RoadRacerBoot.script('stream-graph.js');await RoadRacerBoot.script('stream-controller.js')}
   if(params.get('stream')==='2'){await RoadRacerBoot.script('stream-graph.js');await RoadRacerBoot.script('stream-window.js');await RoadRacerBoot.script('stream-rolling-controller.js');return OnlineRollingController.init(data)}
@@ -160,7 +165,7 @@
  function cachedAdjacent(center,base,seam){
   if(seam==null||window.OfflineRegions?.active)return null;
   const loaded=new Set(base.active||[]),key=(id,a,b)=>id+':'+Math.min(a,b)+':'+Math.max(a,b),old=new Set(base.graph.ways.flatMap(w=>w.segments.map(([a,b])=>key(w.id,a,b))));
-  for(const stored of cache().filter(a=>!loaded.has(a.token)&&distance(a.center,center)<400).sort((a,b)=>distance(a.center,center)-distance(b.center,center))){
+  for(const stored of [...new Map([...cache(),...preparedRows()].map(a=>[a.token,a])).values()].filter(a=>!loaded.has(a.token)&&distance(a.center,center)<400).sort((a,b)=>distance(a.center,center)-distance(b.center,center))){
    try{const tile=validate(stored);if(tile.graph.ways.some(w=>w.segments.some(([a,b])=>(a===seam||b===seam)&&!old.has(key(w.id,a,b))))){remember(tile);return tile}}catch{}
   }
   return null
@@ -168,5 +173,8 @@
  async function adjacent(center,base,signal,seam=null){
   if(window.OfflineRegions?.active)return validate(await OfflineRegions.buildArea(center,signal,new Set(seam==null?base.graph.nodes.map(n=>n[0]):[seam])));return cachedAdjacent(center,base,seam)||generate(center,signal,new Set(seam==null?base.graph.nodes.map(n=>n[0]):[seam]))
  }
- window.GlobalAreas={generate,load,build,bounds,runtime,adjacent,cachedAdjacent,validate}
+ function savedAreas(){const saved=preparedRows(),ids=new Set(saved.map(r=>r.token));return [...saved,...cache().filter(r=>!ids.has(r.token))].flatMap(row=>{try{validate(row);return [{token:row.token,center:row.center,meters:row.meters,terrain:row.terrain||'flat',demBytes:Number.isFinite(row.demBytes)?row.demBytes:0,durable:ids.has(row.token),bytes:new TextEncoder().encode(JSON.stringify(row)).length,time:row.time}]}catch{return []}})}
+ function removeSaved(token){for(const [name,key] of [['localStorage',PREPARED_KEY],['localStorage',PERSIST_KEY],['sessionStorage',KEY]])try{const store=globalThis[name],rows=JSON.parse(store?.getItem(key)||'[]');if(Array.isArray(rows))store.setItem(key,JSON.stringify(rows.filter(r=>r?.token!==token)))}catch{}if([...preparedRows(),...cache()].some(r=>r.token===token))throw Error('Nie można usunąć zapisanego obszaru.')}
+ function refreshSaved(token,signal,force=true){const previous=load(token);return prepare(previous.center,signal,force)}
+ window.GlobalAreas={generate,prepare,load,loadPrepared,build,bounds,runtime,adjacent,cachedAdjacent,validate,savedAreas,removeSaved,refreshSaved}
 })();

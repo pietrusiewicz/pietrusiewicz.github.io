@@ -108,7 +108,7 @@ aside{top:var(--arcade-header-height,60px);bottom:25px;padding-top:2vh;padding-b
 #rr-drive-map header,#rr-drive-map .map-tools,#rr-drive-map .map-info{display:flex;align-items:center;gap:8px;flex-wrap:wrap}#rr-drive-map header{justify-content:space-between;flex-wrap:nowrap}#rr-drive-map header>div{min-width:0;flex:1}#rr-drive-map h2{margin:0;font:800 clamp(18px,3vw,26px) system-ui}#rr-drive-map small{display:block;color:#a8c1bc;letter-spacing:.04em;text-transform:none;font-size:12px}#rr-drive-map button{touch-action:manipulation;min-height:44px;padding:8px 12px;border-radius:6px;font-size:13px;background:#1a3b46}#rr-drive-map-close{color:#d2ff48}#rr-drive-map svg{display:block;width:100%;height:100%;min-height:0;background:#152d36;border:1px solid #35535b;border-radius:7px;touch-action:none;cursor:grab}#rr-drive-map svg:active{cursor:grabbing}#rr-drive-map .map-info{justify-content:space-between;font-size:12px;color:#cadad1}#rr-drive-map-gps{color:#79e5ff}#rr-drive-map-status{min-width:0;overflow-wrap:anywhere}#rr-drive-map .map-legend{font-size:11px;color:#f3d9aa}#rr-drive-map .map-legend b{color:#fff4d8}#rr-drive-map .map-legend i{color:#ff905f;font-style:normal}#rr-drive-map .map-legend em{color:#79e5ff;font-style:normal}
 @media(max-width:600px){#rr-drive-map{padding:9px;gap:7px;height:92dvh}#rr-drive-map-open{padding:7px 10px;min-height:44px}#rr-drive-map button{padding:7px 9px}#rr-drive-map header{gap:4px}#rr-drive-map .map-info{gap:4px}}
 </style>
-<link rel="stylesheet" href="route-picker.css?v=off1">
+<link rel="stylesheet" href="route-picker.css?v=home1">
 <link rel="stylesheet" href="garage.css?v=menu-stage1">
 <link rel="stylesheet" href="../assets/arcade-header.css?v=1">
 <body>
@@ -122,8 +122,8 @@ aside{top:var(--arcade-header-height,60px);bottom:25px;padding-top:2vh;padding-b
 <main>
 <nav class="pages" aria-label="Menu Road Racer">
 <button id="tab-garage" aria-controls="garage">Garaż</button>
-<button id="tab-routes" aria-controls="routes">Trasy</button>
 <button id="tab-free" aria-controls="free-panel">Free Drive</button>
+<button id="tab-routes" aria-controls="routes">Trasy</button>
 <button id="tab-settings" aria-controls="settings">Ustawienia</button>
 </nav>
 <div class="strip"><div><small id="route-city"></small><h1 id="heading"></h1></div>
@@ -151,7 +151,7 @@ aside{top:var(--arcade-header-height,60px);bottom:25px;padding-top:2vh;padding-b
 </div>
 <div class="panel" id="settings" hidden>
 <article><small>Sposób jazdy</small><h2>Sterowanie</h2>
-<div id="settings-controls"></div>
+<div id="settings-controls"></div><button id="rr-map-storage" type="button">Pobrane mapy / zarządzaj</button>
 <button type="button" id="assist" aria-pressed="false"></button>
 <p id="assist-info">Bez asysty auto trzyma kierunek. Skręcaj na łukach i prostuj tor jazdy. Z asystą auto podąża za drogą. Każdy tryb ma osobny rekord. Zmiana przed startem.</p>
 <nav id="controls" aria-label="Sterowanie"><button id="keyboard">Klawiatura</button><button id="mouse">Mysz</button><button id="touch-mode">Dotyk</button></nav>
@@ -160,10 +160,10 @@ aside{top:var(--arcade-header-height,60px);bottom:25px;padding-top:2vh;padding-b
 </div>
 <div class="note">Drogi i obrysy © OpenStreetMap contributors · DK63 korzysta z NMT GUGiK · Budynki, chodniki i tablice są stylizowane</div>
 </main></aside>
-<footer><span>BEGINNER3D &nbsp; / &nbsp; Wirtualna próba czasu</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></footer>
+<footer><span>BEGINNER3D &nbsp; / &nbsp; Wirtualna jazda</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a></footer>
 <div id="rr-loading" role="status" aria-live="polite">
   <div><small>ROAD RACER</small><h2 id="rr-loading-title">Wczytywanie</h2><p id="rr-loading-text">Przygotowanie menu…</p>
   <button id="rr-loading-retry" type="button" hidden>Ponów</button>
   <button id="rr-loading-back" type="button">Wróć do wyboru</button></div>
 </div>
-<script src="../assets/arcade-xp.js?v=racer-1"></script><script src="bootstrap.js?v=off4"></script></body></html>
+<script src="../assets/arcade-xp.js?v=racer-1"></script><script src="bootstrap.js?v=home2"></script></body></html>
