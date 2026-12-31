@@ -41,13 +41,13 @@
   const now=Date.now();if(now-lastProbe<250)return;lastProbe=now;const probe=p.end&&p.speed<1?{...p,yaw:lastForward}:p;
   const c=candidate(probe,net,active,id=>failed.get(id)?.permanent===true);
   if(!c){if(now<showUntil)return;const any=candidate(probe,net,active);const f=any&&failed.get(any.id);status(f?.permanent?'Granica mapy: '+f.message+' Zawróć lub wybierz inną drogę.':p.end?'Granica mapy: brak potwierdzonego połączenia. Zawróć.':'Auto: doładowano '+count+'; aktywne '+active.length+'. Jedź w kierunku granicy mapy.');return}
-  const cached=GlobalAreas.cachedAdjacent?.(c.center,rolling.current,c.id);
-  if(!cached&&typeof navigator!=='undefined'&&navigator.onLine===false){status('Auto: offline. Zapisane obszary pozostają przejezdne; czekam na sieć.');return}
+  const localPack=!!window.OfflineRegions?.active,cached=GlobalAreas.cachedAdjacent?.(c.center,rolling.current,c.id);
+  if(!cached&&!localPack&&typeof navigator!=='undefined'&&navigator.onLine===false){status('Auto: offline. Zapisane obszary pozostają przejezdne; czekam na sieć.');return}
   const f=failed.get(c.id);if(f&&now<f.at&&(!cached||f.dem)){status(f.message+' Ponowienie za '+Math.ceil((f.at-now)/1000)+' s.');return}
   history=history.filter(t=>now-t<WINDOW_MS);const wait=Math.ceil(Math.max(0,INTERVAL-(now-last),history.length>=WINDOW_MAX?WINDOW_MS-(now-history[0]):0)/1000);
-  if(!cached&&wait){status('Auto: granica za '+Math.round(c.distance)+' m; limit częstotliwości '+wait+' s.');return}
-  pending=c;busy=true;if(!cached){last=now;history.push(now)}controller=new AbortController();const signal=controller.signal,generation=sessionGeneration,retrying=!!f;
-  status(cached?'Auto: odczytuję zapisany obszar.':retrying?'Auto: ponawiam pobranie przy granicy.':'Auto: pobieram kolejny obszar; granica za '+Math.round(c.distance)+' m.');
+  if(!cached&&!localPack&&wait){status('Auto: granica za '+Math.round(c.distance)+' m; limit częstotliwości '+wait+' s.');return}
+  pending=c;busy=true;if(!cached&&!localPack){last=now;history.push(now)}controller=new AbortController();const signal=controller.signal,generation=sessionGeneration,retrying=!!f;
+  status(cached||localPack?'Auto: odczytuję zapisany obszar.':retrying?'Auto: ponawiam pobranie przy granicy.':'Auto: pobieram kolejny obszar; granica za '+Math.round(c.distance)+' m.');
   (cached?Promise.resolve(cached):GlobalAreas.adjacent(c.center,rolling.current,signal,c.id)).then(async tile=>{
    if(signal.aborted||generation!==sessionGeneration)return;
    if(window.driveDEM?.ensure){status('Auto: sprawdzam wspólną wysokość terenu…');await window.driveDEM.ensure([...rolling.current.graph.nodes,...tile.graph.nodes],p)}

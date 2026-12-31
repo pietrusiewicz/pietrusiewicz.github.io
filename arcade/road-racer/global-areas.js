@@ -133,6 +133,14 @@
  function load(token){const data=cache().find(x=>x.token===token);if(!data)throw Error('Mapa online wygasła lub należy do innej karty. Wygeneruj obszar ponownie.');return validate(data)}
  async function runtime(params){
    await RoadRacerBoot.script('online-signs.js')
+  if(params.has('pack')){
+   await RoadRacerBoot.script('offline-region-manager.js');const place=(params.get('place')||'').split(',').map(Number);
+   if(!GlobalRoutes.valid(place))throw Error('Niepoprawny punkt pobranego regionu.');
+   await OfflineRegions.activate(params.get('pack'));const data=validate(await OfflineRegions.buildArea(place));
+   // Packages built from OSM PBF have no elevation raster; do not silently invent one.
+   window.driveDEM=null;await RoadRacerBoot.script('stream-graph.js');await RoadRacerBoot.script('stream-window.js');await RoadRacerBoot.script('stream-rolling-controller.js');
+   if(params.has('gps'))await RoadRacerBoot.script('global-gps.js');return OnlineRollingController.init(data)
+  }
   if(params.get('global')==='rolling-demo'){
    await RoadRacerBoot.script('stream-window.js');await RoadRacerBoot.script('rolling-demo-meta.js');await RoadRacerBoot.script('rolling-demo-controller.js');await RoadRacerBoot.script('rolling-demo-a.js');
    const tile=window.RollingDemoTile;delete window.RollingDemoTile;await RoadRacerBoot.script('global-gps.js');await RoadRacerBoot.script('stream-graph.js');return RollingDemoController.init(tile)
@@ -150,7 +158,7 @@
   return data
  }
  function cachedAdjacent(center,base,seam){
-  if(seam==null)return null;
+  if(seam==null||window.OfflineRegions?.active)return null;
   const loaded=new Set(base.active||[]),key=(id,a,b)=>id+':'+Math.min(a,b)+':'+Math.max(a,b),old=new Set(base.graph.ways.flatMap(w=>w.segments.map(([a,b])=>key(w.id,a,b))));
   for(const stored of cache().filter(a=>!loaded.has(a.token)&&distance(a.center,center)<400).sort((a,b)=>distance(a.center,center)-distance(b.center,center))){
    try{const tile=validate(stored);if(tile.graph.ways.some(w=>w.segments.some(([a,b])=>(a===seam||b===seam)&&!old.has(key(w.id,a,b))))){remember(tile);return tile}}catch{}
@@ -158,7 +166,7 @@
   return null
  }
  async function adjacent(center,base,signal,seam=null){
-  return cachedAdjacent(center,base,seam)||generate(center,signal,new Set(seam==null?base.graph.nodes.map(n=>n[0]):[seam]))
+  if(window.OfflineRegions?.active)return validate(await OfflineRegions.buildArea(center,signal,new Set(seam==null?base.graph.nodes.map(n=>n[0]):[seam])));return cachedAdjacent(center,base,seam)||generate(center,signal,new Set(seam==null?base.graph.nodes.map(n=>n[0]):[seam]))
  }
- window.GlobalAreas={generate,load,build,bounds,runtime,adjacent,cachedAdjacent}
+ window.GlobalAreas={generate,load,build,bounds,runtime,adjacent,cachedAdjacent,validate}
 })();

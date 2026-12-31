@@ -5,7 +5,7 @@ script(name){
 if(scripts.has(name))return scripts.get(name)
 const promise=new Promise((resolve,reject)=>{
 const el=document.createElement('script')
-const k=name.slice(0,-3);el.src=name+'?v='+(/(terrain-grid|relief)$/.test(k)?'terrain1':k==='cat-drive'?'cat-estate1':k==='game'?'retry5041-hatch8':/^(online-signs|global-areas|free-drive|custom-route-picker|global-route-picker|global-routes|free-city|route|stream-controller|stream-rolling-controller|stream-window|online-terrain)$/.test(k)?'csig1':/^(menu-shell|world)$/.test(k)?'continuous-menu1':/(osm-scene-kit|houses)$/.test(k)?'windows1':'mazury1');el.async=false
+const k=name.slice(0,-3);el.src=name+'?v='+(/(terrain-grid|relief)$/.test(k)?'terrain1':k==='cat-drive'?'cat-estate1':k==='game'?'offline-hatch8':/^(online-signs|global-areas|free-drive|custom-route-picker|global-route-picker|global-routes|free-city|route|stream-controller|stream-rolling-controller|stream-window|online-terrain)$/.test(k)?'off1':/^(menu-shell|world)$/.test(k)?'continuous-menu1':/(osm-scene-kit|houses)$/.test(k)?'windows1':'mazury1');el.async=false
 el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
 document.head.append(el)
 }).catch(error=>{scripts.delete(name);throw error})
@@ -24,7 +24,7 @@ const title=$('#rr-loading-title'),retry=$('#rr-loading-retry')
 retry.onclick=()=>location.reload()
 $('#rr-loading-back').onclick=()=>{
 const url=new URL(location.href)
-for(const key of ['route','free','area','start','finish','global','cat','gps','stream','dem'])url.searchParams.delete(key)
+for(const key of ['route','free','area','start','finish','global','cat','gps','stream','dem','pack','place'])url.searchParams.delete(key)
 location.assign(url.href)
 }
 const show=phase=>{status.hidden=false;message.textContent=phase}
