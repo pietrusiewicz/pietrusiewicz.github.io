@@ -73,9 +73,10 @@ function finish(onTime){if($("dialog").open)close();keys.clear();clearWorld();sc
 function zoom(delta){if(mode!=="play")return;cameraTarget=THREE.MathUtils.clamp(cameraTarget+delta,0,1);}
 function toggleCamera(){cameraTarget=cameraTarget===0?1:0;}
 $("world").addEventListener("wheel",e=>{if(mode==="play"){e.preventDefault();zoom(e.deltaY>0?.25:-.25);}}, {passive:false});
-$("zoom-in").addEventListener("click",()=>zoom(-.25));$("zoom-out").addEventListener("click",()=>zoom(.25));$("camera-mode").addEventListener("click",toggleCamera);
+function bindAction(button,action){let lastTouch=-Infinity;button.addEventListener("pointerup",e=>{if(e.pointerType!=="touch")return;const r=button.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)return;e.preventDefault();lastTouch=performance.now();action();});button.addEventListener("click",e=>{if(e.pointerType==="touch"||(e.detail>0&&performance.now()-lastTouch<550))return;action();});}
+bindAction($("zoom-in"),()=>zoom(-.25));bindAction($("zoom-out"),()=>zoom(.25));bindAction($("camera-mode"),toggleCamera);
 function pause(){if(mode!=="play"||state.paused)return;open("PAUZA","Chwila odpoczynku","Czas w grze jest zatrzymany.",[["Wznów",close],["Zacznij od nowa",()=>{close();clearWorld();screen("menu");}]]);}
-$("pause").addEventListener("click",pause);$("interact").addEventListener("click",interact);$("retry").addEventListener("click",()=>screen("menu"));
+bindAction($("pause"),pause);bindAction($("interact"),interact);$("retry").addEventListener("click",()=>screen("menu"));
 const keymap={j:"look-left",l:"look-right",i:"look-up",k:"look-down",w:"up",arrowup:"up",s:"down",arrowdown:"down",a:"left",arrowleft:"left",d:"right",arrowright:"right"};
 window.addEventListener("keydown",e=>{if(mode!=="play")return;const k=e.key.toLowerCase();if(keymap[k]){e.preventDefault();if(!state.paused)keys.add(keymap[k]);}if((k==="e"||k==="enter")&&!state.paused){e.preventDefault();if(!e.repeat)interact();}if(k==="v"&&!state.paused&&!e.repeat)toggleCamera();if(k==="escape"&&!state.paused&&!document.pointerLockElement){e.preventDefault();pause();}});
 window.addEventListener("keyup",e=>keys.delete(keymap[e.key.toLowerCase()]));window.addEventListener("blur",()=>keys.clear());document.addEventListener("visibilitychange",()=>{if(document.hidden)keys.clear();});
