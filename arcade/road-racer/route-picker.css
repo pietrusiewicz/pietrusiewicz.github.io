@@ -83,3 +83,6 @@
 #rr-global-panel #rr-global-drive:not(:disabled){background:#d9bd87;color:#16221d}#rr-global-panel button:disabled{opacity:.55;cursor:default}
 #rr-global-panel button[aria-pressed=true]{background:#b6d59f;color:#17221d}
 @media(max-width:620px){#rr-global-panel .rr-global-layout{grid-template-columns:1fr}#rr-global-map{height:clamp(250px,40vh,350px)}}
+
+/* World-only entry: map, one place, play. Keep optional controls compact. */
+.rr-world-only .rr-global-controls{align-content:start}.rr-world-only #rr-global-area-info:not([hidden]){display:grid;gap:8px}.rr-world-only #rr-world-play{width:100%;min-height:44px}.rr-world-only #rr-area-advanced{min-width:0}.rr-world-only #rr-area-advanced[open]{display:grid;gap:7px}.rr-world-only .rr-map-tabs[hidden]{display:none!important}

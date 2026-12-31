@@ -49,7 +49,7 @@ function buildFreeCity(net,reuse=null){
   const grid=window.driveDEM?.grid
   if(!grid){
     const base=mesh(new T.PlaneGeometry(3600,3600),{map:grassTile})
-    base.rotation.x=-Math.PI/2;base.position.y=-.065
+    base.rotation.x=-Math.PI/2;base.position.y=-.065;if(net.nodes.size){let x=0,z=0;for(const n of net.nodes){x+=n.x;z+=n.z}base.position.x=x/net.nodes.size;base.position.z=z/net.nodes.size}
   }
   // Every surface previously submitted the entire town in every frame.
   // Keep the same batches and all local triangles, indexing only nearby
