@@ -102,6 +102,12 @@
    const tile=window.RollingDemoTile;delete window.RollingDemoTile;await RoadRacerBoot.script('global-gps.js');await RoadRacerBoot.script('stream-graph.js');return RollingDemoController.init(tile)
   }
   const data=load(params.get('global'));
+  if(params.get('dem')==='1'){
+   try{
+    await Promise.all([RoadRacerBoot.script('../assets/terrain-grid.js'),RoadRacerBoot.script('online-terrain.js')])
+    window.driveDEM=await OnlineTerrain.load(data.graph.nodes[0])
+   }catch{window.driveDEM=null}
+  }
   if(params.has('gps'))await RoadRacerBoot.script('global-gps.js')
   if(params.get('stream')==='1'){await RoadRacerBoot.script('stream-graph.js');await RoadRacerBoot.script('stream-controller.js')}
   if(params.get('stream')==='2'){await RoadRacerBoot.script('stream-graph.js');await RoadRacerBoot.script('stream-window.js');await RoadRacerBoot.script('stream-rolling-controller.js');return OnlineRollingController.init(data)}
