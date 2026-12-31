@@ -32,5 +32,10 @@ function advance(s,dx,dz,dt){
  s.weight=clamp(s.weight+clamp(target-s.weight,-dt*9,dt*7),0,1);
  return sample(s);
 }
-return Object.freeze({create,advance,reset,sample});
+// Visual dimensions in metres. Neither renderer uses these for motion or contact.
+const figure=Object.freeze({
+ body:Object.freeze({head:.106,eye:.041,neck:.059,waist:.162,chest:.213,hand:.044}),
+ palette:Object.freeze({skin:"#c88359",hair:"#251e29",trim:"#20313d",denim:"#384d61",shoe:"#d5c5a9",pack:"#cf7838"})
+});
+return Object.freeze({create,advance,reset,sample,figure});
 });

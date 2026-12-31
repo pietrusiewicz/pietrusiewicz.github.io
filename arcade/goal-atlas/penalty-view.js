@@ -143,16 +143,17 @@ function penaltyView(canvas) {
   }
   // Geometry below is visual only. All joints use the same metre coordinates
   // as the pitch; the kick, plant and keeper anchors come from PenaltyModel.
-  const skin="#c88359", dark="#252321", ivory="#fff2d6";
+  const {body:shape,palette}=ArcadeGait.figure;
+  const skin=palette.skin, dark="#252321", ivory="#fff2d6";
   const mixPoint=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
-  const joint=(p,r,color)=>ring(color,...project(p),r*scale(p[2]),7);
+  const joint=(p,r,color)=>ring(color,...project(p),r*scale(p[2]),simple||reducedActors?7:12);
 
   // Local coordinates in head radii. Tilt follows the keeper's dive.
   function head(center,front,tilt,turn=0) {
-    const r=scale(center[2])*.119;
+    const r=scale(center[2])*shape.head;
     ctx.save();
     if(simple||reducedActors){
-      ring(front?skin:"#251e29",...project(center),r*1.12,8);
+      ring(front?skin:palette.hair,...project(center),r*1.12,8);
       ctx.restore();
       return;
     }
@@ -164,10 +165,10 @@ function penaltyView(canvas) {
       [-.32,1],[-.78,.57]);
     poly("#9f5739",[-.84,-.63],[-.4,-.23],[-.47,.56],[-.32,1],[-.78,.57]);
     poly("#e4a176",[.57,-.59],[.86,-.42],[.79,.51],[.56,.19]);
-    const hair="#251e29";
+    const hair=palette.hair;
     if(front){
       for(const side of [-1,1]){
-        const x=side*.38;
+        const x=side*shape.eye/shape.head;
         poly(hair,[x-.22,-.14],[x+.22,-.14],[x+.15,.01],[x-.16,.01]);
         rect(hair,x-.09,.06,.18,.14);
       }
@@ -198,8 +199,8 @@ function penaltyView(canvas) {
     // Close the gap at the collar, including foreshortened diving poses.
     poly(skin,[-.061,-.56],[-.056,-.68],[.056,-.68],[.061,-.56]);
     poly("#774436",[-.061,-.56],[-.056,-.68],[.056,-.68],[0,-.565]);
-    poly(kit.primary,[-.19,.02],[-.17,-.16],[-.235,-.48],[-.202,-.535],
-      [-.077,-.58],[.077,-.58],[.202,-.535],[.235,-.48],[.17,-.16],[.19,.02]);
+    poly(kit.primary,[-.19,.02],[-shape.waist,-.16],[-shape.chest,-.37],[-.231,-.47],[-.218,-.51],[-.19,-.535],
+      [-.077,-.58],[.077,-.58],[.19,-.535],[.218,-.51],[.231,-.47],[shape.chest,-.37],[shape.waist,-.16],[.19,.02]);
     if(!simple&&!reducedActors){
       poly("#06152650",[-.235,-.48],[-.14,-.39],[-.09,-.09],[.09,.02],[-.19,.02],[-.17,-.16]);
       poly("#fff9d82e",[.20,-.52],[.228,-.46],[.17,-.16],[.19,.02],[.13,-.05]);
@@ -239,7 +240,11 @@ function penaltyView(canvas) {
       joint(wrist,.093,"#effada");
       joint([wrist[0]-.058,wrist[1]-.03,wrist[2]],.043,ivory);
     } else {
-      joint([wrist[0],wrist[1]-.025,wrist[2]],.048,skin);
+      joint([wrist[0],wrist[1]-.025,wrist[2]],shape.hand,skin);
+      if(!simple&&!reducedActors){
+        joint([wrist[0],wrist[1]-.055,wrist[2]],.032,skin);
+        joint([wrist[0]+Math.sign(elbow[0]-wrist[0])*.035,wrist[1]-.019,wrist[2]],.019,skin);
+      }
     }
   }
 
