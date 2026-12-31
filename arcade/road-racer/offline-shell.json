@@ -1,12 +1,12 @@
 {
   "schema": "rr-shell-v1",
-  "version": "off-a9265a496d3ab19b",
+  "version": "off-038bbc2dda2ed64d",
   "index": "index.html",
   "files": [
     {
       "path": "index.html",
       "bytes": 18177,
-      "sha256": "9b91738bc88ddb12aad3ebe0b942ef221e9400875f090fa7fb219fd504743f59",
+      "sha256": "19b0e1d50cacec244ba8315f5631c31d2907bdff986ddfd3d0ea68f2a2986e37",
       "type": "text/html; charset=utf-8"
     },
     {
@@ -34,9 +34,9 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "bootstrap.js?v=off1",
+      "path": "bootstrap.js?v=off2",
       "bytes": 4940,
-      "sha256": "e065f15ae583853f1b89ca561597d634b3b3a38b03df44e73ccf15108e04f083",
+      "sha256": "c216335e8f73b7a4d355b296c53878ac7d809e69d098e65a7f0d10691facc45a",
       "type": "application/javascript; charset=utf-8"
     },
     {
@@ -46,7 +46,7 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "menu-shell.js?v=continuous-menu1",
+      "path": "menu-shell.js?v=continuous-menu2",
       "bytes": 5017,
       "sha256": "3dc6f4501716373a66b3502509d7e9ebe64565dd26cee21af7ac757bc740a621",
       "type": "application/javascript; charset=utf-8"
@@ -64,7 +64,7 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "custom-route-picker.js?v=off1",
+      "path": "custom-route-picker.js?v=off2",
       "bytes": 17236,
       "sha256": "c84c6e56e97f66abc61e6c6fe7eea7ebbf28bed14e33ee7623dca64c8ebdd107",
       "type": "application/javascript; charset=utf-8"
@@ -76,19 +76,19 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "global-routes.js?v=off1",
+      "path": "global-routes.js?v=off2",
       "bytes": 13896,
       "sha256": "8a9a5f5be0645b164f24a10bbd92dc5f485830b235f168b11392fa31c30c6b73",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "global-areas.js?v=off1",
+      "path": "global-areas.js?v=off2",
       "bytes": 16115,
       "sha256": "24b09d60d43bcb0f2e1ae5c8ee77bbc956356af3467a8a770822d4b2705279c6",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "global-route-picker.js?v=off1",
+      "path": "global-route-picker.js?v=off2",
       "bytes": 24034,
       "sha256": "f7c6c1f26bace6149d9cc86eb324149926429679039b75c366eb9f7c0172d023",
       "type": "application/javascript; charset=utf-8"
@@ -106,7 +106,7 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "online-signs.js?v=off1",
+      "path": "online-signs.js?v=off2",
       "bytes": 13821,
       "sha256": "90e74d73bc8878bb1f0552c1a67927f06c6ec7595d7295d508723e7601782bfb",
       "type": "application/javascript; charset=utf-8"
@@ -124,7 +124,7 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "route.js?v=off1",
+      "path": "route.js?v=off2",
       "bytes": 12547,
       "sha256": "7278fb909fdf610f2d16786cfe9973a5387b9e74d4b0f8d21a49f760910781b2",
       "type": "application/javascript; charset=utf-8"
@@ -136,19 +136,19 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "world.js?v=continuous-menu1",
+      "path": "world.js?v=continuous-menu2",
       "bytes": 23022,
       "sha256": "527d10353545d426759d14945afc9c7e7ac3455075fb98c899a32e3121e287f8",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "free-city.js?v=off1",
+      "path": "free-city.js?v=off2",
       "bytes": 13505,
       "sha256": "0107b88384266b63ebc6e898f0cd83ab6ca5bf7043a2c77f4c4d5dc2b0b58b37",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "free-drive.js?v=off1",
+      "path": "free-drive.js?v=off2",
       "bytes": 13525,
       "sha256": "bc95ff44b7d6192e9dc470aee87a7ee410cea63efff6092bbd0f4614d349cdc6",
       "type": "application/javascript; charset=utf-8"
@@ -172,19 +172,19 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "stream-window.js?v=off1",
+      "path": "stream-window.js?v=off2",
       "bytes": 3829,
       "sha256": "43c60361f073a51ed7a2062cb9da9d95f2e8d5ca233d246011650a6e71dc1b3a",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "stream-rolling-controller.js?v=off1",
-      "bytes": 6287,
-      "sha256": "573d6e8b496b08b79e6aba0f57d77a1341f08caf1b5e88dcef13be1101233d76",
+      "path": "stream-rolling-controller.js?v=off2",
+      "bytes": 6564,
+      "sha256": "41950bb32e26adc6f6152b5c198a25b41f05f3cd9be1bacc338e7c26488b2876",
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "stream-controller.js?v=off1",
+      "path": "stream-controller.js?v=off2",
       "bytes": 3272,
       "sha256": "4200c92886646ac476cbb13f63bca39ed32b5b8b1383c4eae1563c2a0576d31b",
       "type": "application/javascript; charset=utf-8"
@@ -220,7 +220,7 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "online-terrain.js?v=off1",
+      "path": "online-terrain.js?v=off2",
       "bytes": 7761,
       "sha256": "f91f89c75ef745604175cd5051cfb7182c9aae0df7cf1f005480b3dc032fcf43",
       "type": "application/javascript; charset=utf-8"

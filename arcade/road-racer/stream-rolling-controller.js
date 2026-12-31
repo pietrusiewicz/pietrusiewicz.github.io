@@ -10,8 +10,12 @@
   const k=111195*Math.cos(lat*Math.PI/180),forwardX=-Math.sin(p.yaw),forwardZ=-Math.cos(p.yaw),lookAhead=Math.max(205,Math.min(320,Math.abs(p.speed)*12));let best=null;
   for(const n of net.nodes){
    if(n.edges.length!==1||n.restricted||skip(n.id))continue;
-   const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz);if(d>lookAhead||d<.1&&!p.end||d>=.1&&(dx*forwardX+dz*forwardZ)/d<.35)continue;
+   const dx=n.x-p.x,dz=n.z-p.z,d=Math.hypot(dx,dz);if(d>lookAhead||d<.1&&!p.end)continue;
    const e=n.edges[0],other=e.u===n?e.v:e.u,ux=(n.x-other.x)/e.len,uz=(n.z-other.z)/e.len;
+   // Off-centre at the stop plane the node points sideways, even when
+   // the car faces straight down its own road. Use its tangent there.
+   const current=e===p.edge&&ux*forwardX+uz*forwardZ>=.35;
+   if(!current&&d>=.1&&(dx*forwardX+dz*forwardZ)/d<.35)continue;
    for(const area of areas){
     const cx=(area.center[0]-lon)*k,cz=(lat-area.center[1])*111195,x=n.x-cx,z=n.z-cz;
     const edgeDistance=Math.max(Math.abs(x),Math.abs(z));if(edgeDistance>252)continue;
@@ -20,6 +24,7 @@
     const offset=edgeDistance<90?215:175,center=[lon+(n.x+offset*ux)/k,lat-(n.z+offset*uz)/111195].map(v=>+v.toFixed(5));
     if(areas.some(a=>dist(a.center,center)<200))continue;
     try{GlobalAreas.bounds(center)}catch{continue}
+    if(current)return {center,id:n.id,distance:d};
     if(!best||d<best.distance)best={center,id:n.id,distance:d}
    }
   }
