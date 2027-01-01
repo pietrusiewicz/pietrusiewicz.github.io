@@ -1,12 +1,12 @@
 {
   "schema": "rr-shell-v1",
-  "version": "off-9a999387e4f7f8c0",
+  "version": "off-e65f15fa4f2a82ca",
   "index": "index.html",
   "files": [
     {
       "path": "index.html",
-      "bytes": 20359,
-      "sha256": "814a6f6287e2328b463f59b58534b8af56329f4c6cdfcb471e33cb7db7c0a3d1",
+      "bytes": 20352,
+      "sha256": "672b06adbbdc32627edd3bd82cac4806fc711a4e3dc2bdb52bb521425b22e7bb",
       "type": "text/html; charset=utf-8"
     },
     {
@@ -34,9 +34,21 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "bootstrap.js?v=external-maps1",
-      "bytes": 5092,
-      "sha256": "141c41baee04b2edb98de5201434944f122aefbb87742889c46ada9ff66e6f27",
+      "path": "bootstrap.js?v=polish1",
+      "bytes": 5379,
+      "sha256": "3240c300ce8ca1237e2fbffea48bba189cf56322c81172c270a21a519eb9852e",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "motorway/network.js?v=mazury1",
+      "bytes": 2958,
+      "sha256": "d6cacdd4795840ac198e2e5b748f4b42e29616ba73879e0c7579a22d7b549082",
+      "type": "application/javascript; charset=utf-8"
+    },
+    {
+      "path": "directed-roads.js?v=polish1",
+      "bytes": 17842,
+      "sha256": "8ac66250c8d7ef96842d8524c244023d87ac4e02194b8d157c3c93167b8e775c",
       "type": "application/javascript; charset=utf-8"
     },
     {
@@ -94,9 +106,9 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "offline-region-manager.js?v=external-maps1",
-      "bytes": 27406,
-      "sha256": "39589502ad5a613ecb788a5f3091343083ed764c10c4095e07a4bedf6dca8874",
+      "path": "offline-region-manager.js?v=polish1",
+      "bytes": 31833,
+      "sha256": "4c4db892572a753a7b60602c21f9f181f4650f690e7394c9ac102080a233594d",
       "type": "application/javascript; charset=utf-8"
     },
     {
@@ -148,9 +160,9 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "free-drive.js?v=nearby-gate1",
-      "bytes": 13525,
-      "sha256": "bc95ff44b7d6192e9dc470aee87a7ee410cea63efff6092bbd0f4614d349cdc6",
+      "path": "free-drive.js?v=polish1",
+      "bytes": 14670,
+      "sha256": "531d7259d2d1ec374e1c4f8f56fa0676ceb23972b9b3750ab2cc83d3b89737c7",
       "type": "application/javascript; charset=utf-8"
     },
     {
@@ -160,9 +172,9 @@
       "type": "application/javascript; charset=utf-8"
     },
     {
-      "path": "game.js?v=offline-home2",
-      "bytes": 54612,
-      "sha256": "cde1556306c2c0385e53b5f0adb914347bfb71199d547f5a6628c398b48bdf14",
+      "path": "game.js?v=polish1",
+      "bytes": 54874,
+      "sha256": "b5dfd624be3a2fa4eb22c4acfbd202a586ac0f7992224fddbc92fa1f913e8cd1",
       "type": "application/javascript; charset=utf-8"
     },
     {
@@ -227,8 +239,8 @@
     },
     {
       "path": "offline-regions.json",
-      "bytes": 1578,
-      "sha256": "d710ce783b235e945c079ff130321d95cd8debc67b299d135cc1d6ba752e338f",
+      "bytes": 4507,
+      "sha256": "3eb9ec95bea202ab93a38e82389b5cd768ba362af8bb09a8eb382aebc80b94fc",
       "type": "application/json; charset=utf-8"
     },
     {

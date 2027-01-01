@@ -1,0 +1,20 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Road Racer • Ekspresówki</title>
+<style>
+body{margin:0;background:#11202c;color:#eee;font:15px system-ui}
+canvas{position:fixed;inset:0;z-index:-1}
+header,footer{position:fixed;left:0;right:0;padding:14px;background:#0b192bf2;text-align:center}
+footer{bottom:0}button,select{margin:3px;padding:11px;border:0;border-radius:8px;font:bold 15px system-ui;color:#fff;background:#294361;touch-action:none}
+#gas,#save{background:#96efce;color:#12242e}a,b{color:#96efce}small{display:block;color:#bdd2da}
+p{margin:5px}#hud{font-weight:bold;font-variant-numeric:tabular-nums}
+</style>
+<canvas></canvas>
+<header><b>ROAD RACER　/　S + A</b>　<a href="../index.html">Garaż</a><br>
+<select id="region"><option value="east">Pasłęk</option><option value="south">Olsztynek</option><option value="coast">Rusocin</option></select>
+<button id="save">Pobierz</button><button id="removePack">Usuń</button><br>
+<select id="start" hidden></select><p id="info"></p>
+<small>© OpenStreetMap contributors · ODbL · Geofabrik 31.12.2026<br>Poziomy schematyczne · bez DEM</small></header>
+<footer><p id="hud"></p><p id="fork"></p>
+<button id="turn">↔ Wybór</button><button id="brake">↓ Hamuj</button><button id="gas">↑ Gaz</button>
+<small>Przytrzymaj gaz · wybierz odnogę przed węzłem</small></footer>
+<script src="network.js"></script><script src="play.js"></script></html>
