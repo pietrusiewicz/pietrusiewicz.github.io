@@ -5,7 +5,7 @@ script(name){
 if(scripts.has(name))return scripts.get(name)
 const promise=new Promise((resolve,reject)=>{
 const el=document.createElement('script')
-const k=name.slice(0,-3);el.src=name+'?v='+(/(terrain-grid|relief)$/.test(k)?'terrain1':k==='cat-drive'?'cat-estate1':k==='game'?'offline-home2':k==='offline-region-manager'?'external-maps1':/^(offline-region-manager|online-signs|global-areas|free-drive|custom-route-picker|global-route-picker|global-routes|free-city|route|stream-controller|stream-rolling-controller|stream-window|online-terrain)$/.test(k)?'nearby-gate1':/^(menu-shell|world)$/.test(k)?'home-menu2':/(osm-scene-kit|houses)$/.test(k)?'windows1':'mazury1');el.async=false
+const k=name.slice(0,-3);el.src=name+'?v='+(/(terrain-grid|relief)$/.test(k)?'terrain1':k==='cat-drive'?'cat-estate1':k==='game'?'polish1':['free-drive','offline-region-manager','directed-roads'].includes(k)?'polish1':/^(offline-region-manager|online-signs|global-areas|free-drive|custom-route-picker|global-route-picker|global-routes|free-city|route|stream-controller|stream-rolling-controller|stream-window|online-terrain)$/.test(k)?'nearby-gate1':/^(menu-shell|world)$/.test(k)?'home-menu2':/(osm-scene-kit|houses)$/.test(k)?'windows1':'mazury1');el.async=false
 el.onload=()=>resolve();el.onerror=()=>{el.remove();reject(new Error('Nie można wczytać '+name))}
 document.head.append(el)
 }).catch(error=>{scripts.delete(name);throw error})
@@ -44,7 +44,12 @@ show('Pobieranie wybranych danych…')
 await boot.script('vendor/three.min.js')
 const free=params.get('free'),area=['wegorzewo','gizycko','dk63','mazury'].includes(params.get('area'))?params.get('area'):'goldap'
 if(free==='goldap'||free==='wegorzewo')await boot.graph(free)
-if(free==='online'){await boot.script('global-routes.js');await boot.script('global-areas.js');window.onlineAreaData=await GlobalAreas.runtime(params)}
+if(free==='online'&&params.get('pack')?.startsWith('motor-')){
+ await boot.script('offline-region-manager.js')
+ await boot.script('motorway/network.js')
+ await boot.script('directed-roads.js')
+ window.onlineAreaData=await OfflineRegions.directed(params)
+}else if(free==='online'){await boot.script('global-routes.js');await boot.script('global-areas.js');window.onlineAreaData=await GlobalAreas.runtime(params)}
 if(params.get('route')==='custom'){
 await boot.script('custom-routes.js')
 if(!free)await boot.graph(area)

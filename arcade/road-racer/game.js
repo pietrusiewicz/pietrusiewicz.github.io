@@ -523,8 +523,8 @@ function menu(mode){
     $('#road').textContent='Jazda swobodna'
     $('#km').textContent=freeGraph.city
     $('.overview small').textContent='Free Drive'
-    $('#record').textContent='Odkrywaj miasto'
-    $('#xp-goal').textContent='Ręczne sterowanie · bez mety i XP. Przytrzymaj hamulec, aby cofać. U lub ↶ zawraca.'
+    $('#record').textContent=freeGraph.directed?'Profil przybliżony · bez DEM':'Odkrywaj miasto'
+    $('#xp-goal').textContent=freeGraph.directed&&!freeGraph.directed.guidance?'Skręcaj ręcznie A/D lub strzałkami. Bez cofania i zawracania.':freeGraph.directed?'A/D zmieniają tor. U lub ↔ wybiera odnogę. Bez cofania i zawracania.':'Ręczne sterowanie · bez mety i XP. Przytrzymaj hamulec, aby cofać. U lub ↶ zawraca.'
     return
   }
   const goal={gizycko:50,goldap:42,olecko:28}[route.id]

@@ -68,7 +68,8 @@ function freeNetwork(graph){
 }
 
 function createFreeDrive(graph){
-  let net=freeNetwork(graph)
+  const directed=graph.directed
+  let net=directed||freeNetwork(graph)
   const dem=graph.onlineArea&&window.driveDEM
   if(dem)dem.mount(scene,camera)
   const height=(x,z)=>dem?dem.grid.sample(x,z):0
@@ -84,7 +85,7 @@ function createFreeDrive(graph){
     for(const o of objects){scene.remove(o);o.traverse(x=>{if(x.geometry&&!shared.has(x.geometry))geometry.add(x.geometry);if(x.material){for(const m of Array.isArray(x.material)?x.material:[x.material])materials.add(m)}})}
     geometry.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());cull?.dispose?.()
   }
-  const initial=buildCity(net);cullCity=initial.cull;cityObjects=initial.objects;onlineSigns?.replace(net,window.onlineAreaData?.metadata)
+  const initial=directed?{cull:DirectedRoads.mount(net),objects:[]}:buildCity(net);cullCity=initial.cull;cityObjects=initial.objects;onlineSigns?.replace(net,window.onlineAreaData?.metadata)
 
   const clamp=T.MathUtils.clamp
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
@@ -96,16 +97,23 @@ function createFreeDrive(graph){
     Object.assign(pose,{x:a.x+(b.x-a.x)*initial,z:a.z+(b.z-a.z)*initial,
       yaw:net.heading,bearing:net.heading,view:net.heading,edge:net.spawn,
       speed:0,turn:0,blocked:false,end:false,braking:0})
+    if(directed){pose.network=net;pose.cursor=window.drive(net,net.spawn);pose.lateral=net.spawn.w.kind.endsWith("_link")?0:1.9;pose.normal=net.spawn.angle;DirectedRoads.position(pose);pose.cameraPitch=pose.pitch;pose.bodyYaw=pose.yaw}
     lastCell=lastStreet=''
   }
   reset()
   function turnBack(){
+    if(directed){
+      if(!net.guidance)return
+      const c=pose.cursor,f=c.fork()
+      if(state==='drive'&&f?.options.length)c.choice=(c.choice+1)%f.options.length
+      return
+    }
     if(state==='drive'&&!pose.turn)pose.turn=Math.PI
   }
   function drive(dt){
     const p=pose
     const power=keys.has('KeyW')||!!(pedals&1),stop=!!braking(),slide=keys.has('Space')
-    const reverse=stop&&!power&&p.speed<.05&&!slide
+    const reverse=!directed&&stop&&!power&&p.speed<.05&&!slide
     p.braking=reverse?p.braking+dt:0
     const throttle=reverse&&p.braking>.27?-1:power&&!stop?1:0
     transmission(dt)
@@ -122,6 +130,7 @@ function createFreeDrive(graph){
         const thrust=throttle<0?-4.8:8+.6*cruising
         p.speed=clamp(p.speed+dt*(thrust-p.speed*(.32-.04*cruising)),-6,30)
       }
+      if(directed)return DirectedRoads.move(p,dt)
       const yawRate=Math.min(v*.205,1.56,19/Math.max(1,v))
       p.yaw-=steer*Math.sign(p.speed)*yawRate*(slide?1.32:1)*dt
       p.bearing+=wrap(p.yaw-p.bearing)*(1-Math.exp(-(slide?4:15)*dt))
@@ -179,11 +188,11 @@ function createFreeDrive(graph){
   }
   function render(intro,fast){
     const p=pose
-    const y=height(p.x,p.z)
+    const y=directed?p.y:height(p.x,p.z)
     car.position.set(p.x,y,p.z)
     cullCity(car.position);onlineSigns?.update(car.position)
     if(!intro&&graph.onlineArea){(window.RollingDemoController||window.OnlineRollingController||window.GlobalStreamController)?.tick(p,net,extend);window.GlobalGPS?.tick(p,net)}
-    car.rotation.set(0,p.yaw,-steer*v*.0018,'YXZ')
+    car.rotation.set(directed?p.pitch:0,directed?p.bodyYaw:p.yaw,-steer*v*.0018,'YXZ')
     if(dem){
       const dx=-Math.sin(p.yaw),dz=-Math.cos(p.yaw)
       car.rotation.x=Math.atan2(height(p.x+dx,p.z+dz)-height(p.x-dx,p.z-dz),2)
@@ -193,9 +202,9 @@ function createFreeDrive(graph){
     const f=new V(-Math.sin(look),0,-Math.cos(look))
     const portrait=1-T.MathUtils.smoothstep(camera.aspect,.5,.9)
     camera.position.copy(car.position).addScaledVector(f,intro?-7.7:-7.9+.55*fast)
-    camera.position.y=height(camera.position.x,camera.position.z)+(intro?2.45:2.9-.3*fast+portrait*.35)
+    camera.position.y=(directed?y-7*Math.tan(p.cameraPitch):height(camera.position.x,camera.position.z))+(intro?2.45:2.9-.3*fast+portrait*.35)
     const aim=car.position.clone().addScaledVector(f,intro?-.5:8)
-    aim.y=height(aim.x,aim.z)+(intro?1:1.04-1.25*portrait)
+    aim.y=(directed?y+8*Math.tan(p.cameraPitch):height(aim.x,aim.z))+(intro?1:1.04-1.25*portrait)
     camera.lookAt(aim)
     const cell=Math.floor(p.x/100)+':'+Math.floor(p.z/100)
     if(lastCell!==cell){refreshContext(car.position);lastCell=cell}
@@ -203,6 +212,7 @@ function createFreeDrive(graph){
     $('#mini-world').setAttribute('transform','translate(72 72) rotate('+deg+') translate('+(-p.x*mapScale)+' '+(-p.z*mapScale)+')')
     $('#mini-player').setAttribute('transform','translate(72 72) rotate('+((p.view-p.yaw)*180/Math.PI)+')')
     $('#mini-north').setAttribute('transform','rotate('+deg+' 72 72) translate(72 13) rotate('+(-deg)+')')
+    if(directed){DirectedRoads.hud(p);$('#gear').textContent=gear;return}
     const e=p.edge
     const forward=(-Math.sin(p.yaw)*e.dx-Math.cos(p.yaw)*e.dz)*(p.speed<0?-1:1)
     const tip=e.ends[forward>0?1:0]
@@ -234,6 +244,10 @@ function createFreeDrive(graph){
     $('#free-ends').setAttribute('fill-rule','evenodd')
     $('#free-ends').setAttribute('d',[...net.nodes].filter(n=>n.edges.length===1).map(n=>'M'+(n.x*mapScale-4)+' '+(n.z*mapScale-4)+'h8v8h-8Z m1 3h6v2h-6Z').join(''))
     $('#free-turn').onclick=turnBack
+    if(directed){
+      const b=$('#free-turn')
+      b.hidden=!net.guidance;b.textContent='↔';b.title='Wybierz odnogę (U)';b.setAttribute('aria-label',b.title)
+    }
     document.body.classList.add('freestyle')
     $('footer span').textContent='BEGINNER3D / Free Drive · '+graph.city
     if(onlineSigns)$('footer span').append(' · Znaki OSM (orientacyjne)')
@@ -246,7 +260,7 @@ function createFreeDrive(graph){
     $('#free-hud').hidden=false
     $('#leave-free').hidden=false
     $('#assist').hidden=true
-    $('#assist-info').textContent='Sterujesz ręcznie. Przytrzymaj hamulec po zatrzymaniu, by cofać. Spacja włącza ręczny. U wykonuje nawrót.'
+    $('#assist-info').textContent=directed&&!net.guidance?'Skręcaj A/D lub strzałkami. Profil przybliżony bez DEM.':directed?'Prowadzenie po jezdni. A/D zmieniają tor, U lub ↔ wybiera odnogę. Profil przybliżony, bez DEM.':'Sterujesz ręcznie. Przytrzymaj hamulec po zatrzymaniu, by cofać. Spacja włącza ręczny. U wykonuje nawrót.'
   }
   return {signs:()=>onlineSigns?.snapshot(),get net(){return net},pose,drive,reset,render,turnBack,mount,extend}
 }

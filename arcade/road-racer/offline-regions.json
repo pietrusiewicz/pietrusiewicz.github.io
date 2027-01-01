@@ -1,1 +1,157 @@
-{"schema":"rr-offline-catalog-v1","regions":[{"id":"mazury-sample","name":"Mazury – Węgorzewo (próbka 20 kafli)","manifest":"/road-racer-maps/packs/osm-20261230-v1/mazury-sample/manifest.json","start":[21.7599311,54.1993686],"bytes":297359,"manifestBytes":6864,"manifestSha256":"577cc6fdf9fd4a7b405d3b71d34d19fa32cbbff800da2f902d085d0c6ea6a3e8","coverage":[21.73095703125,54.188155481071504,21.77490234375,54.220284882124]},{"bytes":691563,"manifest":"/road-racer-maps/packs/osm-20261230-v1/latvia-sample/manifest.json","name":"Łotwa – Lipawa (próbka 20 kafli)","id":"latvia-sample","start":[21.003,56.513],"manifestBytes":6899,"manifestSha256":"617403a0a654b5c1be157065e13783dc9aaad409f5daa66fe21e9b660a8d54b1","coverage":[20.98388671875,56.498891567890716,21.02783203125,56.529199140184694]},{"start":[21.141,55.719],"id":"lithuania-sample","bytes":683873,"name":"Litwa – Kłajpeda (próbka 30 kafli)","manifest":"/road-racer-maps/packs/osm-20261230-v1/lithuania-sample/manifest.json","manifestBytes":9998,"manifestSha256":"abc4ffed9bcfc968802bb40f7a6f329b21e9874cdd8a3a1d0e4a6b4922e119b4","coverage":[21.11572265625,55.69616389390882,21.170654296875,55.73329638198708]},{"bytes":1343316,"manifest":"/road-racer-maps/packs/osm-20261230-v1/switzerland-sample/manifest.json","name":"Szwajcaria – Interlaken (próbka 36 kafli)","id":"switzerland-sample","start":[7.8596,46.6815],"manifestBytes":11873,"manifestSha256":"8e7460a48618d276822cabf3d0ce2d077e8b4a98bd3809115abb1d6d913af019","coverage":[7.833251953125,46.66451741754235,7.899169921875,46.70973594407156]}]}
+{
+  "schema": "rr-offline-catalog-v1",
+  "regions": [
+    {
+      "id": "mazury-sample",
+      "name": "Mazury – Węgorzewo (próbka 20 kafli)",
+      "manifest": "/road-racer-maps/packs/osm-20261230-v1/mazury-sample/manifest.json",
+      "start": [
+        21.7599311,
+        54.1993686
+      ],
+      "bytes": 297359,
+      "manifestBytes": 6864,
+      "manifestSha256": "577cc6fdf9fd4a7b405d3b71d34d19fa32cbbff800da2f902d085d0c6ea6a3e8",
+      "coverage": [
+        21.73095703125,
+        54.188155481071504,
+        21.77490234375,
+        54.220284882124
+      ]
+    },
+    {
+      "bytes": 691563,
+      "manifest": "/road-racer-maps/packs/osm-20261230-v1/latvia-sample/manifest.json",
+      "name": "Łotwa – Lipawa (próbka 20 kafli)",
+      "id": "latvia-sample",
+      "start": [
+        21.003,
+        56.513
+      ],
+      "manifestBytes": 6899,
+      "manifestSha256": "617403a0a654b5c1be157065e13783dc9aaad409f5daa66fe21e9b660a8d54b1",
+      "coverage": [
+        20.98388671875,
+        56.498891567890716,
+        21.02783203125,
+        56.529199140184694
+      ]
+    },
+    {
+      "start": [
+        21.141,
+        55.719
+      ],
+      "id": "lithuania-sample",
+      "bytes": 683873,
+      "name": "Litwa – Kłajpeda (próbka 30 kafli)",
+      "manifest": "/road-racer-maps/packs/osm-20261230-v1/lithuania-sample/manifest.json",
+      "manifestBytes": 9998,
+      "manifestSha256": "abc4ffed9bcfc968802bb40f7a6f329b21e9874cdd8a3a1d0e4a6b4922e119b4",
+      "coverage": [
+        21.11572265625,
+        55.69616389390882,
+        21.170654296875,
+        55.73329638198708
+      ]
+    },
+    {
+      "bytes": 1343316,
+      "manifest": "/road-racer-maps/packs/osm-20261230-v1/switzerland-sample/manifest.json",
+      "name": "Szwajcaria – Interlaken (próbka 36 kafli)",
+      "id": "switzerland-sample",
+      "start": [
+        7.8596,
+        46.6815
+      ],
+      "manifestBytes": 11873,
+      "manifestSha256": "8e7460a48618d276822cabf3d0ce2d077e8b4a98bd3809115abb1d6d913af019",
+      "coverage": [
+        7.833251953125,
+        46.66451741754235,
+        7.899169921875,
+        46.70973594407156
+      ]
+    },
+    {
+      "id": "elblag",
+      "name": "Elbląg · prostokąt ok. 10 × 10 km",
+      "manifest": "/road-racer-maps/packs/osm-20261231-v2/elblag/manifest.json",
+      "bytes": 3428217,
+      "manifestBytes": 60920,
+      "manifestSha256": "d8a6d65a0d2bef1a3be25461eccb77264c754efcfca547508d80b8bbb2604873",
+      "coverage": [
+        19.324951171875,
+        54.1173828217967,
+        19.478759765625,
+        54.207436119874764
+      ],
+      "start": [
+        19.407,
+        54.158
+      ]
+    },
+    {
+      "id": "gizycko",
+      "name": "Giżycko i okolice · prostokąt ok. 10 × 11 km",
+      "manifest": "/road-racer-maps/packs/osm-20261231-v2/gizycko/manifest.json",
+      "bytes": 1418064,
+      "manifestBytes": 64728,
+      "manifestSha256": "8b4f2b84c371e9f51c0439af95983ed0a3bb8e3e8ea4769e480f433d176053ad",
+      "coverage": [
+        21.68701171875,
+        53.988395064799946,
+        21.8408203125,
+        54.08517342088678
+      ],
+      "start": [
+        21.768,
+        54.039
+      ]
+    }
+  ],
+  "corridors": [
+    {
+      "id": "motor-east",
+      "name": "S7 · Pasłęk",
+      "path": "/road-racer-maps/packs/osm-20261231-v2/motor-east/roads.json",
+      "bytes": 391336,
+      "sha256": "27c810392a9f4b45fadd7759143998f215f418fb9ae0eab6e9ed78e733fb8e71",
+      "coverage": [
+        19.54,
+        53.99,
+        19.73,
+        54.1
+      ],
+      "previousSha256": "9c31ee1325693387b7722e39ec7464b802a9bffbd40949898a06ae3379329d5e"
+    },
+    {
+      "id": "motor-south",
+      "name": "S51 · Olsztynek",
+      "path": "/road-racer-maps/packs/osm-20261231-v2/motor-south/roads.json",
+      "bytes": 555812,
+      "sha256": "16473e71c31886f1f6318a17af476e28662ad167a703204378574d43de269f79",
+      "coverage": [
+        20.25,
+        53.56,
+        20.43,
+        53.68
+      ],
+      "previousSha256": "5f29aa8da19e695742f75e94a5a694ceb200d569394c3bf6e1dd2765a0a66e98"
+    },
+    {
+      "id": "motor-coast",
+      "name": "A1 · Rusocin",
+      "path": "/road-racer-maps/packs/osm-20261231-v2/motor-coast/roads.json",
+      "bytes": 676868,
+      "sha256": "a00a67c378f21f973733a8965729e0520e37b0de658794caa47a60e7037e526b",
+      "coverage": [
+        18.52,
+        54.1,
+        18.7,
+        54.25
+      ],
+      "previousSha256": "803404a5865a4c21783808823a75be148a6e214798935d5e3715f09c8f4265ee"
+    }
+  ]
+}
